@@ -1,7 +1,7 @@
 import { db, migrate } from "./db";
 import type { EventKind, Reason } from "./score/types";
 
-export interface SignalEvent<D = Record<string, unknown>, C = unknown> {
+export interface MarketEvent<D = Record<string, unknown>, C = unknown> {
   id: string;
   kind: EventKind;
   subjectId: string;
@@ -19,7 +19,7 @@ export interface SignalEvent<D = Record<string, unknown>, C = unknown> {
   windowStart: number; // unix seconds, start of the window the event describes
 }
 
-export async function upsertEvent(e: SignalEvent) {
+export async function upsertEvent(e: MarketEvent) {
   await migrate();
   await db().execute({
     sql: `INSERT INTO events (id, kind, subject_id, title, symbol, image_url, score, surprise, direction, reasons, components, data, detected_at, window_start)
@@ -80,7 +80,7 @@ export async function getEvent(id: string) {
   return r.rows[0] ? rowToEvent(r.rows[0]) : null;
 }
 
-function rowToEvent(r: Record<string, unknown>): SignalEvent {
+function rowToEvent(r: Record<string, unknown>): MarketEvent {
   return {
     id: String(r.id),
     kind: String(r.kind) as EventKind,
@@ -90,7 +90,7 @@ function rowToEvent(r: Record<string, unknown>): SignalEvent {
     imageUrl: (r.image_url as string) ?? null,
     score: Number(r.score),
     surprise: Number(r.surprise),
-    direction: (r.direction as SignalEvent["direction"]) ?? null,
+    direction: (r.direction as MarketEvent["direction"]) ?? null,
     reasons: JSON.parse(String(r.reasons)),
     components: JSON.parse(String(r.components)),
     data: JSON.parse(String(r.data)),

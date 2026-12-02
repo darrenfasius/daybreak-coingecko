@@ -1,6 +1,6 @@
 name: ingest
 
-# Webhooks aren't part of hackathon access, so Signal polls.
+# Webhooks aren't part of hackathon access, so Daybreak polls.
 # Every 15 minutes: movers + new pools. Narratives use hourly-cached daily data,
 # so including them costs almost no API calls between refreshes.
 on:
@@ -11,10 +11,10 @@ on:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    if: ${{ vars.SIGNAL_URL != '' }}
+    if: ${{ vars.DAYBREAK_URL != '' }}
     steps:
       - name: Trigger ingestion
         run: |
           curl -fsS --max-time 300 \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "${{ vars.SIGNAL_URL }}/api/ingest"
+            "${{ vars.DAYBREAK_URL }}/api/ingest"

@@ -1,5 +1,5 @@
 /**
- * Plain-language helpers. Signal never shows sigma or z-scores to users; it says
+ * Plain-language helpers. Daybreak never shows sigma or z-scores to users; it says
  * how often something like this has happened, counted from the asset's own history.
  */
 

@@ -1,9 +1,9 @@
 /**
- * Signal design tokens as JS values, for places CSS variables can't reach
+ * Daybreak design tokens as JS values, for places CSS variables can't reach
  * (Remotion video frames, SVG chart math, OG images). Must match src/app/globals.css.
  *
  * Direction: a modern market terminal. Graphite surfaces, hairline rules,
- * one signal-blue accent, green/red reserved strictly for up/down.
+ * one blue UI accent, warm amber reserved for the brand mark, green/red strictly for up/down.
  */
 export const tokens = {
   bg: "#07080a",

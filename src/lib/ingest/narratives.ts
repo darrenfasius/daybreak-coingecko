@@ -4,7 +4,7 @@ import { upsertEvent } from "../events";
 import { scoreNarratives, type SectorSeries } from "../score/narrative";
 import { mapLimit } from "./util";
 
-/** Solana sector narratives tracked by Signal, keyed by CoinGecko category ID. */
+/** Solana sector narratives tracked by Daybreak, keyed by CoinGecko category ID. */
 export const SECTORS = [
   { id: "artificial-intelligence", label: "AI" },
   { id: "depin", label: "DePIN" },

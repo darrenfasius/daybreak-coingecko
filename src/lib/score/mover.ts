@@ -250,7 +250,7 @@ export function scoreMover(
   reasons.push({
     code: "liquidity_context",
     text: `${formatUsd(input.reserveUsd)} available to trade`,
-    detail: "Total liquidity across its pools. Signal skips tokens under $50k, where a few trades can fake a move",
+    detail: "Total liquidity across its pools. Daybreak skips tokens under $50k, where a few trades can fake a move",
     weight: 0,
   });
 

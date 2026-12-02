@@ -7,7 +7,7 @@ let migrated: Promise<void> | null = null;
 
 export function db(): Client {
   if (client) return client;
-  const url = process.env.DATABASE_URL || "file:./data/signal.db";
+  const url = process.env.DATABASE_URL || "file:./data/daybreak.db";
   if (url.startsWith("file:")) mkdirSync(path.dirname(url.slice(5)), { recursive: true });
   client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || undefined });
   return client;

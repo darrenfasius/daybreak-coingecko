@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Signal design tokens. Dark market terminal.
+ * Daybreak design tokens. Dark market terminal.
  * Mirrored in src/lib/design/tokens.ts for charts and video frames.
  */
 :root {

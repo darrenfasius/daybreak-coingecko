@@ -6,7 +6,7 @@
  *   price ↓, OI ↑  → new shorts are opening (traders betting on more downside)
  *   price ↓, OI ↓  → longs are closing / being liquidated (forced selling)
  *
- * CoinGecko doesn't publish liquidation data, so Signal never claims "liquidations".
+ * CoinGecko doesn't publish liquidation data, so Daybreak never claims "liquidations".
  * The large-OI-drop-plus-falling-price case is labelled as a forced-selling *signal*.
  *
  * Funding rate (per funding interval, usually 8h, in %): positive = longs pay shorts

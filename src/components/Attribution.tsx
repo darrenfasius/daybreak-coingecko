@@ -3,8 +3,8 @@
  * Price and on-chain data both come from the CoinGecko API, so we use the
  * "Data powered by CoinGecko API" / "Source: CoinGecko" wordings, placed next to the data.
  */
-export const COINGECKO_API_URL = "https://www.coingecko.com/en/api/?utm_source=signal&utm_medium=referral";
-export const COINGECKO_URL = "https://www.coingecko.com/?utm_source=signal&utm_medium=referral";
+export const COINGECKO_API_URL = "https://www.coingecko.com/en/api/?utm_source=daybreak&utm_medium=referral";
+export const COINGECKO_URL = "https://www.coingecko.com/?utm_source=daybreak&utm_medium=referral";
 
 const link = "text-text-2 underline decoration-line-strong underline-offset-[3px] transition-colors hover:text-text hover:decoration-text-3";
 

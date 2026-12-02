@@ -3,7 +3,7 @@ import type { Candle } from "../score/types";
 import { cgGet } from "./client";
 
 /**
- * Typed wrappers for the CoinGecko endpoints Signal uses.
+ * Typed wrappers for the CoinGecko endpoints Daybreak uses.
  * Onchain endpoints use the GeckoTerminal-style JSON:API shape (data / included).
  * Solana's onchain network ID is "solana"; its coin asset platform ID is also "solana".
  */

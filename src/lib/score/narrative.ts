@@ -147,7 +147,7 @@ export function scoreNarratives(
       },
       {
         code: "sector_share",
-        text: `${(share * 100).toFixed(1)}% of the Solana sectors Signal tracks`,
+        text: `${(share * 100).toFixed(1)}% of the Solana sectors Daybreak tracks`,
         detail: `${Math.abs(delta) < 0.05 ? "About the same as" : delta > 0 ? `Up ${delta.toFixed(1)} points from` : `Down ${Math.abs(delta).toFixed(1)} points from`} a week ago (${(shareWeekAgo * 100).toFixed(1)}%)`,
         weight: 0,
       },

@@ -1,6 +1,6 @@
 # The Surprise Score
 
-Signal ranks market events by **how surprising they are for that asset**, not by raw size.
+Daybreak ranks Solana market events by **how surprising they are for that asset**, not by raw size.
 A $200k hour is noise for BONK and a once-a-month event for a small token. Every score
 comes with the sentences that explain it ("Why this fired"), and every number in those
 sentences comes straight from CoinGecko API responses.
@@ -37,7 +37,7 @@ Data: token-level hourly OHLCV across all the token's pools (`/onchain/networks/
 | Price | log close-to-close return | \|robustZ\| | 1% per block |
 | Liquidity | log change in total liquidity | \|robustZ\| | 2% per block |
 
-Liquidity history comes from Signal's own snapshots (one per ingest run), so this
+Liquidity history comes from Daybreak's own snapshots (one per ingest run), so this
 component switches on once enough snapshots exist (≥ 14 blocks).
 
 3. Combine as a weighted RMS, each z capped at 12:

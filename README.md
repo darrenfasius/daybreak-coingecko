@@ -1,22 +1,27 @@
-# Signal
+# Daybreak
 
-**A Solana market newsroom.** Signal watches Solana market data from the CoinGecko API,
-scores what is *unusual for each asset* (against that asset's own history), explains why,
-and turns each story into a short motion video you can customize and share.
+**The crypto market, explained every morning.** Daybreak turns CoinGecko market data into one clear,
+visual page: what the market did, why, where money moved, and how it compares with stocks and gold.
+Next up: your wallet, and a short daily video briefing built from the topics you follow.
 
 > Entry for the CoinGecko × Superteam **Long Tail hackathon**, Analytics, Data & Media track.
-> Built from scratch from 1 Dec 2026.
+> Built from scratch from 1 Dec 2026. Status and roadmap: [docs/PLAN.md](docs/PLAN.md).
 
-Status: **Phase 1 of 6** (data ingestion, Surprise Score, feed). See [docs/PLAN.md](docs/PLAN.md).
+## What's on the Today page
 
-## What it does today
-
-- **Movers**: Solana tokens trading far outside their own 7-day norm (volume, price, liquidity).
-- **New pools**: launches that stand out from every other Solana pool launched in the last 48h.
-- **Narratives**: Solana sectors (AI, DePIN, Payments, RWA, DeFi, Meme, Gaming) breaking away from SOL.
-- Every event has a 0–100 **Surprise Score** and a **"Why this fired"** list, e.g.
-  *"Volume 3.0x its 7-day average ($945k in 4h vs $314k typical)"*.
-  The method is in [docs/SCORING.md](docs/SCORING.md).
+| Section | What it tells you |
+| --- | --- |
+| Market brief | A few plain sentences summarising the day, generated from the numbers below |
+| Total market | Total crypto market cap, volume, BTC and ETH dominance, vs yesterday / last week / last month |
+| Bitcoin | Price, chart and where it sits in its 24h / 7d / 30d range |
+| Fear & Greed | Today's reading vs yesterday, last week and last month, plus 30-day history |
+| Leverage | Futures open interest and funding, read in plain words (e.g. "leveraged longs are closing") |
+| Money flows | Which parts of the market gained or lost value, share shifts, stablecoins minted or redeemed |
+| Mindshare | Share of trading volume by sector, and what people search for on CoinGecko |
+| Crypto vs TradFi | BTC, ETH, SOL against gold, silver, S&P 500, Nasdaq 100 and Nvidia on one scale |
+| Movers & new listings | Biggest gains and drops (1D/1W/1M), newest coins with real volume |
+| AI insights & news | CoinGecko's AI notes on what's moving coins, and the latest headlines |
+| Treasuries | The biggest public crypto holders and their value vs purchase cost |
 
 ## Setup
 
@@ -25,50 +30,58 @@ Requires Node 20+ and pnpm.
 ```bash
 pnpm install
 cp .env.example .env.local      # then add your CoinGecko API key
-pnpm test                       # scoring unit tests (fixed sample data)
-pnpm ingest                     # pull live data and score it (about 1 minute, ~400 API calls cold)
+pnpm test                       # unit tests for all market math, plus schema tests on recorded responses
+pnpm check:market               # live check of every Today section against the API
 pnpm dev                        # http://localhost:3000
 ```
 
-The local database is a SQLite file (`data/signal.db`) via libSQL. For deployment set
-`DATABASE_URL` / `DATABASE_AUTH_TOKEN` to a [Turso](https://turso.tech) database.
+The local database is a SQLite file (`data/daybreak.db`) via libSQL, used for the API cache and
+precomputed views. For deployment set `DATABASE_URL` / `DATABASE_AUTH_TOKEN` to a [Turso](https://turso.tech) database.
 
-**Scheduled ingestion.** `GET /api/ingest` with `Authorization: Bearer $CRON_SECRET`.
-[.github/workflows/ingest.yml](.github/workflows/ingest.yml) calls it every 15 minutes once you set the
-repository variable `SIGNAL_URL` and secret `CRON_SECRET`.
+**Scheduled refresh.** `GET /api/ingest` with `Authorization: Bearer $CRON_SECRET` keeps the heavier
+views (money flows, TradFi comparison) warm. [.github/workflows/ingest.yml](.github/workflows/ingest.yml)
+calls it every 15 minutes once you set the repository variable `DAYBREAK_URL` and secret `CRON_SECRET`.
 
 ## How CoinGecko API is used
 
-CoinGecko is Signal's only market data source. All API calls are server-side; the key never reaches the browser.
-Responses are cached in the database with per-endpoint TTLs, requests are rate-limited client-side (400/min)
-and retried with backoff on 429/5xx.
+CoinGecko is Daybreak's only market data source. All calls are server-side (the key never reaches the
+browser), cached in the database with per-endpoint TTLs, rate-limited to 400 requests/minute and retried
+with backoff. Every response is validated with a zod schema; `pnpm test` checks those schemas against
+recorded real responses (`pnpm fixtures` refreshes them).
 
-| What | Endpoint |
+| Feature | Endpoints |
 | --- | --- |
-| Mover candidates | `/onchain/pools/megafilter` (Solana, by 24h volume and 6h trending, ≥ $50k liquidity, ≥ 72h old), `/onchain/networks/solana/trending_pools` |
-| Token liquidity and price | `/onchain/networks/solana/tokens/multi/{addresses}` |
-| Each token's 7-day baseline | `/onchain/networks/solana/tokens/{address}/ohlcv/hour` |
-| New-pool cohort | `/onchain/pools/megafilter` sorted by `pool_created_at_desc`, last 48h |
-| Holder growth for new tokens | `/onchain/networks/solana/tokens/{address}/holders_chart` |
-| Sector members | `/coins/megafilter?asset_platform_id=solana&category=…`, `/coins/{id}` (primary chain) |
-| Sector history and SOL | `/coins/{id}/market_chart?days=30&interval=daily` |
-| Wallet holdings (Phase 4) | `/onchain/wallets/{address}/balances?networks=solana` |
+| Total market, dominance | `/global`, `/global/market_cap_chart` |
+| Sentiment | `/global/fear_and_greed_chart` |
+| Prices and history | `/coins/markets`, `/coins/{id}/market_chart` |
+| Leverage | `/derivatives/underlyings` |
+| Money flows | `/coins/markets?category=…` per sector, `/coins/{id}/market_chart` per member coin |
+| Mindshare | `/search/trending`, sector trading volumes |
+| Movers, new coins | `/coins/top_gainers_losers`, `/coins/list/new` |
+| AI insights, news | `/insights`, `/news` |
+| Stocks and commodities | `/rwas/markets`, `/rwas/{id}/market_chart` (tokenized prices) |
+| Treasuries | `/companies/public_treasury/{coin}` |
+| Solana on-chain (wallet, movers) | `/onchain/wallets/{address}/balances`, `/onchain/networks/solana/…` |
 
-Attribution ("Data powered by CoinGecko API") is shown on every page and every card, following the
-[CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
+Attribution ("Data powered by CoinGecko API" / "Source: CoinGecko") appears on every page and next to
+every data block, following the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
 
 ## How Solana is used
 
-- Everything Signal reports is Solana on-chain market data: DEX pools, token OHLCV, liquidity and holders on the `solana` network.
-- Sector narratives are restricted to tokens whose primary chain is Solana.
-- Coming in Phase 4: connect a Solana wallet to auto-follow the tokens you hold. Phase 6: share any video as a Solana Action / Blink.
+- SOL is tracked across the page (ticker, crypto vs TradFi, treasuries holding SOL).
+- In progress: connect a Solana wallet (or paste an address) to see your holdings, profit/loss and
+  holder trends from CoinGecko's on-chain wallet endpoints, and sign in with it to save your daily briefing topics.
+- The Solana on-chain scoring engine in `src/lib/score` (unusual movers, standout new pools, sector rotation)
+  is documented in [docs/SCORING.md](docs/SCORING.md).
 
 ## Project layout
 
 ```
-src/lib/coingecko/   API client (cache, rate limit, retry) and typed endpoints
-src/lib/score/       Surprise Score: movers, new pools, narratives (+ tests)
-src/lib/ingest/      jobs that fetch, score and store events
-src/app/             Next.js app: feed, /api/ingest, /api/events
-docs/                SCORING.md, PLAN.md
+src/lib/coingecko/     API client (cache, rate limit, retry) and typed endpoints
+src/lib/market/        market math: series comparisons, money flows, leverage, sentiment, digest (+ tests)
+src/lib/market/data/   server loaders, one per Today section
+src/lib/charts/        pure chart geometry shared by the site and (soon) the videos (+ tests)
+src/components/        charts, UI kit, Today section views
+src/app/               Next.js app: Today page, /api/ingest, /api/events
+docs/                  PLAN.md, SCORING.md
 ```
