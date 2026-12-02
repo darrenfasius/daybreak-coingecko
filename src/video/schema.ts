@@ -28,7 +28,8 @@ export const FORMATS = {
 export type Format = keyof typeof FORMATS;
 
 const point = z.tuple([z.number(), z.number()]);
-const row = z.object({ id: z.string(), label: z.string(), value: z.number(), sub: z.string().optional() });
+/** `delta` is a numeric change shown next to the value (e.g. attention share change in points). */
+const row = z.object({ id: z.string(), label: z.string(), value: z.number(), sub: z.string().optional(), delta: z.number().optional() });
 
 export const BriefingDataSchema = z.object({
   date: z.string(),

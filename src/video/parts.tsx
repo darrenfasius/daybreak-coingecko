@@ -1,0 +1,155 @@
+import { useCurrentFrame } from "remotion";
+import { areaPath, extent, gaugeArc, gaugePoint, pad, project, smoothPath } from "@/lib/charts/geometry";
+import { tokens } from "@/lib/design/tokens";
+import { FONT, MONO, progress, riseStyle, useUnit } from "./motion";
+
+/** Area chart that draws itself left to right from `start`. */
+/** `uid` keeps SVG ids unique: two scenes are on screen together during a crossfade. */
+export function VideoArea({ uid, series, width, height, start, color }: { uid: string; series: [number, number][]; width: number; height: number; start: number; color?: string }) {
+  const frame = useCurrentFrame();
+  const p = progress(frame, start, 45);
+  if (series.length < 2) return null;
+  const up = series[series.length - 1][1] >= series[0][1];
+  const stroke = color ?? (up ? tokens.up : tokens.down);
+  const pts = project(series, width, height, pad(extent(series.map((s) => s[1])), 0.08), { top: 8, bottom: 8 });
+  const line = smoothPath(pts);
+  const end = pts[pts.length - 1];
+  return (
+    <svg width={width} height={height} style={{ overflow: "visible" }}>
+      <defs>
+        <linearGradient id={`v-area-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={stroke} stopOpacity={0.28} />
+          <stop offset="100%" stopColor={stroke} stopOpacity={0} />
+        </linearGradient>
+        <clipPath id={`v-reveal-${uid}`}>
+          <rect x={0} y={-20} width={width * p} height={height + 40} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#v-reveal-${uid})`}>
+        <path d={areaPath(line, pts, height)} fill={`url(#v-area-${uid})`} />
+        <path d={line} fill="none" stroke={stroke} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
+      </g>
+      <circle cx={end[0]} cy={end[1]} r={9} fill={stroke} opacity={progress(frame, start + 40, 10)} />
+    </svg>
+  );
+}
+
+/** Fear & Greed gauge whose needle sweeps from 0 to the value. */
+export function VideoGauge({ value, size, start }: { value: number; size: number; start: number }) {
+  const frame = useCurrentFrame();
+  const v = value * progress(frame, start, 40);
+  const cx = size / 2;
+  const cy = size * 0.55;
+  const r = size * 0.42;
+  const bands = [
+    { from: 0, to: 24, color: tokens.down },
+    { from: 25, to: 44, color: "#ff9a62" },
+    { from: 45, to: 55, color: tokens.text3 },
+    { from: 56, to: 75, color: "#8fdc7a" },
+    { from: 76, to: 100, color: tokens.up },
+  ];
+  const color = (bands.find((b) => value <= b.to) ?? bands[4]).color;
+  const [tx, ty] = gaugePoint(v, cx, cy, r - size * 0.08);
+  return (
+    <svg width={size} height={cy + size * 0.04}>
+      {bands.map((b) => (
+        <path key={b.from} d={gaugeArc(b.from + 0.8, b.to - 0.8, cx, cy, r)} stroke={b.color} strokeOpacity={0.25} strokeWidth={size * 0.045} strokeLinecap="round" fill="none" />
+      ))}
+      {v > 1 && <path d={gaugeArc(0.8, Math.max(1, v), cx, cy, r)} stroke={color} strokeWidth={size * 0.045} strokeLinecap="round" fill="none" />}
+      <line x1={cx} y1={cy} x2={tx} y2={ty} stroke={tokens.text} strokeWidth={size * 0.012} strokeLinecap="round" />
+      <circle cx={cx} cy={cy} r={size * 0.022} fill={tokens.text} />
+    </svg>
+  );
+}
+
+export interface VideoRow {
+  id: string;
+  label: string;
+  value: number;
+  sub?: string;
+}
+
+/**
+ * Rows of bars that grow in one after another.
+ *  - "diverging": bars grow left (negative) or right (positive) from a centre line
+ *  - "share": bars grow from the left, length relative to the largest value
+ */
+export function BarRows({
+  rows,
+  start,
+  mode,
+  format,
+  width,
+  highlight,
+}: {
+  rows: VideoRow[];
+  start: number;
+  mode: "diverging" | "share";
+  format: (v: number) => string;
+  width: number;
+  highlight?: string;
+}) {
+  const frame = useCurrentFrame();
+  const { u } = useUnit();
+  const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1e-9);
+  const labelW = 300 * u;
+  const valueW = 210 * u;
+  const barW = width - labelW - valueW;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 * u, width, fontFamily: FONT }}>
+      {rows.map((r, i) => {
+        const s = start + i * 5;
+        const p = progress(frame, s + 4, 26);
+        const len = (Math.abs(r.value) / max) * (mode === "diverging" ? barW / 2 : barW) * p;
+        const pos = r.value >= 0;
+        const color = mode === "share" ? (r.id === highlight ? tokens.warn : tokens.accent) : pos ? tokens.up : tokens.down;
+        return (
+          <div key={r.id} style={{ display: "flex", alignItems: "center", ...riseStyle(frame, s, u, { distance: 16 }) }}>
+            <span style={{ width: labelW, fontSize: 34 * u, color: tokens.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
+            <span style={{ position: "relative", width: barW, height: 30 * u }}>
+              {mode === "diverging" && <span style={{ position: "absolute", left: barW / 2, top: -6 * u, bottom: -6 * u, width: 2 * u, background: tokens.lineStrong }} />}
+              <span
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  borderRadius: 6 * u,
+                  background: color,
+                  opacity: 0.9,
+                  width: Math.max(len, 3 * u),
+                  left: mode === "share" ? 0 : pos ? barW / 2 : barW / 2 - Math.max(len, 3 * u),
+                }}
+              />
+            </span>
+            <span style={{ width: valueW, textAlign: "right", fontFamily: MONO, fontSize: 32 * u, color: mode === "share" ? tokens.text : pos ? tokens.up : tokens.down }}>
+              {format(r.value)}
+              {r.sub && <span style={{ display: "block", fontSize: 20 * u, color: tokens.text3 }}>{r.sub}</span>}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Signed % pill used next to big numbers. */
+export function Pill({ pct, start }: { pct: number; start: number }) {
+  const frame = useCurrentFrame();
+  const { u } = useUnit();
+  const up = pct >= 0;
+  return (
+    <span
+      style={{
+        fontFamily: MONO,
+        fontSize: 40 * u,
+        padding: `${6 * u}px ${16 * u}px`,
+        borderRadius: 12 * u,
+        background: up ? tokens.upSoft : tokens.downSoft,
+        color: up ? tokens.up : tokens.down,
+        ...riseStyle(frame, start, u, { distance: 12 }),
+      }}
+    >
+      {up ? "▲" : "▼"} {Math.abs(pct).toFixed(1)}%
+    </span>
+  );
+}

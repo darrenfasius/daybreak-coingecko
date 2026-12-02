@@ -2,27 +2,47 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { tokens } from "@/lib/design/tokens";
 import { FONT, useUnit } from "./motion";
 
-/** Dark canvas with the Daybreak first-light glow drifting slowly, and a fading grid. */
+/**
+ * Dark canvas with the Daybreak first-light glow drifting slowly, and a grid fading out
+ * downward. Drawn as plain SVG (radial gradients, lines, a gradient overlay) rather than
+ * CSS gradients and masks, because the in-browser MP4 renderer only draws the former.
+ */
 export function Background() {
   const frame = useCurrentFrame();
   const { u, width, height } = useUnit();
-  const drift = interpolate(frame, [0, 900], [0, 6], { extrapolateRight: "extend" });
+  const drift = interpolate(frame, [0, 900], [0, 0.06], { extrapolateRight: "extend" });
+  const step = 64 * u;
+  const cols = Math.ceil(width / step);
+  const rows = Math.ceil(height / step);
   return (
     <AbsoluteFill style={{ background: tokens.bg }}>
-      <AbsoluteFill
-        style={{
-          background: `radial-gradient(${width * 0.7}px ${height * 0.6}px at ${8 + drift}% -5%, rgba(255,150,80,0.20), transparent 70%),
-             radial-gradient(${width * 0.5}px ${height * 0.5}px at ${92 - drift}% 8%, rgba(77,163,255,0.12), transparent 70%)`,
-        }}
-      />
-      <AbsoluteFill
-        style={{
-          backgroundImage: `linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)`,
-          backgroundSize: `${64 * u}px ${64 * u}px`,
-          maskImage: "linear-gradient(to bottom, black, transparent 80%)",
-          WebkitMaskImage: "linear-gradient(to bottom, black, transparent 80%)",
-        }}
-      />
+      <svg width={width} height={height} style={{ position: "absolute", inset: 0 }}>
+        <defs>
+          <radialGradient id="bg-warm" cx={0.08 + drift} cy={-0.05} r={0.75} gradientTransform={`scale(1 ${width / height})`}>
+            <stop offset="0%" stopColor="rgb(255,150,80)" stopOpacity={0.22} />
+            <stop offset="70%" stopColor="rgb(255,150,80)" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id="bg-cool" cx={0.92 - drift} cy={0.08} r={0.55} gradientTransform={`scale(1 ${width / height})`}>
+            <stop offset="0%" stopColor="rgb(77,163,255)" stopOpacity={0.13} />
+            <stop offset="70%" stopColor="rgb(77,163,255)" stopOpacity={0} />
+          </radialGradient>
+          <linearGradient id="bg-fade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={tokens.bg} stopOpacity={0} />
+            <stop offset="80%" stopColor={tokens.bg} stopOpacity={1} />
+          </linearGradient>
+        </defs>
+        <g stroke="rgba(255,255,255,0.035)" strokeWidth={1}>
+          {Array.from({ length: cols + 1 }, (_, i) => (
+            <line key={`c${i}`} x1={i * step} x2={i * step} y1={0} y2={height} />
+          ))}
+          {Array.from({ length: rows + 1 }, (_, i) => (
+            <line key={`r${i}`} x1={0} x2={width} y1={i * step} y2={i * step} />
+          ))}
+        </g>
+        <rect width={width} height={height} fill="url(#bg-fade)" />
+        <rect width={width} height={height} fill="url(#bg-warm)" />
+        <rect width={width} height={height} fill="url(#bg-cool)" />
+      </svg>
     </AbsoluteFill>
   );
 }

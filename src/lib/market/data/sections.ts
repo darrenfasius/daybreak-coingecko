@@ -19,7 +19,8 @@ import { cachedJson } from "../cache";
 import { downsample } from "../flows";
 import { aggregateOi, readFunding, readLeverage, type LeverageReading } from "../leverage";
 import { buildFearGreed, type FearGreed } from "../sentiment";
-import { changeOver, clean, indexTo100, window, PERIODS, type Period, type Series } from "../series";
+import { changeOver, clean, hasContinuousHistory, indexTo100, window, PERIODS, type Period, type Series } from "../series";
+import { serverNow } from "../../clock";
 
 // ---------------------------------------------------------------- sentiment
 
@@ -88,17 +89,45 @@ const DURATION: Record<Period, "24h" | "7d" | "30d"> = { "1D": "24h", "1W": "7d"
 /** Ignore thinly traded coins: a big % on tiny volume isn't a market story. */
 const MIN_MOVER_VOLUME = 1_000_000;
 
-export type Movers = Record<Period, { gainers: MoverRow[]; losers: MoverRow[] }>;
+export type Movers = Record<Period, { gainers: MoverRow[]; losers: MoverRow[]; hidden: number }>;
 
+const MOVERS_SHOWN = 8;
+
+/**
+ * Biggest gains and drops among the top 1,000 coins. Two filters keep them honest:
+ *  - at least $1M traded in 24h (a big % on tiny volume isn't a market story)
+ *  - continuous price history on CoinGecko (thinly tracked coins print absurd moves);
+ *    coins that fail are counted in `hidden` so the UI can say so.
+ */
 export async function getMovers(): Promise<Movers> {
+  const lists = await Promise.all(PERIODS.map((p) => getGainersLosers(DURATION[p])));
+  const liquid = (m: MoverRow) => (m.volume24h ?? 0) >= MIN_MOVER_VOLUME;
+  // Check history only for coins that could be shown (a few extra in case some fail).
+  const candidates = new Set(lists.flatMap((r) => [...r.gainers.filter(liquid).slice(0, MOVERS_SHOWN + 4), ...r.losers.filter(liquid).slice(0, MOVERS_SHOWN + 4)].map((m) => m.id)));
+  const now = serverNow();
+  const checks = await mapLimit([...candidates], 8, async (id) => hasContinuousHistory((await getCoinChart(id, 2)).prices, now));
+  const tracked = new Set([...candidates].filter((id, i) => {
+    const c = checks[i];
+    // If the history request itself fails, don't hide the coin over our own error.
+    return c.status === "rejected" || c.value;
+  }));
   const out = {} as Movers;
-  await Promise.all(
-    PERIODS.map(async (p) => {
-      const r = await getGainersLosers(DURATION[p]);
-      const ok = (m: MoverRow) => (m.volume24h ?? 0) >= MIN_MOVER_VOLUME;
-      out[p] = { gainers: r.gainers.filter(ok).slice(0, 8), losers: r.losers.filter(ok).slice(0, 8) };
-    }),
-  );
+  PERIODS.forEach((p, i) => {
+    // Walk the ranked list (only the part we checked), show tracked coins, count the skipped ones.
+    const pick = (rows: MoverRow[]) => {
+      const shown: MoverRow[] = [];
+      let hidden = 0;
+      for (const m of rows.filter(liquid).slice(0, MOVERS_SHOWN + 4)) {
+        if (shown.length >= MOVERS_SHOWN) break;
+        if (tracked.has(m.id)) shown.push(m);
+        else hidden++;
+      }
+      return { shown, hidden };
+    };
+    const g = pick(lists[i].gainers);
+    const l = pick(lists[i].losers);
+    out[p] = { gainers: g.shown, losers: l.shown, hidden: g.hidden + l.hidden };
+  });
   return out;
 }
 

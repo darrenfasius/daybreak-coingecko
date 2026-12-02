@@ -112,3 +112,15 @@ export function sumAligned(reference: Series, all: Series[], toleranceMs: number
   }
   return out;
 }
+
+/**
+ * Whether a coin has continuous price history: at least `minCoverage` of the hourly
+ * slots in the last `hours` have a data point. Thinly tracked coins (a few sparse
+ * prints) produce absurd % changes, e.g. +200,000%, that aren't real market moves.
+ */
+export function hasContinuousHistory(points: readonly (readonly [number, number])[], now: number, hours = 48, minCoverage = 0.75): boolean {
+  const start = now - hours * 3_600_000;
+  const slots = new Set<number>();
+  for (const [t] of points) if (t >= start && t <= now) slots.add(Math.floor((t - start) / 3_600_000));
+  return slots.size >= Math.floor(hours * minCoverage);
+}

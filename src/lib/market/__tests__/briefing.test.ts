@@ -82,7 +82,9 @@ describe("buildBriefing", () => {
     expect(ids).not.toContain("bitcoin");
     expect(ids).not.toContain("stablecoins");
     expect(d.mindshare!.rows.reduce((a, r) => a + r.value, 0)).toBeCloseTo(100, 6);
-    expect(d.mindshare!.rows.find((r) => r.id === "ai")!.sub).toMatch(/^\+\d+\.\d pts$/);
+    const ai = d.mindshare!.rows.find((r) => r.id === "ai")!;
+    expect(ai.sub).toMatch(/^\+\d+\.\d pts$/);
+    expect(ai.delta).toBeGreaterThan(0);
   });
 
   it("marks missing topics as null so the video skips them", () => {

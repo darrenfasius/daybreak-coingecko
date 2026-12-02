@@ -88,6 +88,7 @@ export function buildBriefing(i: BriefingInputs): BriefingData {
               id: a.id,
               label: a.label,
               value: a.share * 100,
+              delta: a.deltaPts,
               sub: a.deltaPts === undefined ? undefined : `${a.deltaPts >= 0 ? "+" : "-"}${Math.abs(a.deltaPts).toFixed(1)} pts`,
             })),
           }

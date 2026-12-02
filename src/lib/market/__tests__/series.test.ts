@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeOver, clean, indexTo100, sumAligned, valueAt, window, type Series } from "../series";
+import { changeOver, clean, hasContinuousHistory, indexTo100, sumAligned, valueAt, window, type Series } from "../series";
 
 const H = 3_600_000;
 const T0 = Date.UTC(2026, 10, 1);
@@ -77,5 +77,22 @@ describe("series", () => {
     const sum = sumAligned(a, [a, b], 30 * 60_000);
     expect(sum[0]).toEqual([T0 + 5 * H, 3]);
     expect(sum.length).toBe(a.length - 5);
+  });
+});
+
+describe("hasContinuousHistory", () => {
+  const now = T0 + 48 * H;
+  it("accepts hourly (or denser) history", () => {
+    expect(hasContinuousHistory(hourly(2), now)).toBe(true);
+    const fiveMin = Array.from({ length: 48 * 12 }, (_, i) => [T0 + i * 5 * 60_000, 1] as [number, number]);
+    expect(hasContinuousHistory(fiveMin, now)).toBe(true);
+  });
+  it("rejects sparse history like 19 points in 48 hours", () => {
+    const sparse = Array.from({ length: 19 }, (_, i) => [T0 + i * 2.5 * H, 1] as [number, number]);
+    expect(hasContinuousHistory(sparse, now)).toBe(false);
+  });
+  it("counts slots, not points, so many points in one hour don't pass", () => {
+    const burst = Array.from({ length: 200 }, (_, i) => [now - i * 1000, 1] as [number, number]);
+    expect(hasContinuousHistory(burst, now)).toBe(false);
   });
 });

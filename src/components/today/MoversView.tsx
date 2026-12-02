@@ -16,7 +16,14 @@ export function MoversView({ movers }: { movers: Movers }) {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-xs text-text-3">Top 1,000 coins, at least $1M traded in 24h</p>
+        <p className="text-xs text-text-3">
+          Top 1,000 coins, at least $1M traded in 24h
+          {movers[period].hidden > 0 && (
+            <span title="CoinGecko has too few price points for these coins, so their % change isn't reliable">
+              {" "}· {movers[period].hidden} hidden for incomplete price data
+            </span>
+          )}
+        </p>
         <PeriodSwitch value={period} onChange={setPeriod} />
       </div>
       <div className="grid gap-6 sm:grid-cols-2">

@@ -4,8 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 
-/** Only pages that exist are listed; Wallet and Briefing are added when they ship. */
-const LINKS = [{ href: "/", label: "Today" }] as const;
+/** Only pages that exist are listed. */
+const LINKS = [
+  { href: "/", label: "Today" },
+  { href: "/briefing", label: "Briefing" },
+] as const;
 
 export function NavLinks() {
   const path = usePathname();
