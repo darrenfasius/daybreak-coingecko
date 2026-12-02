@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+!.env.example
+# raw key file from setup — never commit
+/env
+# local database
+*.db
+*.db-journal
+/data/
+# remotion
+/out-videos/

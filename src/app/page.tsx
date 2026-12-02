@@ -1,69 +1,66 @@
-import Image from "next/image";
+import { EventCard } from "@/components/EventCard";
+import { Mascot } from "@/components/Mascot";
+import { listEvents, type SignalEvent } from "@/lib/events";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+/**
+ * "Right now" = the events from the latest ingest run of each kind. An asset that was
+ * re-scored below the threshold in that run drops off instead of lingering.
+ */
+function latestRun(events: SignalEvent[]) {
+  const latest = new Map<string, number>();
+  for (const e of events) latest.set(e.kind, Math.max(latest.get(e.kind) ?? 0, e.detectedAt));
+  return events.filter((e) => e.detectedAt === latest.get(e.kind)).sort((a, b) => b.score - a.score);
+}
+
+export default async function FeedPage() {
+  const events = latestRun(await listEvents({ withinHours: 24, limit: 500 }));
+  const movers = events.filter((e) => e.kind === "mover");
+  const narratives = events.filter((e) => e.kind === "narrative");
+  const pools = events.filter((e) => e.kind === "new_pool");
+
+  if (events.length === 0) {
+    return (
+      <div className="sticker mx-auto flex max-w-md flex-col items-center gap-3 p-8 text-center">
+        <Mascot size={120} mood="sleepy" />
+        <h1 className="font-display text-2xl font-bold">No signals yet</h1>
+        <p className="font-bold text-ink-2">
+          Run <code className="font-num">pnpm ingest</code> to pull the latest Solana data from CoinGecko.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="space-y-10">
+      <section className="flex flex-col gap-1">
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">What&apos;s unusual on Solana right now</h1>
+        <p className="max-w-2xl font-bold text-ink-2">
+          Every story is ranked by how surprising it is for that asset, measured against its own recent history,
+          not by raw size. Each card says why it fired.
+        </p>
+      </section>
+      <Section title="Movers" hint="Tokens trading far outside their 7-day norm" events={movers} />
+      <Section title="Narratives" hint="Solana sectors moving apart from SOL" events={narratives} />
+      <Section title="New pools" hint="Launches standing out from the last 48h cohort" events={pools.slice(0, 9)} />
     </div>
+  );
+}
+
+function Section({ title, hint, events }: { title: string; hint: string; events: SignalEvent[] }) {
+  if (events.length === 0) return null;
+  return (
+    <section>
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
+        <h2 className="font-display text-2xl font-bold">{title}</h2>
+        <p className="text-sm font-bold text-ink-3">{hint}</p>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {events.map((e) => (
+          <EventCard key={e.id} e={e} />
+        ))}
+      </div>
+    </section>
   );
 }
