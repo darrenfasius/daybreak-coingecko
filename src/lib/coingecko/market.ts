@@ -307,3 +307,49 @@ export const TreasurySchema = z.object({
 export async function getPublicTreasury(coin: "bitcoin" | "ethereum" | "solana") {
   return TreasurySchema.parse(await cgGet(`/companies/public_treasury/${coin}`, {}, 3600));
 }
+
+// ---------------------------------------------------------------- treasury entities & transactions
+
+export const EntitySchema = z.object({
+  id: z.string(),
+  symbol: z.string().nullish(),
+  name: z.string(),
+  country: z.string().nullish(),
+});
+export type Entity = z.infer<typeof EntitySchema>;
+
+/** Every company and government CoinGecko tracks holdings for (max 250 per page). */
+export async function getEntities(): Promise<Entity[]> {
+  const out: Entity[] = [];
+  for (const entity_type of ["company", "government"] as const) {
+    for (let page = 1; page <= 10; page++) {
+      const batch = z.array(EntitySchema).parse(await cgGet("/entities/list", { entity_type, per_page: 250, page }, 24 * 3600));
+      out.push(...batch);
+      if (batch.length < 250) break;
+    }
+  }
+  return out;
+}
+
+export const TreasuryTxSchema = z.object({
+  transactions: z.array(
+    z.object({
+      date: z.number(),
+      source_url: z.string().nullish(),
+      coin_id: z.string(),
+      type: z.string(),
+      holding_net_change: z.number(),
+      transaction_value_usd: z.number().nullish(),
+      holding_balance: z.number().nullish(),
+      average_entry_value_usd: z.number().nullish(),
+    }),
+  ),
+});
+export type TreasuryTx = z.infer<typeof TreasuryTxSchema>["transactions"][number];
+
+/** A holder's disclosed buys and sells of one coin, newest first. */
+export async function getTreasuryTransactions(entityId: string, coinId: string): Promise<TreasuryTx[]> {
+  return TreasuryTxSchema.parse(
+    await cgGet(`/public_treasury/${entityId}/transaction_history`, { coin_ids: coinId, per_page: 100, order: "date_desc" }, 6 * 3600),
+  ).transactions;
+}

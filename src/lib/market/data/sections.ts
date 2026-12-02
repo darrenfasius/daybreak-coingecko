@@ -9,7 +9,9 @@ import {
   getInsights,
   getNewCoins,
   getNews,
+  getEntities,
   getPublicTreasury,
+  getTreasuryTransactions,
   getRwaChart,
   getTrending,
   type MoverRow,
@@ -19,6 +21,7 @@ import { cachedJson } from "../cache";
 import { downsample } from "../flows";
 import { aggregateOi, readFunding, readLeverage, type LeverageReading } from "../leverage";
 import { buildFearGreed, type FearGreed } from "../sentiment";
+import { matchEntity, summarizeHoldingChange, type HoldingChange } from "../treasury";
 import { changeOver, clean, hasContinuousHistory, indexTo100, window, PERIODS, type Period, type Series } from "../series";
 import { serverNow } from "../../clock";
 
@@ -304,45 +307,80 @@ export function getTradfi(): Promise<TradfiAsset[]> {
 
 // ---------------------------------------------------------------- public treasuries
 
+export interface TreasuryHolder {
+  name: string;
+  ticker: string | null;
+  country: string | null;
+  holdings: number;
+  valueUsd: number;
+  costUsd: number | null;
+  pnlPct: number | null;
+  /** Disclosed buys/sells over the last 30 days; null if the holder couldn't be matched. */
+  change: HoldingChange | null;
+}
+
 export interface Treasury {
   coin: "bitcoin" | "ethereum" | "solana";
   symbol: string;
   totalHoldings: number;
   totalValueUsd: number;
   shareOfSupply: number;
-  companies: { name: string; ticker: string | null; country: string | null; holdings: number; valueUsd: number; costUsd: number | null; pnlPct: number | null }[];
+  companies: TreasuryHolder[];
+  /** Across the holders shown: how many added, reduced or held over 30 days. */
+  activity: { added: number; reduced: number; unchanged: number; netAdded: number };
 }
 
-export async function getTreasuries(): Promise<Treasury[]> {
-  const coins = [
-    { coin: "bitcoin", symbol: "BTC" },
-    { coin: "ethereum", symbol: "ETH" },
-    { coin: "solana", symbol: "SOL" },
-  ] as const;
-  const results = await mapLimit([...coins], 3, async ({ coin, symbol }) => {
-    const t = await getPublicTreasury(coin);
-    return {
-      coin,
-      symbol,
-      totalHoldings: t.total_holdings,
-      totalValueUsd: t.total_value_usd,
-      shareOfSupply: t.market_cap_dominance,
-      companies: [...t.companies]
-        .sort((a, b) => b.total_current_value_usd - a.total_current_value_usd)
-        .slice(0, 8)
-        .map((c) => {
-          const cost = c.total_entry_value_usd && c.total_entry_value_usd > 0 ? c.total_entry_value_usd : null;
-          return {
-            name: c.name,
-            ticker: c.symbol ?? null,
-            country: c.country ?? null,
-            holdings: c.total_holdings,
-            valueUsd: c.total_current_value_usd,
-            costUsd: cost,
-            pnlPct: cost ? (c.total_current_value_usd / cost - 1) * 100 : null,
-          };
-        }),
-    } satisfies Treasury;
+/**
+ * Public treasuries per coin, top 8 holders by value, each with its 30-day change
+ * built from its disclosed transactions. Cached for 1 hour (holdings change slowly,
+ * and this needs one transaction call per holder).
+ */
+export function getTreasuries(): Promise<Treasury[]> {
+  return cachedJson("treasuries:v2", 3600, async () => {
+    const coins = [
+      { coin: "bitcoin", symbol: "BTC" },
+      { coin: "ethereum", symbol: "ETH" },
+      { coin: "solana", symbol: "SOL" },
+    ] as const;
+    const [entities, now] = [await getEntities().catch(() => []), serverNow()];
+    const results = await mapLimit([...coins], 3, async ({ coin, symbol }) => {
+      const t = await getPublicTreasury(coin);
+      const top = [...t.companies].sort((a, b) => b.total_current_value_usd - a.total_current_value_usd).slice(0, 8);
+      const changes = await mapLimit(top, 4, async (c) => {
+        const id = matchEntity({ name: c.name, symbol: c.symbol }, entities);
+        if (!id) return null;
+        return summarizeHoldingChange(await getTreasuryTransactions(id, coin), now);
+      });
+      const companies: TreasuryHolder[] = top.map((c, i) => {
+        const cost = c.total_entry_value_usd && c.total_entry_value_usd > 0 ? c.total_entry_value_usd : null;
+        const ch = changes[i];
+        return {
+          name: c.name,
+          ticker: c.symbol ?? null,
+          country: c.country ?? null,
+          holdings: c.total_holdings,
+          valueUsd: c.total_current_value_usd,
+          costUsd: cost,
+          pnlPct: cost ? (c.total_current_value_usd / cost - 1) * 100 : null,
+          change: ch.status === "fulfilled" ? ch.value : null,
+        };
+      });
+      const known = companies.map((c) => c.change).filter((c): c is HoldingChange => !!c && c.status !== "unknown");
+      return {
+        coin,
+        symbol,
+        totalHoldings: t.total_holdings,
+        totalValueUsd: t.total_value_usd,
+        shareOfSupply: t.market_cap_dominance,
+        companies,
+        activity: {
+          added: known.filter((c) => c.status === "added").length,
+          reduced: known.filter((c) => c.status === "reduced").length,
+          unchanged: known.filter((c) => c.status === "unchanged").length,
+          netAdded: known.reduce((s, c) => s + c.net, 0),
+        },
+      } satisfies Treasury;
+    });
+    return results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   });
-  return results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
 }

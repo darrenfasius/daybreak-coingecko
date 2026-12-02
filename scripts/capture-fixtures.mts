@@ -32,6 +32,8 @@ const endpoints: Record<string, string> = {
   rwa_markets: "/rwas/markets?per_page=5",
   rwa_chart: "/rwas/gold/market_chart?vs_currency=usd&days=2",
   treasury: "/companies/public_treasury/bitcoin",
+  entities: "/entities/list?per_page=5",
+  treasury_tx: "/public_treasury/strategy/transaction_history?coin_ids=bitcoin&per_page=5&order=date_desc",
 };
 
 for (const [name, p] of Object.entries(endpoints)) {

@@ -298,11 +298,11 @@ async function News() {
 }
 
 async function Treasuries() {
-  const t = await safe("treasuries", getTreasuries);
+  const [t, now] = [await safe("treasuries", getTreasuries), serverNow()];
   if (!t?.length) return <SectionError title="Public treasuries" />;
   return (
     <Section id="treasuries" eyebrow="Treasuries" title="The biggest crypto portfolios" takeaway="Public companies and governments holding crypto, and how their holdings compare with what they paid.">
-      <TreasuryView treasuries={t} />
+      <TreasuryView treasuries={t} now={now} />
     </Section>
   );
 }

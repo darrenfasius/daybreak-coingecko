@@ -17,6 +17,8 @@ import {
   RwaChartSchema,
   RwaMarketSchema,
   TreasurySchema,
+  EntitySchema,
+  TreasuryTxSchema,
   TrendingSchema,
   UnderlyingSchema,
 } from "../market";
@@ -41,6 +43,8 @@ const cases: [string, z.ZodTypeAny][] = [
   ["rwa_markets", z.array(RwaMarketSchema)],
   ["rwa_chart", RwaChartSchema],
   ["treasury", TreasurySchema],
+  ["entities", z.array(EntitySchema)],
+  ["treasury_tx", TreasuryTxSchema],
 ];
 
 describe("CoinGecko response schemas", () => {
