@@ -13,37 +13,43 @@ import type { BriefingData } from "./schema";
  */
 function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; title: string; stat?: ReactNode; visual: (w: number, h: number) => ReactNode }) {
   const frame = useCurrentFrame();
-  const { u, width, height, landscape } = useUnit();
+  const { u, width, height, landscape, portrait } = useUnit();
   const padX = 110 * u;
   const top = 120 * u;
   const bottom = 150 * u;
-  const textW = landscape ? width * 0.4 : width - 2 * padX;
-  const visW = landscape ? width - 2 * padX - textW - 80 * u : width - 2 * padX;
-  const visH = landscape ? height - top - bottom : (height - top - bottom) * (height > width ? 0.52 : 0.46);
+  const gap = (landscape ? 80 : 48) * u;
+  const innerW = width - 2 * padX;
+  const innerH = height - top - bottom;
+  // Stacked formats get a fixed split, so neither block can push into the other.
+  const textW = landscape ? width * 0.4 : innerW;
+  const textH = landscape ? innerH : innerH * (portrait ? 0.4 : 0.48);
+  const visW = landscape ? innerW - textW - gap : innerW;
+  const visH = landscape ? innerH : innerH - textH - gap;
+  const titleSize = (landscape ? 64 : portrait ? 72 : 54) * u;
   return (
-    <div style={{ position: "absolute", inset: 0, padding: `${top}px ${padX}px ${bottom}px`, display: "flex", flexDirection: landscape ? "row" : "column", gap: 80 * u, fontFamily: FONT }}>
-      <div style={{ width: textW, display: "flex", flexDirection: "column", justifyContent: landscape ? "center" : "flex-start", gap: 28 * u }}>
+    <div style={{ position: "absolute", left: padX, top, width: innerW, height: innerH, display: "flex", flexDirection: landscape ? "row" : "column", gap, fontFamily: FONT }}>
+      <div style={{ width: textW, height: textH, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: landscape ? "center" : "flex-start", gap: (landscape ? 28 : 22) * u }}>
         <div style={{ fontSize: 26 * u, letterSpacing: "0.14em", textTransform: "uppercase", color: tokens.text3, ...riseStyle(frame, 4, u) }}>{eyebrow}</div>
-        <div style={{ fontSize: (landscape ? 64 : 70) * u, lineHeight: 1.08, letterSpacing: "-0.03em", color: tokens.text, fontWeight: 500 }}>
+        <div style={{ fontSize: titleSize, lineHeight: 1.08, letterSpacing: "-0.03em", color: tokens.text, fontWeight: 500 }}>
           <Words text={title} start={8} />
         </div>
         {stat}
       </div>
-      <div style={{ width: visW, height: visH, display: "flex", alignItems: "center", justifyContent: "center", alignSelf: landscape ? "center" : "stretch" }}>{visual(visW, visH)}</div>
+      <div style={{ width: visW, height: visH, flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>{visual(visW, visH)}</div>
     </div>
   );
 }
 
 function BigNumber({ value, pct, sub, start = 24 }: { value: string; pct?: number; sub?: string; start?: number }) {
   const frame = useCurrentFrame();
-  const { u } = useUnit();
+  const { u, square } = useUnit();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 * u }}>
       <div style={{ display: "flex", alignItems: "center", gap: 24 * u, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: 96 * u, letterSpacing: "-0.03em", color: tokens.text, ...riseStyle(frame, start, u) }}>{value}</span>
+        <span style={{ fontFamily: MONO, fontSize: (square ? 72 : 96) * u, letterSpacing: "-0.03em", color: tokens.text, ...riseStyle(frame, start, u) }}>{value}</span>
         {pct !== undefined && <Pill pct={pct} start={start + 8} />}
       </div>
-      {sub && <div style={{ fontSize: 32 * u, color: tokens.text2, ...riseStyle(frame, start + 14, u) }}>{sub}</div>}
+      {sub && <div style={{ fontSize: (square ? 28 : 32) * u, color: tokens.text2, ...riseStyle(frame, start + 14, u) }}>{sub}</div>}
     </div>
   );
 }
@@ -115,8 +121,9 @@ export function SentimentScene({ d }: { d: NonNullable<BriefingData["sentiment"]
       title={`The market feels ${d.label.toLowerCase()}`}
       stat={<BigNumber value={`${Math.round(d.value)} / 100`} sub={since ?? undefined} />}
       visual={(w, h) => (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 * u }}>
-          <VideoGauge value={d.value} size={Math.min(w, h * 1.6)} start={18} />
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 24 * u }}>
+          {/* Gauge height ≈ 0.59 × size, plus ~70u for the label underneath. */}
+          <VideoGauge value={d.value} size={Math.min(w, (h - 70 * u) / 0.6)} start={18} />
           <div style={{ fontSize: 40 * u, color: tokens.text2, ...riseStyle(frame, 50, u) }}>{d.label}</div>
         </div>
       )}
@@ -152,7 +159,7 @@ export function FlowsScene({ d }: { d: NonNullable<BriefingData["flows"]> }) {
           <BigNumber value={formatSignedUsd(sc)} sub={sc > 0 ? "Stablecoins minted: fresh cash coming in" : "Stablecoins redeemed: cash leaving crypto"} />
         ) : undefined
       }
-      visual={(w) => <BarRows rows={d.rows} start={22} mode="diverging" format={(v) => formatPct(v)} width={w} />}
+      visual={(w, h) => <BarRows rows={d.rows} start={22} mode="diverging" format={(v) => formatPct(v)} width={w} height={h} />}
     />
   );
 }
@@ -163,24 +170,25 @@ export function MindshareScene({ d }: { d: NonNullable<BriefingData["mindshare"]
     <Layout
       eyebrow="Narrative mindshare · 24h"
       title={riser ? `${riser.label} is gaining the market's attention` : `${d.rows[0].label} leads the market's attention`}
-      visual={(w) => <BarRows rows={d.rows} start={22} mode="share" format={(v) => `${v.toFixed(1)}%`} width={w} highlight={riser?.id} />}
+      visual={(w, h) => <BarRows rows={d.rows} start={22} mode="share" format={(v) => `${v.toFixed(1)}%`} width={w} height={h} highlight={riser?.id} />}
     />
   );
 }
 
 export function MoversScene({ d }: { d: NonNullable<BriefingData["movers"]> }) {
   const frame = useCurrentFrame();
-  const { u, landscape } = useUnit();
-  const col = (title: string, rows: typeof d.gainers, start: number, up: boolean) => (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 20 * u }}>
-      <div style={{ fontSize: 26 * u, color: tokens.text3, letterSpacing: "0.1em", textTransform: "uppercase", ...riseStyle(frame, start, u) }}>{title}</div>
+  const { u, portrait } = useUnit();
+  // Columns sit side by side unless the frame is tall; sizes scale to the space available.
+  const col = (title: string, rows: typeof d.gainers, start: number, up: boolean, s: number) => (
+    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 18 * u * s }}>
+      <div style={{ fontSize: 24 * u, color: tokens.text3, letterSpacing: "0.1em", textTransform: "uppercase", ...riseStyle(frame, start, u) }}>{title}</div>
       {rows.map((r, i) => (
-        <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 20 * u, ...riseStyle(frame, start + 6 + i * 5, u) }}>
+        <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16 * u, ...riseStyle(frame, start + 6 + i * 5, u) }}>
           <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-            <span style={{ fontSize: 44 * u, color: tokens.text, fontWeight: 500 }}>{r.label}</span>
-            <span style={{ fontSize: 24 * u, color: tokens.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.sub}</span>
+            <span style={{ fontSize: 44 * u * s, lineHeight: 1.1, color: tokens.text, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
+            <span style={{ fontSize: 22 * u * s, color: tokens.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.sub}</span>
           </span>
-          <span style={{ fontFamily: MONO, fontSize: 44 * u, color: up ? tokens.up : tokens.down }}>{formatPct(r.value)}</span>
+          <span style={{ fontFamily: MONO, fontSize: 40 * u * s, color: up ? tokens.up : tokens.down }}>{formatPct(r.value)}</span>
         </div>
       ))}
     </div>
@@ -189,12 +197,17 @@ export function MoversScene({ d }: { d: NonNullable<BriefingData["movers"]> }) {
     <Layout
       eyebrow="Top movers · 24h"
       title={`${d.gainers[0].label} led the day, ${d.losers[0].label} fell hardest`}
-      visual={(w) => (
-        <div style={{ width: w, display: "flex", flexDirection: landscape ? "row" : "column", gap: 70 * u }}>
-          {col("Biggest gains", d.gainers, 20, true)}
-          {col("Biggest drops", d.losers, 36, false)}
-        </div>
-      )}
+      visual={(w, h) => {
+        // One column needs ~ header + 3 rows of (name + sub + gap) ≈ 300u at full size.
+        const need = portrait ? 2 * 300 * u + 60 * u : 300 * u;
+        const s = Math.min(1, h / need);
+        return (
+          <div style={{ width: w, display: "flex", flexDirection: portrait ? "column" : "row", gap: (portrait ? 60 : 70) * u * s }}>
+            {col("Biggest gains", d.gainers, 20, true, s)}
+            {col("Biggest drops", d.losers, 36, false, s)}
+          </div>
+        );
+      }}
     />
   );
 }
@@ -208,7 +221,7 @@ export function TradfiScene({ d }: { d: NonNullable<BriefingData["tradfi"]> }) {
     <Layout
       eyebrow="Crypto vs stocks & commodities · 24h"
       title={title}
-      visual={(w) => <BarRows rows={d.rows.map((r) => ({ id: r.id, label: r.label, value: r.value }))} start={22} mode="diverging" format={(v) => formatPct(v)} width={w} />}
+      visual={(w, h) => <BarRows rows={d.rows.map((r) => ({ id: r.id, label: r.label, value: r.value }))} start={22} mode="diverging" format={(v) => formatPct(v)} width={w} height={h} />}
     />
   );
 }

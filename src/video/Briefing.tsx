@@ -14,7 +14,7 @@ import {
   SentimentScene,
   TradfiScene,
 } from "./scenes";
-import { CROSSFADE, INTRO_FRAMES, OUTRO_FRAMES, playableTopics, SCENE_FRAMES, type BriefingProps, type Topic } from "./schema";
+import { CROSSFADE, sceneTimeline, type BriefingProps, type TimelineEntry, type Topic } from "./schema";
 
 function topicScene(topic: Topic, d: BriefingProps["data"]): ReactNode {
   switch (topic) {
@@ -42,24 +42,15 @@ function topicScene(topic: Topic, d: BriefingProps["data"]): ReactNode {
  * into the next. Total length matches briefingDuration() in schema.ts.
  */
 export function Briefing({ data, topics }: BriefingProps) {
-  const scenes: { key: string; len: number; node: ReactNode }[] = [
-    { key: "intro", len: INTRO_FRAMES, node: <IntroScene data={data} /> },
-    ...playableTopics(data, topics).map((t) => ({ key: t, len: SCENE_FRAMES, node: topicScene(t, data) })),
-    { key: "outro", len: OUTRO_FRAMES, node: <OutroScene data={data} /> },
-  ];
-  let from = 0;
-  const placed = scenes.map((s) => {
-    const at = from;
-    from += s.len - CROSSFADE;
-    return { ...s, at };
-  });
+  const node = (key: TimelineEntry["key"]) =>
+    key === "intro" ? <IntroScene data={data} /> : key === "outro" ? <OutroScene data={data} /> : topicScene(key, data);
   return (
     <AbsoluteFill>
       <Background />
-      {placed.map((s) => (
-        <Sequence key={s.key} from={s.at} durationInFrames={s.len} layout="none">
-          <SceneFrame duration={s.len} fade={CROSSFADE}>
-            {s.node}
+      {sceneTimeline(data, topics).map((s) => (
+        <Sequence key={s.key} from={s.from} durationInFrames={s.duration} layout="none">
+          <SceneFrame duration={s.duration} fade={CROSSFADE}>
+            {node(s.key)}
           </SceneFrame>
         </Sequence>
       ))}

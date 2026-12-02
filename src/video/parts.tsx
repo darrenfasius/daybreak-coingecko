@@ -80,6 +80,7 @@ export function BarRows({
   mode,
   format,
   width,
+  height,
   highlight,
 }: {
   rows: VideoRow[];
@@ -87,12 +88,19 @@ export function BarRows({
   mode: "diverging" | "share";
   format: (v: number) => string;
   width: number;
+  /** Space available; rows shrink to fit it. */
+  height: number;
   highlight?: string;
 }) {
   const frame = useCurrentFrame();
-  const { u } = useUnit();
+  const { u: base } = useUnit();
+  // A row at full size: value line (32u × 1.2) + sub line (20u × 1.2) + gap (22u) ≈ 85u,
+  // plus a little slack for the centre-line overhang. Scale everything down to fit.
+  const hasSub = rows.some((r) => r.sub);
+  const rowUnits = (hasSub ? 85 : 62) + 6;
+  const u = base * Math.min(1, height / (rows.length * rowUnits * base));
   const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1e-9);
-  const labelW = 300 * u;
+  const labelW = Math.min(300 * u, width * 0.32);
   const valueW = 210 * u;
   const barW = width - labelW - valueW;
   return (

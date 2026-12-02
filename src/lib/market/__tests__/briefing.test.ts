@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { briefingDuration, CROSSFADE, INTRO_FRAMES, OUTRO_FRAMES, playableTopics, SCENE_FRAMES } from "../../../video/schema";
+import { briefingDuration, CROSSFADE, INTRO_FRAMES, OUTRO_FRAMES, playableTopics, SCENE_FRAMES, sceneTimeline } from "../../../video/schema";
 import { buildBriefing, type BriefingInputs } from "../briefing";
 import { computeFlows } from "../flows";
 import { readLeverage } from "../leverage";
@@ -119,5 +119,16 @@ describe("briefingDuration", () => {
     const n = playableTopics(d, ["market", "bitcoin", "sentiment"]).length;
     expect(n).toBe(3);
     expect(briefingDuration(d, ["market", "bitcoin", "sentiment"])).toBe(INTRO_FRAMES + 3 * SCENE_FRAMES + OUTRO_FRAMES - 4 * CROSSFADE);
+  });
+});
+
+describe("sceneTimeline", () => {
+  it("starts each scene CROSSFADE frames before the previous one ends, and ends at the total duration", () => {
+    const d = buildBriefing(base);
+    const t = sceneTimeline(d, ["market", "bitcoin", "leverage"]);
+    expect(t.map((x) => x.key)).toEqual(["intro", "market", "bitcoin", "outro"]);
+    for (let i = 1; i < t.length; i++) expect(t[i].from).toBe(t[i - 1].from + t[i - 1].duration - CROSSFADE);
+    const last = t[t.length - 1];
+    expect(last.from + last.duration).toBe(briefingDuration(d, ["market", "bitcoin", "leverage"]));
   });
 });

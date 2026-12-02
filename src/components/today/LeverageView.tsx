@@ -56,7 +56,7 @@ export function LeverageView({ data }: { data: Leverage }) {
       )}
 
       <div>
-        <div className="grid grid-cols-[3rem_1fr_1fr_auto] gap-x-3 pb-1.5 text-[11px] text-text-3">
+        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-2 pb-1.5 text-[11px] text-text-3">
           <span>Coin</span>
           <span>Price 24h</span>
           <span>Futures bets 24h</span>
@@ -84,7 +84,7 @@ export function LeverageView({ data }: { data: Leverage }) {
 function Row({ r, maxPrice, maxOi }: { r: LeverageRow; maxPrice: number; maxOi: number }) {
   const tone = STATE_TONE[r.reading.state];
   return (
-    <li className="grid grid-cols-[3rem_1fr_1fr_auto] items-center gap-x-3 py-2 text-sm" title={r.reading.detail}>
+    <li className="grid grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-2 py-2 text-sm" title={r.reading.detail}>
       <span className="font-medium text-text">{r.symbol}</span>
       <MiniBar pct={r.priceChange24hPct} max={maxPrice} />
       <MiniBar pct={r.oiChange24hPct} max={maxOi} />
@@ -99,15 +99,15 @@ function MiniBar({ pct, max }: { pct: number; max: number }) {
   const w = Math.min(50, (Math.abs(pct) / max) * 50);
   const up = pct >= 0;
   return (
-    <span className="flex items-center gap-2">
-      <span className="relative h-2 w-16 shrink-0 sm:w-20">
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="relative h-2 min-w-0 max-w-20 flex-1">
         <span className="absolute inset-y-[-2px] left-1/2 w-px bg-line-strong" />
         <span
           className={`absolute inset-y-0 rounded-sm ${up ? "bg-up" : "bg-down"}`}
           style={{ width: `${Math.max(w, 2)}%`, left: up ? "50%" : undefined, right: up ? undefined : "50%" }}
         />
       </span>
-      <span className={`num text-[11px] ${up ? "text-up" : "text-down"}`}>{formatPct(pct)}</span>
+      <span className={`num w-11 shrink-0 text-right text-[11px] ${up ? "text-up" : "text-down"}`}>{formatPct(pct)}</span>
     </span>
   );
 }

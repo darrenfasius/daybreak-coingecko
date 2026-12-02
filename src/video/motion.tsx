@@ -27,7 +27,9 @@ export function progress(frame: number, start: number, duration: number, easing 
 export function useUnit() {
   const { width, height } = useVideoConfig();
   const u = Math.min(width, height) / 1080;
-  return { u, width, height, landscape: width > height * 1.2, portrait: height > width * 1.2 };
+  const landscape = width > height * 1.2;
+  const portrait = height > width * 1.2;
+  return { u, width, height, landscape, portrait, square: !landscape && !portrait };
 }
 
 /** Style for an element that rises into place out of a soft blur. */

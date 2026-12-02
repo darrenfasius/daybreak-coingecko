@@ -75,3 +75,21 @@ export function briefingDuration(data: BriefingData, topics: readonly Topic[]): 
   // Scenes overlap by CROSSFADE at each of the n+1 joins (intro→…→outro).
   return INTRO_FRAMES + n * SCENE_FRAMES + OUTRO_FRAMES - (n + 1) * CROSSFADE;
 }
+
+export interface TimelineEntry {
+  key: "intro" | Topic | "outro";
+  from: number;
+  duration: number;
+}
+
+/** When each scene starts. Scenes overlap by CROSSFADE frames for the crossfade. */
+export function sceneTimeline(data: BriefingData, topics: readonly Topic[]): TimelineEntry[] {
+  const keys: TimelineEntry["key"][] = ["intro", ...playableTopics(data, topics), "outro"];
+  let from = 0;
+  return keys.map((key) => {
+    const duration = key === "intro" ? INTRO_FRAMES : key === "outro" ? OUTRO_FRAMES : SCENE_FRAMES;
+    const entry = { key, from, duration };
+    from += duration - CROSSFADE;
+    return entry;
+  });
+}
