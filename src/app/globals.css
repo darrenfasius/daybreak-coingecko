@@ -173,3 +173,36 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* Card hover: the hairline brightens, nothing jumps. */
+.card {
+  transition: border-color 250ms var(--ease-out);
+}
+.card:hover {
+  border-color: var(--line-strong);
+}
+
+/*
+ * Daybreak glow: warm first light at the top-left of the page fading into the
+ * blue of the UI, over a faint grid that fades out downward. Purely decorative.
+ */
+.daybreak-glow {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 720px;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(60% 55% at 12% 0%, rgba(255, 150, 80, 0.16), transparent 70%),
+    radial-gradient(45% 45% at 85% 10%, rgba(77, 163, 255, 0.1), transparent 70%);
+}
+.daybreak-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}

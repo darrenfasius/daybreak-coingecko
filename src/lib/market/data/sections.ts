@@ -44,6 +44,8 @@ export interface LeverageRow {
 export interface Leverage {
   /** Number of coins summed into `total`. */
   coins: number;
+  /** Open-interest-weighted 24h price change across the same coins. */
+  priceChange24hPct: number;
   total: number;
   change24hPct: number;
   change24hAbs: number;
@@ -73,6 +75,7 @@ export async function getLeverage(): Promise<Leverage> {
   return {
     ...agg,
     coins: rows.length,
+    priceChange24hPct: weightedPrice,
     fundingText: readFunding(agg.weightedFunding),
     headline: readLeverage(weightedPrice, agg.change24hPct),
     rows: rows.slice(0, 10),

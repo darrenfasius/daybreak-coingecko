@@ -1,22 +1,11 @@
 import { formatSignedUsd, formatUsd } from "@/lib/format";
 import type { Leverage } from "@/lib/market/data/sections";
+import { PositioningMap } from "../charts/PositioningMap";
 import { Delta, DeltaText } from "../ui/Delta";
-
-const STATE_TONE: Record<string, string> = {
-  long_flush: "border-down/30 bg-down-soft",
-  new_shorts: "border-down/30 bg-down-soft",
-  new_longs: "border-up/30 bg-up-soft",
-  short_squeeze: "border-up/30 bg-up-soft",
-  quiet: "border-line bg-surface-3/40",
-};
 
 export function LeverageView({ data }: { data: Leverage }) {
   return (
     <div className="space-y-5">
-      <div className={`rounded-xl border px-4 py-3 ${STATE_TONE[data.headline.state]}`}>
-        <p className="text-sm font-medium text-text">{data.headline.headline}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-text-2">{data.headline.detail}</p>
-      </div>
       <dl className="grid grid-cols-2 gap-4">
         <div>
           <dt className="text-[11px] text-text-3">Open interest, top {data.coins} coins</dt>
@@ -32,37 +21,44 @@ export function LeverageView({ data }: { data: Leverage }) {
           <dd className="text-[11px] text-text-3">{data.fundingText}</dd>
         </div>
       </dl>
+
+      <PositioningMap
+        points={data.rows.slice(0, 8).map((r) => ({
+          id: r.id,
+          label: r.symbol,
+          priceChangePct: r.priceChange24hPct,
+          oiChangePct: r.oiChange24hPct,
+          openInterest: r.openInterest,
+        }))}
+        market={{ priceChangePct: data.priceChange24hPct, oiChangePct: data.change24hPct }}
+      />
+
       <div className="-mx-1 overflow-x-auto">
-        <table className="w-full min-w-[420px] text-sm">
+        <table className="w-full min-w-[360px] text-sm">
           <thead>
             <tr className="text-left text-[11px] text-text-3">
               <th className="px-1 pb-2 font-normal">Coin</th>
               <th className="px-1 pb-2 text-right font-normal">Open interest</th>
               <th className="px-1 pb-2 text-right font-normal">OI 24h</th>
-              <th className="px-1 pb-2 text-right font-normal">Price 24h</th>
               <th className="px-1 pb-2 text-right font-normal">Funding</th>
             </tr>
           </thead>
           <tbody>
-            {data.rows.slice(0, 6).map((r) => (
+            {data.rows.slice(0, 5).map((r) => (
               <tr key={r.id} className="border-t border-line" title={r.reading.detail}>
-                <td className="px-1 py-2 font-medium text-text">{r.symbol}</td>
-                <td className="num px-1 py-2 text-right text-text-2">{formatUsd(r.openInterest)}</td>
-                <td className="px-1 py-2 text-right">
+                <td className="px-1 py-1.5 font-medium text-text">{r.symbol}</td>
+                <td className="num px-1 py-1.5 text-right text-text-2">{formatUsd(r.openInterest)}</td>
+                <td className="px-1 py-1.5 text-right">
                   <DeltaText pct={r.oiChange24hPct} />
                 </td>
-                <td className="px-1 py-2 text-right">
-                  <DeltaText pct={r.priceChange24hPct} />
-                </td>
-                <td className="num px-1 py-2 text-right text-text-2">{Number.isFinite(r.fundingRate) ? `${r.fundingRate.toFixed(4)}%` : "n/a"}</td>
+                <td className="num px-1 py-1.5 text-right text-text-2">{Number.isFinite(r.fundingRate) ? `${r.fundingRate.toFixed(4)}%` : "n/a"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="text-[11px] leading-relaxed text-text-3">
-        Open interest is the total value of open futures bets. CoinGecko doesn&apos;t publish liquidation data, so a large open
-        interest drop with falling prices is shown as a forced-selling signal, not a liquidation count.
+        CoinGecko doesn&apos;t publish liquidations, so a big open-interest drop with falling prices is read as forced selling, not counted as liquidations.
       </p>
     </div>
   );

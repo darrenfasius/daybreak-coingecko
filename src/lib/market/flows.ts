@@ -61,6 +61,8 @@ export interface MemberInput {
   volume24h: number;
   /** Market cap history, ascending, hourly. */
   marketCaps: Series;
+  /** Rolling 24h trading volume history, ascending, hourly (CoinGecko's total_volumes). */
+  volumes?: Series;
 }
 
 export interface BucketInput {
@@ -93,15 +95,34 @@ export function detectGlitch(series: Series, maxHourlyJump = 2, minCap = 50e6): 
   return null;
 }
 
+export interface MemberResult {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string | null;
+  marketCap: number;
+  volume24h: number;
+  /** Market cap change per period (for coins, the same as price change when supply is stable). */
+  change: Partial<Record<Period, number>>;
+}
+
 export interface BucketResult {
   id: string;
   label: string;
-  members: { id: string; symbol: string; name: string; image: string | null }[];
+  members: MemberResult[];
   excluded: Exclusion[];
   marketCap: number;
   volume24h: number;
   /** Share of 24h trading volume among buckets that count toward attention (null if excluded). */
   volumeShare: number | null;
+  /**
+   * Bucket's rolling 24h trading volume now and 1D/1W/1M ago, summed from its members'
+   * volume history, so attention share can be compared over time and re-computed for any
+   * chosen set of buckets (see attentionShares).
+   */
+  volumeAt: Partial<Record<"now" | Period, number>>;
+  /** Not counted in attention share (stablecoins: one side of nearly every trade). */
+  excludeFromVolumeShare: boolean;
   /** Bucket market cap, downsampled to 4-hour points, for sparklines. */
   series: Series;
   change: Partial<Record<Period, { abs: number; pct: number }>>;
@@ -127,7 +148,9 @@ export function computeFlows(inputs: BucketInput[], reference: Series, now = Dat
       else kept.push(m);
     }
     const series = kept.length ? sumAligned(reference, kept.map((m) => m.marketCaps), TOLERANCE) : [];
-    return { def, kept, excluded, series, volume24h: kept.reduce((a, m) => a + (m.volume24h || 0), 0) };
+    const withVolumes = kept.filter((m) => m.volumes && m.volumes.length > 0);
+    const volumeSeries = withVolumes.length === kept.length && kept.length ? sumAligned(reference, withVolumes.map((m) => m.volumes!), TOLERANCE) : [];
+    return { def, kept, excluded, series, volumeSeries, volume24h: kept.reduce((a, m) => a + (m.volume24h || 0), 0) };
   });
 
   // Total = sum of buckets at each reference time where every bucket has data.
@@ -153,11 +176,20 @@ export function computeFlows(inputs: BucketInput[], reference: Series, now = Dat
     return {
       id: p.def.id,
       label: p.def.label,
-      members: p.kept.map(({ id, symbol, name, image }) => ({ id, symbol, name, image })),
+      members: p.kept.map((m) => {
+        const change: MemberResult["change"] = {};
+        for (const period of PERIODS) {
+          const c = changeOver(m.marketCaps, period);
+          if (c) change[period] = c.pct;
+        }
+        return { id: m.id, symbol: m.symbol, name: m.name, image: m.image, marketCap: last(m.marketCaps)?.[1] ?? 0, volume24h: m.volume24h, change };
+      }),
       excluded: p.excluded,
       marketCap: nowCap,
       volume24h: p.volume24h,
       volumeShare: p.def.excludeFromVolumeShare ? null : attentionVolume > 0 ? p.volume24h / attentionVolume : 0,
+      volumeAt: volumeAt(p.volumeSeries, endT),
+      excludeFromVolumeShare: !!p.def.excludeFromVolumeShare,
       series: downsample(p.series, 4 * 3_600_000),
       change,
       share,
@@ -171,6 +203,47 @@ export function computeFlows(inputs: BucketInput[], reference: Series, now = Dat
   }
 
   return { generatedAt: now, buckets, total: { marketCap: totalNow, volume24h: totalVolume, change: totalChange } };
+}
+
+function volumeAt(series: Series, endT: number | undefined): BucketResult["volumeAt"] {
+  const out: BucketResult["volumeAt"] = {};
+  if (endT === undefined || series.length === 0) return out;
+  const now = valueAt(series, endT, TOLERANCE);
+  if (now !== undefined) out.now = now;
+  for (const period of PERIODS) {
+    const v = valueAt(series, endT - PERIOD_MS[period], TOLERANCE);
+    if (v !== undefined) out[period] = v;
+  }
+  return out;
+}
+
+export interface AttentionShare {
+  id: string;
+  label: string;
+  share: number;
+  /** Share at the start of the period, or undefined if history is missing. */
+  shareThen?: number;
+  /** Change in percentage points (share now - share then) × 100. */
+  deltaPts?: number;
+}
+
+/**
+ * Share of trading volume ("attention") among the chosen buckets, now vs `period` ago.
+ * Buckets flagged excludeFromVolumeShare never count. Shares are re-normalised over the
+ * chosen set, so toggling Bitcoin in or out changes everyone else's share consistently.
+ */
+export function attentionShares(buckets: BucketResult[], include: (id: string) => boolean, period: Period): AttentionShare[] {
+  const chosen = buckets.filter((b) => !b.excludeFromVolumeShare && include(b.id) && (b.volumeAt.now ?? 0) > 0);
+  const totalNow = chosen.reduce((a, b) => a + (b.volumeAt.now ?? 0), 0);
+  const complete = chosen.every((b) => b.volumeAt[period] !== undefined);
+  const totalThen = complete ? chosen.reduce((a, b) => a + b.volumeAt[period]!, 0) : 0;
+  return chosen
+    .map((b) => {
+      const share = totalNow > 0 ? b.volumeAt.now! / totalNow : 0;
+      const shareThen = complete && totalThen > 0 ? b.volumeAt[period]! / totalThen : undefined;
+      return { id: b.id, label: b.label, share, shareThen, deltaPts: shareThen === undefined ? undefined : (share - shareThen) * 100 };
+    })
+    .sort((a, b) => b.share - a.share);
 }
 
 /**

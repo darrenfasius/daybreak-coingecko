@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignMembers, computeFlows, detectGlitch, downsample, type BucketInput } from "../flows";
+import { assignMembers, attentionShares, computeFlows, detectGlitch, downsample, type BucketInput } from "../flows";
 import type { Series } from "../series";
 
 const H = 3_600_000;
@@ -68,6 +68,13 @@ describe("computeFlows", () => {
     expect(get("btc").change["1D"]!.abs).toBeLessThan(0);
   });
 
+  it("reports each member's own cap, volume and change for the heatmap", () => {
+    const m = get("btc").members[0];
+    expect(m.marketCap).toBeCloseTo(1000e9 * 0.9, -3);
+    expect(m.volume24h).toBe(40e9);
+    expect(m.change["1M"]).toBeCloseTo(get("btc").change["1M"]!.pct, 9);
+  });
+
   it("drops glitched members and says why", () => {
     const rwa = get("rwa");
     expect(rwa.members.map((m) => m.id)).toEqual(["good"]);
@@ -124,5 +131,38 @@ describe("downsample", () => {
     const d = downsample(s, 4 * H);
     expect(d[0]).toEqual(s[0]);
     expect(d[d.length - 1]).toEqual(s[s.length - 1]);
+  });
+});
+
+describe("attentionShares", () => {
+  // Volume history: A steady at 60, B grows from 20 to 40 over the month, C (stable) huge.
+  const vol = (f: (i: number) => number) => series(f);
+  const inputs: BucketInput[] = [
+    { def: { id: "a", label: "A" }, members: [{ ...member("a1", series(() => 1e9)), volumes: vol(() => 60) }] },
+    { def: { id: "b", label: "B" }, members: [{ ...member("b1", series(() => 1e9)), volumes: vol((i) => 20 + (20 * i) / HOURS) }] },
+    { def: { id: "c", label: "C", excludeFromVolumeShare: true }, members: [{ ...member("c1", series(() => 1e9)), volumes: vol(() => 1000) }] },
+  ];
+  const r = computeFlows(inputs, ref);
+
+  it("re-normalises over the chosen buckets and ignores excluded ones", () => {
+    const all = attentionShares(r.buckets, () => true, "1M");
+    expect(all.map((x) => x.id)).toEqual(["a", "b"]);
+    expect(all[0].share + all[1].share).toBeCloseTo(1, 9);
+    expect(all.find((x) => x.id === "a")!.share).toBeCloseTo(60 / 100, 9);
+    const onlyB = attentionShares(r.buckets, (id) => id === "b", "1D");
+    expect(onlyB).toHaveLength(1);
+    expect(onlyB[0].share).toBe(1);
+    expect(onlyB[0].deltaPts).toBeCloseTo(0, 9);
+  });
+
+  it("reports the change in share over the period in points", () => {
+    const m = attentionShares(r.buckets, () => true, "1M");
+    const bThen = 20 + (20 * (HOURS - 720)) / HOURS;
+    const expectedThen = bThen / (bThen + 60);
+    const b = m.find((x) => x.id === "b")!;
+    expect(b.shareThen).toBeCloseTo(expectedThen, 9);
+    expect(b.deltaPts).toBeCloseTo((0.4 - expectedThen) * 100, 9);
+    expect(b.deltaPts!).toBeGreaterThan(0);
+    expect(m.find((x) => x.id === "a")!.deltaPts!).toBeLessThan(0);
   });
 });

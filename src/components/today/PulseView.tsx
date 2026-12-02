@@ -1,0 +1,42 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
+import { tokens } from "@/lib/design/tokens";
+import { formatPrice } from "@/lib/format";
+import type { PulseItem } from "@/lib/market/data/overview";
+import { Sparkline } from "../charts/Sparkline";
+import { CoinIcon } from "../ui/CoinIcon";
+import { Delta, DeltaText } from "../ui/Delta";
+
+/** Market pulse: the four largest assets at a glance, with their week as a sparkline. */
+export function PulseView({ items }: { items: PulseItem[] }) {
+  const reduce = useReducedMotion();
+  return (
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {items.map((c, i) => (
+        <motion.li
+          key={c.id}
+          className="card flex min-w-0 flex-col gap-3 p-4"
+          initial={reduce ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.1 + i * 0.07, ease: tokens.easeOut }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-2">
+              <CoinIcon src={c.image} symbol={c.symbol} size={20} />
+              <span className="truncate text-sm text-text-2">{c.name}</span>
+            </span>
+            <Delta pct={c.change24h} />
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <span className="num truncate text-xl tracking-tight text-text">{formatPrice(c.price)}</span>
+            <Sparkline values={c.sparkline} width={88} height={30} />
+          </div>
+          <p className="text-[11px] text-text-3">
+            7 days <DeltaText pct={c.change7d} className="text-[11px]" />
+          </p>
+        </motion.li>
+      ))}
+    </ul>
+  );
+}

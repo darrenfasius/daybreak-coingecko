@@ -35,8 +35,8 @@ export function InsightsView({ items, now }: { items: InsightItem[]; now: number
 
 export function NewsView({ items, now }: { items: NewsItem[]; now: number }) {
   return (
-    <ul className="space-y-3">
-      {items.slice(0, 6).map((n) => (
+    <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+      {items.slice(0, 9).map((n) => (
         <li key={n.url}>
           <a href={n.url} target="_blank" rel="noopener noreferrer" className="group flex gap-3 rounded-lg">
             <NewsThumb src={n.image} />

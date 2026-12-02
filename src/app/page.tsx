@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { AssetView } from "@/components/today/AssetView";
-import { AttentionView } from "@/components/today/AttentionView";
+import { MindshareView } from "@/components/today/MindshareView";
+import { TrendingView } from "@/components/today/TrendingView";
 import { InsightsView, NewListingsView, NewsView } from "@/components/today/FeedViews";
 import { FlowsView } from "@/components/today/FlowsView";
 import { HeroView } from "@/components/today/HeroView";
@@ -8,12 +9,14 @@ import { LeverageView } from "@/components/today/LeverageView";
 import { MoversView } from "@/components/today/MoversView";
 import { SentimentView } from "@/components/today/SentimentView";
 import { TickerView } from "@/components/today/TickerView";
+import { PulseView } from "@/components/today/PulseView";
+import { JumpNav } from "@/components/shell/JumpNav";
 import { TradfiView } from "@/components/today/TradfiView";
 import { TreasuryView } from "@/components/today/TreasuryView";
 import { Section, SectionError, SectionSkeleton } from "@/components/ui/Section";
 import { serverNow } from "@/lib/clock";
 import { getFlows } from "@/lib/market/data/flows";
-import { getAssetDetail, getOverview, getTicker } from "@/lib/market/data/overview";
+import { getAssetDetail, getOverview, getPulse, getTicker } from "@/lib/market/data/overview";
 import {
   getInsightsAndNews,
   getLeverage,
@@ -38,61 +41,87 @@ async function safe<T>(name: string, fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
+const JUMP = [
+  { id: "overview", label: "Overview" },
+  { id: "bitcoin", label: "Bitcoin" },
+  { id: "sentiment", label: "Sentiment" },
+  { id: "leverage", label: "Leverage" },
+  { id: "mindshare", label: "Mindshare" },
+  { id: "flows", label: "Money flows" },
+  { id: "tradfi", label: "Crypto vs TradFi" },
+  { id: "movers", label: "Movers" },
+  { id: "treasuries", label: "Treasuries" },
+  { id: "news", label: "News" },
+];
+
 export default function TodayPage() {
   return (
     <>
       <Suspense fallback={<div className="h-[33px] border-b border-line bg-surface/60" />}>
         <Ticker />
       </Suspense>
-      <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-        <Suspense fallback={<SectionSkeleton height={420} />}>
-          <Hero />
-        </Suspense>
+      <div className="relative">
+        <div className="daybreak-glow" aria-hidden />
+        <div className="relative mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+          <div id="overview" className="scroll-mt-28 space-y-6">
+            <Suspense fallback={<SectionSkeleton height={420} />}>
+              <Hero />
+            </Suspense>
+            <Suspense fallback={<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-[118px]" />)}</div>}>
+              <Pulse />
+            </Suspense>
+          </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Slot>
-            <Bitcoin />
-          </Slot>
-          <Slot>
-            <Sentiment />
-          </Slot>
-          <Slot>
-            <LeverageSection />
-          </Slot>
-        </div>
+          <JumpNav items={JUMP} />
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Slot className="lg:col-span-2" height={560}>
-            <Flows />
-          </Slot>
-          <Slot height={560}>
-            <Attention />
-          </Slot>
-        </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Slot>
+              <Bitcoin />
+            </Slot>
+            <Slot>
+              <Sentiment />
+            </Slot>
+            <Slot>
+              <LeverageSection />
+            </Slot>
+          </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Slot className="lg:col-span-2" height={420}>
+          <Slot height={640}>
+            <Mindshare />
+          </Slot>
+
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Slot className="lg:col-span-2" height={560}>
+              <Flows />
+            </Slot>
+            <Slot height={560}>
+              <Trending />
+            </Slot>
+          </div>
+
+          <Slot height={460}>
             <Tradfi />
           </Slot>
-          <Slot height={420}>
-            <NewListings />
-          </Slot>
-        </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Slot className="lg:col-span-2" height={420}>
-            <MoversSection />
-          </Slot>
-          <Slot height={420}>
-            <Insights />
-          </Slot>
-        </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Slot className="lg:col-span-2" height={420}>
+              <MoversSection />
+            </Slot>
+            <Slot height={420}>
+              <NewListings />
+            </Slot>
+          </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Slot className="lg:col-span-2" height={460}>
-            <Treasuries />
-          </Slot>
-          <Slot height={460}>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Slot className="lg:col-span-2" height={460}>
+              <Treasuries />
+            </Slot>
+            <Slot height={460}>
+              <Insights />
+            </Slot>
+          </div>
+
+          <Slot height={360}>
             <News />
           </Slot>
         </div>
@@ -143,11 +172,16 @@ async function Hero() {
   return <HeroView overview={overview} digest={digest} dateLabel={dateLabel} />;
 }
 
+async function Pulse() {
+  const items = await safe("pulse", getPulse);
+  return items?.length ? <PulseView items={items} /> : null;
+}
+
 async function Bitcoin() {
   const btc = await safe("bitcoin", () => getAssetDetail("bitcoin"));
   if (!btc) return <SectionError title="Bitcoin" />;
   return (
-    <Section eyebrow="Bitcoin" title="Bitcoin price" takeaway="The asset that sets the tone for the rest of the market.">
+    <Section id="bitcoin" eyebrow="Bitcoin" title="Bitcoin price" takeaway="The asset that sets the tone for the rest of the market.">
       <AssetView asset={btc} />
     </Section>
   );
@@ -157,7 +191,7 @@ async function Sentiment() {
   const fg = await safe("sentiment", getSentiment);
   if (!fg) return <SectionError title="Sentiment" />;
   return (
-    <Section eyebrow="Sentiment" title="Fear & Greed" takeaway={fg.summary}>
+    <Section id="sentiment" eyebrow="Sentiment" title="Fear & Greed" takeaway={fg.summary}>
       <SentimentView fg={fg} />
     </Section>
   );
@@ -167,7 +201,12 @@ async function LeverageSection() {
   const lev = await safe("leverage", getLeverage);
   if (!lev) return <SectionError title="Leverage" />;
   return (
-    <Section eyebrow="Leverage" title="Futures positioning" takeaway="Are traders adding leveraged bets or getting forced out?">
+    <Section
+      id="leverage"
+      eyebrow="Leverage"
+      title={lev.headline.headline}
+      takeaway={lev.headline.detail}
+    >
       <LeverageView data={lev} />
     </Section>
   );
@@ -177,18 +216,33 @@ async function Flows() {
   const flows = await safe("flows", getFlows);
   if (!flows) return <SectionError title="Money flows" />;
   return (
-    <Section eyebrow="Money flows" title="Where value is moving" takeaway="Which parts of the market gained or lost value, and how their share of the market changed.">
+    <Section id="flows" eyebrow="Money flows" title="Where value is moving" takeaway="Which parts of the market gained or lost value, and how their share of the market changed.">
       <FlowsView flows={flows} />
     </Section>
   );
 }
 
-async function Attention() {
-  const [flows, trending] = await Promise.all([safe("flows", getFlows), safe("trending", getTrendingSearches)]);
-  if (!flows && !trending) return <SectionError title="Mindshare" />;
+async function Mindshare() {
+  const flows = await safe("flows", getFlows);
+  if (!flows) return <SectionError title="Narrative mindshare" />;
   return (
-    <Section eyebrow="Mindshare" title="What has the market's attention" takeaway="Where trading activity is concentrated, and what people are searching for.">
-      <AttentionView flows={flows} trending={trending} />
+    <Section
+      id="mindshare"
+      eyebrow="Narrative mindshare"
+      title="Which narratives have the market's attention"
+      takeaway="Every sector and its top coins, sized by how much they're traded and colored by how they moved."
+    >
+      <MindshareView flows={flows} />
+    </Section>
+  );
+}
+
+async function Trending() {
+  const trending = await safe("trending", getTrendingSearches);
+  if (!trending) return <SectionError title="Trending searches" />;
+  return (
+    <Section eyebrow="Trending" title="What people are searching for" takeaway="The most-searched coins and sectors on CoinGecko in the last 24 hours.">
+      <TrendingView trending={trending} />
     </Section>
   );
 }
@@ -197,7 +251,7 @@ async function Tradfi() {
   const assets = await safe("tradfi", getTradfi);
   if (!assets?.length) return <SectionError title="Crypto vs stocks & commodities" />;
   return (
-    <Section eyebrow="Cross-market" title="Crypto vs stocks & commodities" takeaway="Performance of each asset from the start of the period, on one scale.">
+    <Section id="tradfi" eyebrow="Cross-market" title="Crypto vs stocks & commodities" takeaway="Performance of each asset from the start of the period, on one scale.">
       <TradfiView assets={assets} />
     </Section>
   );
@@ -217,7 +271,7 @@ async function MoversSection() {
   const movers = await safe("movers", getMovers);
   if (!movers) return <SectionError title="Top movers" />;
   return (
-    <Section eyebrow="Movers" title="Biggest moves" takeaway="Largest gains and drops among the top 1,000 coins.">
+    <Section id="movers" eyebrow="Movers" title="Biggest moves" takeaway="Largest gains and drops among the top 1,000 coins.">
       <MoversView movers={movers} />
     </Section>
   );
@@ -237,7 +291,7 @@ async function News() {
   const [data, now] = [await safe("news", getInsightsAndNews), serverNow()];
   if (!data) return <SectionError title="News" />;
   return (
-    <Section eyebrow="News" title="Latest headlines">
+    <Section id="news" eyebrow="News" title="Latest headlines">
       <NewsView items={data.news} now={now} />
     </Section>
   );
@@ -247,7 +301,7 @@ async function Treasuries() {
   const t = await safe("treasuries", getTreasuries);
   if (!t?.length) return <SectionError title="Public treasuries" />;
   return (
-    <Section eyebrow="Treasuries" title="The biggest crypto portfolios" takeaway="Public companies and governments holding crypto, and how their holdings compare with what they paid.">
+    <Section id="treasuries" eyebrow="Treasuries" title="The biggest crypto portfolios" takeaway="Public companies and governments holding crypto, and how their holdings compare with what they paid.">
       <TreasuryView treasuries={t} />
     </Section>
   );

@@ -9,7 +9,7 @@ const FLOWS_TTL = 30 * 60;
 
 /** Money flows across the market. ~120 API calls when cold, then served from cache for 30 minutes. */
 export function getFlows(): Promise<FlowsResult> {
-  return cachedJson("flows:v3", FLOWS_TTL, computeFlowsLive);
+  return cachedJson("flows:v5", FLOWS_TTL, computeFlowsLive);
 }
 
 async function computeFlowsLive(): Promise<FlowsResult> {
@@ -37,9 +37,13 @@ async function computeFlowsLive(): Promise<FlowsResult> {
   const allIds = [...new Set([...assigned.values()].flat())];
   const charts = await mapLimit(allIds, 8, (id) => getCoinChart(id, 31));
   const caps = new Map<string, ReturnType<typeof clean>>();
+  const vols = new Map<string, ReturnType<typeof clean>>();
   allIds.forEach((id, i) => {
     const r = charts[i];
-    if (r.status === "fulfilled") caps.set(id, clean(r.value.market_caps));
+    if (r.status === "fulfilled") {
+      caps.set(id, clean(r.value.market_caps));
+      vols.set(id, clean(r.value.total_volumes));
+    }
   });
 
   const reference = caps.get("bitcoin");
@@ -56,6 +60,7 @@ async function computeFlowsLive(): Promise<FlowsResult> {
         image: c?.image ?? null,
         volume24h: c?.total_volume ?? 0,
         marketCaps: caps.get(id) ?? [],
+        volumes: vols.get(id) ?? [],
       };
     }),
   }));

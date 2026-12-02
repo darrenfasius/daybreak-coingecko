@@ -125,3 +125,37 @@ export async function getTicker(): Promise<TickerItem[]> {
     .slice(0, 24)
     .map((r) => ({ id: r.id, symbol: r.symbol.toUpperCase(), price: r.current_price!, change24h: r.price_change_percentage_24h }));
 }
+
+export interface PulseItem {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string | null;
+  price: number;
+  change24h: number | null;
+  change7d: number | null;
+  /** Hourly prices over the last 7 days (CoinGecko sparkline). */
+  sparkline: number[];
+}
+
+/** The four largest non-stablecoin assets, with 7-day sparklines, for the pulse strip. */
+export async function getPulse(): Promise<PulseItem[]> {
+  const [rows, stables] = await Promise.all([
+    getCoinMarkets({ perPage: 12, sparkline: true, ttl: 120 }),
+    getCoinMarkets({ category: "stablecoins", perPage: 100, ttl: 6 * 3600 }),
+  ]);
+  const stableIds = new Set(stables.map((c) => c.id));
+  return rows
+    .filter((r) => !stableIds.has(r.id) && r.current_price !== null && (r.sparkline_in_7d?.price.length ?? 0) > 1)
+    .slice(0, 4)
+    .map((r) => ({
+      id: r.id,
+      symbol: r.symbol.toUpperCase(),
+      name: r.name,
+      image: r.image ?? null,
+      price: r.current_price!,
+      change24h: r.price_change_percentage_24h,
+      change7d: r.price_change_percentage_7d_in_currency ?? null,
+      sparkline: r.sparkline_in_7d!.price,
+    }));
+}
