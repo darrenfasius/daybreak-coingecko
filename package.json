@@ -8,13 +8,17 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "ingest": "tsx --env-file=.env.local scripts/ingest.mts"
+    "ingest": "tsx --conditions=react-server --env-file=.env.local scripts/ingest.mts",
+    "fixtures": "tsx --env-file=.env.local scripts/capture-fixtures.mts",
+    "check:market": "tsx --conditions=react-server --env-file=.env.local scripts/check-market.mts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "motion": "^14.14.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

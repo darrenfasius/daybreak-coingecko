@@ -36,10 +36,14 @@ describe("scoreNewPools", () => {
     expect(Math.max(...scores)).toBeLessThanOrEqual(100);
     expect(scores.filter((x) => x >= 90).length).toBeLessThanOrEqual(5);
     expect(Math.min(...scores)).toBeLessThan(10);
-    const texts = b.reasons.map((x) => x.text);
-    expect(texts.some((t) => t.startsWith("1,240 unique traders in 6h, top 1% of 41 new Solana pools"))).toBe(true);
-    expect(texts.some((t) => t.includes("$1.1M volume on $210k liquidity (5.2x turnover in 6h)"))).toBe(true);
-    expect(texts.at(-1)).toBe("Launched 5h ago with $210k liquidity");
+    // Plain language: what happened, then how it compares, no jargon like "turnover" or "cohort".
+    const byCode = (c: string) => b.reasons.find((x) => x.code === c)!;
+    expect(byCode("trader_rush").text).toBe("1,240 different wallets traded it in its first 5h");
+    expect(byCode("trader_rush").detail).toBe("More traders than any of the other 40 Solana pools launched in the last 2 days");
+    expect(byCode("high_turnover").text).toBe("$1.1M traded through a $210k pool");
+    expect(byCode("high_turnover").detail).toMatch(/^That is 5\.2x the pool's size, busier than (any of the other 40|\d+% of the other 40) new pools$/);
+    expect(b.reasons.at(-1)).toMatchObject({ text: "Launched 5h ago", detail: "$210k available to trade right now" });
+    for (const r of b.reasons) expect(`${r.text} ${r.detail ?? ""}`).not.toMatch(/σ|cohort|turnover|unique traders/);
   });
 
   it("gates illiquid, too-young and too-old pools", () => {

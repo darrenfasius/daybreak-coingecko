@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { aggregateOi, readFunding, readLeverage } from "../leverage";
+import { buildFearGreed, fngLabel } from "../sentiment";
+
+describe("readLeverage", () => {
+  it("maps the four price/OI quadrants", () => {
+    expect(readLeverage(3, 5).state).toBe("new_longs");
+    expect(readLeverage(3, -5).state).toBe("short_squeeze");
+    expect(readLeverage(-3, 5).state).toBe("new_shorts");
+    expect(readLeverage(-3, -5).state).toBe("long_flush");
+  });
+  it("calls a big OI drop with falling price forced selling, never 'liquidations data'", () => {
+    const r = readLeverage(-2.2, -9.2);
+    expect(r.headline).toMatch(/^Forced selling/);
+    expect(r.detail).toContain("fell 9.2%");
+    expect(readLeverage(-2.2, -3).headline).toBe("Leveraged longs are closing");
+  });
+  it("treats small moves as quiet", () => {
+    expect(readLeverage(0.3, 1).state).toBe("quiet");
+  });
+});
+
+describe("readFunding", () => {
+  it("describes funding direction", () => {
+    expect(readFunding(0.05)).toMatch(/crowded/);
+    expect(readFunding(0.0073)).toMatch(/mild bullish/);
+    expect(readFunding(0)).toMatch(/Balanced/);
+    expect(readFunding(-0.02)).toMatch(/Shorts are crowded/);
+  });
+});
+
+describe("aggregateOi", () => {
+  it("reconstructs yesterday's total from each asset's own change", () => {
+    const r = aggregateOi([
+      { id: "a", symbol: "A", openInterest: 90, oiChange24hPct: -10, priceChange24hPct: 0, fundingRate: 0.01 },
+      { id: "b", symbol: "B", openInterest: 110, oiChange24hPct: 10, priceChange24hPct: 0, fundingRate: -0.01 },
+    ]);
+    expect(r.total).toBe(200);
+    expect(r.change24hAbs).toBeCloseTo(200 - 200, 9);
+    expect(r.change24hPct).toBeCloseTo(0, 9);
+    expect(r.weightedFunding).toBeCloseTo((0.01 * 90 - 0.01 * 110) / 200, 12);
+  });
+});
+
+describe("fear & greed", () => {
+  it("labels bands", () => {
+    expect(fngLabel(17)).toBe("Extreme fear");
+    expect(fngLabel(50)).toBe("Neutral");
+    expect(fngLabel(80)).toBe("Extreme greed");
+  });
+  it("compares by calendar date: yesterday is the previous UTC day's reading", () => {
+    const D = 86_400_000;
+    const midnight = Date.UTC(2026, 11, 2);
+    // Daily readings at 00:00 UTC for 2 Nov .. 2 Dec; value encodes days-ago (31 - i).
+    const pts: [number, number, string][] = Array.from({ length: 31 }, (_, i) => [midnight - (30 - i) * D, 30 - i + 10, ""]);
+    for (const hour of [1, 11, 13, 23]) {
+      const fg = buildFearGreed(pts, { value: 22 }, midnight + hour * 3_600_000)!;
+      expect(fg.compare["1D"]).toMatchObject({ from: 11, date: "2026-12-01" });
+      expect(fg.compare["1W"]).toMatchObject({ from: 17, date: "2026-11-25" });
+      expect(fg.compare["1M"]).toMatchObject({ from: 40, date: "2026-11-02" });
+    }
+    const fg = buildFearGreed(pts, { value: 22 }, midnight + 15 * 3_600_000)!;
+    expect(fg.value).toBe(22);
+    expect(fg.label).toBe("Extreme fear");
+    expect(fg.summary).toBe("Extreme fear for a week now (17 a week ago).");
+  });
+  it("leaves a comparison out when that day is missing", () => {
+    const fg = buildFearGreed([[Date.UTC(2026, 11, 2), 30, ""]], { value: 30 }, Date.UTC(2026, 11, 2, 12))!;
+    expect(fg.compare).toEqual({});
+    expect(fg.summary).toBe("Fear.");
+  });
+});

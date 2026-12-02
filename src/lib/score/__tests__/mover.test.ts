@@ -36,8 +36,14 @@ describe("scoreMover", () => {
     const codes = res.reasons.map((r) => r.code);
     expect(codes).toContain("volume_spike");
     expect(codes).toContain("price_pump");
-    expect(res.reasons.at(-1)!.text).toBe("Liquidity $480k");
-    expect(res.reasons.find((r) => r.code === "volume_spike")!.text).toMatch(/^Volume \d\.\dx its 7-day average/);
+    expect(res.reasons.at(-1)!.text).toBe("$480k available to trade");
+    const vol = res.reasons.find((r) => r.code === "volume_spike")!;
+    expect(vol.text).toMatch(/^Trading is \d\.\dx busier than usual$/);
+    expect(vol.detail).toMatch(/^\$\d+(\.\d+)?k traded in the last 4 hours, vs \$\d+(\.\d+)?k in a typical 4 hours this week$/);
+    const price = res.reasons.find((r) => r.code === "price_pump")!;
+    expect(price.text).toBe("Price jumped 35.0% in 4 hours");
+    expect(price.detail).toBe("The biggest 4-hour rise in the past 7 days");
+    for (const r of res.reasons) expect(`${r.text} ${r.detail ?? ""}`).not.toMatch(/σ/);
   });
 
   it("is relative to the asset's own baseline, not raw size", () => {

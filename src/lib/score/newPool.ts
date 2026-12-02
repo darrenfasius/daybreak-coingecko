@@ -127,31 +127,43 @@ export function scoreNewPools(
       volumeH6: p.volumeH6,
     };
     const score = Math.round(100 * percentileRank(composite[i], composite) + 50 / n);
-    const top = (f: Feature) => `top ${Math.max(1, Math.round((1 - f.pctRank) * 100))}%`;
+    // User-facing comparisons count exactly how many *other* pools this one beats.
+    const others = n - 1;
+    const beaten = (arr: Feature[]) => arr.filter((f, j) => j !== i && f.value < arr[i].value).length;
+    /** "than any of the other 40 new pools" / "than 87% of the other 40 new pools" */
+    const than = (arr: Feature[], noun: string) => {
+      const k = beaten(arr);
+      return k === others ? `than any of the other ${others} ${noun}` : `than ${Math.floor((100 * k) / others)}% of the other ${others} ${noun}`;
+    };
+    const window = comp.ageHours < 6 ? `its first ${formatHours(comp.ageHours)}` : "the last 6 hours";
     const reasons: Reason[] = [];
     const contrib = (wt: number, f: Feature) => Math.max(0, wt * f.z);
     if (traders[i].pctRank >= 0.75)
       reasons.push({
         code: "trader_rush",
-        text: `${traders[i].value.toLocaleString("en-US")} unique traders in 6h, ${top(traders[i])} of ${n} new Solana pools`,
+        text: `${traders[i].value.toLocaleString("en-US")} different wallets traded it in ${window}`,
+        detail: `More traders ${than(traders, "Solana pools launched in the last 2 days")}`,
         weight: contrib(w.traders, traders[i]),
       });
     if (turnover[i].pctRank >= 0.75)
       reasons.push({
         code: "high_turnover",
-        text: `${formatUsd(p.volumeH6)} volume on ${formatUsd(p.reserveUsd)} liquidity (${formatMultiple(turnover[i].value)} turnover in 6h)`,
+        text: `${formatUsd(p.volumeH6)} traded through a ${formatUsd(p.reserveUsd)} pool`,
+        detail: `That is ${formatMultiple(turnover[i].value)} the pool's size, busier ${than(turnover, "new pools")}`,
         weight: contrib(w.turnover, turnover[i]),
       });
     if (buyShare[i].pctRank >= 0.75)
       reasons.push({
         code: "buy_pressure",
-        text: `${Math.round(buyShare[i].value * 100)}% of trades are buys, ${top(buyShare[i])} of the cohort`,
+        text: `${Math.round(buyShare[i].value * 100)}% of trades are buys`,
+        detail: `More one-sided buying ${than(buyShare, "new pools")}`,
         weight: contrib(w.buyShare, buyShare[i]),
       });
     reasons.sort((a, b) => b.weight - a.weight);
     reasons.push({
       code: "launch_context",
-      text: `Launched ${formatHours(comp.ageHours)} ago with ${formatUsd(p.reserveUsd)} liquidity`,
+      text: `Launched ${formatHours(comp.ageHours)} ago`,
+      detail: `${formatUsd(p.reserveUsd)} available to trade right now`,
       weight: 0,
     });
     out.set(p.id, { eligible: true, score: Math.min(100, score), surprise: composite[i], components: comp, reasons });

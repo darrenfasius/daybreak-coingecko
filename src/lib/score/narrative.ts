@@ -1,4 +1,5 @@
-import { formatPct, formatSigma, formatUsd } from "../format";
+import { formatPct, formatUsd } from "../format";
+import { rarity } from "./plain";
 import { robustZ, surpriseToScore } from "./stats";
 import type { Reason, ScoreResult } from "./types";
 
@@ -123,24 +124,31 @@ export function scoreNarratives(
     const zd = Math.min(Math.abs(z), 12);
     const zw = zWeek === null ? 0 : Math.min(Math.abs(zWeek), 12);
     const energy = 0.6 * zd * zd + 0.4 * zw * zw;
-    const verb = (x: number) => (x >= 0 ? "outperformed" : "underperformed");
+    // Plain language: "beat/trailed SOL by X%", and how often that happened in its own history.
+    const vs = (x: number, pct: number, when: string) =>
+      Math.abs(pct) < 0.05 ? `Moved in line with SOL ${when}` : `${x >= 0 ? "Beat" : "Trailed"} SOL by ${formatPct(Math.abs(pct), { signed: false })} ${when}`;
+    const past = rel.slice(0, -1);
+    const dayBigger = past.filter((r) => (cur >= 0 ? r >= cur : r <= cur)).length;
+    const weekBigger = pastWeeks.filter((r) => (week >= 0 ? r >= week : r <= week)).length;
+    const lead = (x: number) => (x >= 0 ? "lead over SOL" : "lag behind SOL");
+    const delta = (share - shareWeekAgo) * 100;
     const reasons: Reason[] = [
       {
         code: cur >= 0 ? "sector_outperform" : "sector_underperform",
-        text: `Solana ${s.label} tokens ${verb(cur)} SOL by ${formatPct(Math.abs(comp.dayRelPct), { signed: false })} today, a ${formatSigma(z)} day for this sector`,
+        text: vs(cur, comp.dayRelPct, "today"),
+        detail: rarity(dayBigger, past.length, `daily ${lead(cur)}`, `${past.length} days`),
         weight: energy > 0 ? (0.6 * zd * zd) / energy : 1,
       },
       {
         code: week >= 0 ? "sector_week_outperform" : "sector_week_underperform",
-        text:
-          zWeek === null
-            ? `7-day performance vs SOL: ${formatPct(comp.weekRelPct)}`
-            : `${formatPct(comp.weekRelPct)} vs SOL over 7 days, a ${formatSigma(zWeek)} week for this sector`,
+        text: vs(week, comp.weekRelPct, "this week"),
+        detail: pastWeeks.length > 0 ? rarity(weekBigger, pastWeeks.length, `weekly ${lead(week)}`, "month") : undefined,
         weight: energy > 0 ? (0.4 * zw * zw) / energy : 0,
       },
       {
         code: "sector_share",
-        text: `${(share * 100).toFixed(1)}% of tracked Solana narrative market cap (${formatPts((share - shareWeekAgo) * 100)} this week)`,
+        text: `${(share * 100).toFixed(1)}% of the Solana sectors Signal tracks`,
+        detail: `${Math.abs(delta) < 0.05 ? "About the same as" : delta > 0 ? `Up ${delta.toFixed(1)} points from` : `Down ${Math.abs(delta).toFixed(1)} points from`} a week ago (${(shareWeekAgo * 100).toFixed(1)}%)`,
         weight: 0,
       },
     ];
@@ -152,6 +160,3 @@ export function scoreNarratives(
   return out;
 }
 
-function formatPts(p: number): string {
-  return `${p >= 0 ? "+" : "-"}${Math.abs(p).toFixed(1)} pts`;
-}

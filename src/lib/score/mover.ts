@@ -1,4 +1,5 @@
-import { formatHours, formatMultiple, formatPct, formatSigma, formatUsd } from "../format";
+import { formatHours, formatMultiple, formatPct, formatUsd } from "../format";
+import { rarity, spanLabel } from "./plain";
 import { clamp, mean, median, robustZ, surpriseToScore } from "./stats";
 import type { Candle, Reason, ScoreResult } from "./types";
 
@@ -201,37 +202,57 @@ export function scoreMover(
   const direction: MoverComponents["direction"] =
     price.changePct > 0.5 ? "up" : price.changePct < -0.5 ? "down" : "flat";
 
+  // Plain language: compare with "a typical stretch" (the median) and count how many
+  // past stretches were at least as extreme, instead of showing sigmas.
   const reasons: Reason[] = [];
-  const span = `${blockHours}h`;
+  const hrs = `${blockHours} hours`;
+  const unit = `${blockHours}-hour`;
+  const span = spanLabel(baseline.length * blockHours);
+  const typical = volume.baselineMedian;
+  const timesTypical = typical > 0 ? current.vol / typical : Infinity;
   if (zVolRaw > 1) {
     reasons.push({
       code: "volume_spike",
-      text: `Volume ${formatMultiple(volume.ratioToMean)} its 7-day average (${formatUsd(current.vol)} in ${span} vs ${formatUsd(baselineMean)} typical)`,
+      text: Number.isFinite(timesTypical) && timesTypical >= 1.5 ? `Trading is ${formatMultiple(timesTypical)} busier than usual` : "Trading is busier than usual",
+      detail: `${formatUsd(current.vol)} traded in the last ${hrs}, vs ${formatUsd(typical)} in a typical ${hrs} this week`,
       weight: share("volume"),
     });
   } else if (zVolRaw < -1) {
     reasons.push({
       code: "volume_drought",
-      text: `Volume unusually thin: ${formatUsd(current.vol)} in ${span} vs ${formatUsd(baselineMean)} typical`,
+      text: "Trading is unusually quiet",
+      detail: `${formatUsd(current.vol)} traded in the last ${hrs}, vs ${formatUsd(typical)} in a typical ${hrs} this week`,
       weight: 0,
     });
   }
   if (Math.abs(zPriceRaw) > 1) {
+    const up = current.ret >= 0;
+    const bigger = baseline.filter((b) => (up ? b.ret >= current.ret : b.ret <= current.ret)).length;
     reasons.push({
-      code: direction === "down" ? "price_dump" : "price_pump",
-      text: `Price ${formatPct(price.changePct)} in ${span}, a ${formatSigma(zPriceRaw)} move for this token`,
+      code: up ? "price_pump" : "price_dump",
+      text: `Price ${up ? "jumped" : "fell"} ${formatPct(Math.abs(price.changePct), { signed: false })} in ${hrs}`,
+      detail: rarity(bigger, baseline.length, `${unit} ${up ? "rise" : "drop"}`, span),
       weight: share("price"),
     });
   }
   if (liquidity && Math.abs(liquidity.z) > 1) {
+    const added = liquidity.changePct >= 0;
     reasons.push({
-      code: liquidity.changePct >= 0 ? "liquidity_added" : "liquidity_pulled",
-      text: `Liquidity ${formatPct(liquidity.changePct)} in ${span} (${formatSigma(liquidity.z)})`,
+      code: added ? "liquidity_added" : "liquidity_pulled",
+      text: `Liquidity ${added ? "grew" : "dropped"} ${formatPct(Math.abs(liquidity.changePct), { signed: false })} in ${hrs}`,
+      detail: added
+        ? "More money in its trading pools, so it is easier to trade without moving the price"
+        : "Money was pulled out of its trading pools, which can mean holders or the team are exiting",
       weight: share("liquidity"),
     });
   }
   reasons.sort((a, b) => b.weight - a.weight);
-  reasons.push({ code: "liquidity_context", text: `Liquidity ${formatUsd(input.reserveUsd)}`, weight: 0 });
+  reasons.push({
+    code: "liquidity_context",
+    text: `${formatUsd(input.reserveUsd)} available to trade`,
+    detail: "Total liquidity across its pools. Signal skips tokens under $50k, where a few trades can fake a move",
+    weight: 0,
+  });
 
   return {
     eligible: true,

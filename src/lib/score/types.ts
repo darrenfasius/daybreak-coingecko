@@ -13,8 +13,10 @@ export interface Candle {
 export interface Reason {
   /** Stable machine code, e.g. "volume_spike". */
   code: string;
-  /** Human-readable sentence shown in "Why this fired". */
+  /** Plain-language headline for the fact, e.g. "Trading is 43x busier than usual". */
   text: string;
+  /** Supporting line with the numbers or how rare it is, e.g. "The biggest 4-hour move in the past 7 days". */
+  detail?: string;
   /** Contribution of this reason to the combined surprise (0..1), for ordering. */
   weight: number;
 }

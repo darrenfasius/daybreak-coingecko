@@ -1,0 +1,43 @@
+/**
+ * Refreshes the recorded API responses used by the schema tests:
+ *   pnpm fixtures
+ * Writes to src/lib/coingecko/__tests__/fixtures/. Responses contain only public
+ * market data (no key). Large lists are trimmed to keep the repo small.
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+const key = process.env.COINGECKO_API_KEY?.trim();
+if (!key) throw new Error("COINGECKO_API_KEY missing");
+const base = "https://pro-api.coingecko.com/api/v3";
+const dir = path.resolve("src/lib/coingecko/__tests__/fixtures");
+mkdirSync(dir, { recursive: true });
+
+const trim = (x: unknown, n = 5): unknown => (Array.isArray(x) ? x.slice(0, n).map((y) => trim(y, n)) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, trim(v, n)])) : x);
+
+const endpoints: Record<string, string> = {
+  global: "/global",
+  market_cap_chart: "/global/market_cap_chart?days=7&vs_currency=usd",
+  fear_greed: "/global/fear_and_greed_chart?days=7",
+  defi: "/global/decentralized_finance_defi",
+  coin_markets: "/coins/markets?vs_currency=usd&per_page=5&sparkline=true&price_change_percentage=24h,7d,30d",
+  coin_chart: "/coins/bitcoin/market_chart?vs_currency=usd&days=2",
+  gainers_losers: "/coins/top_gainers_losers?vs_currency=usd&duration=24h&top_coins=1000",
+  new_coins: "/coins/list/new",
+  categories: "/coins/categories",
+  trending: "/search/trending",
+  underlyings: "/derivatives/underlyings?per_page=5&order=open_interest_desc&underlying_type=coin",
+  insights: "/insights",
+  news: "/news",
+  rwa_markets: "/rwas/markets?per_page=5",
+  rwa_chart: "/rwas/gold/market_chart?vs_currency=usd&days=2",
+  treasury: "/companies/public_treasury/bitcoin",
+};
+
+for (const [name, p] of Object.entries(endpoints)) {
+  const res = await fetch(base + p, { headers: { "x-cg-pro-api-key": key } });
+  if (!res.ok) throw new Error(`${name}: ${res.status}`);
+  const body = await res.json();
+  writeFileSync(path.join(dir, `${name}.json`), JSON.stringify(trim(body)));
+  console.log("saved", name);
+}

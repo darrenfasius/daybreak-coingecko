@@ -5,6 +5,7 @@ export function formatUsd(n: number, opts: { compact?: boolean } = {}): string {
   const compact = opts.compact ?? true;
   const abs = Math.abs(n);
   const sign = n < 0 ? "-" : "";
+  if (compact && abs >= 1e12) return `${sign}$${trim(abs / 1e12)}T`;
   if (compact && abs >= 1e9) return `${sign}$${trim(abs / 1e9)}B`;
   if (compact && abs >= 1e6) return `${sign}$${trim(abs / 1e6)}M`;
   if (compact && abs >= 1e3) return `${sign}$${trim(abs / 1e3)}k`;
@@ -53,4 +54,28 @@ export function formatHours(h: number): string {
   if (h < 1) return `${Math.round(h * 60)}m`;
   if (h < 48) return `${Math.round(h)}h`;
   return `${Math.round(h / 24)}d`;
+}
+
+/** "+$1.2B" / "-$340M" */
+export function formatSignedUsd(n: number): string {
+  if (!Number.isFinite(n)) return "n/a";
+  const s = formatUsd(Math.abs(n));
+  return `${n > 0 ? "+" : n < 0 ? "-" : ""}${s}`;
+}
+
+/** Tooltip time: "2 Dec, 14:00 UTC" (or "2 Dec" for daily data). */
+export function formatTimeUtc(ms: number, opts: { time?: boolean } = {}): string {
+  const d = new Date(ms);
+  const day = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  if (opts.time === false) return day;
+  return `${day}, ${d.toISOString().slice(11, 16)} UTC`;
+}
+
+/** "5m ago", "3h ago", "2d ago" */
+export function formatAgo(ms: number, now = Date.now()): string {
+  const s = Math.max(0, (now - ms) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
 }

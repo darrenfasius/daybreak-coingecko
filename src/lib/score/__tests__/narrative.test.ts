@@ -32,7 +32,10 @@ describe("scoreNarratives", () => {
     expect(a.score).toBeGreaterThanOrEqual(85);
     expect(d.score).toBeLessThan(a.score);
     expect(a.components!.dayRelPct).toBeCloseTo(9, 0);
-    expect(a.reasons.find((r) => r.code === "sector_outperform")!.text).toMatch(/^Solana AI tokens outperformed SOL by 9\.\d% today, a \d+\.\dσ day for this sector$/);
+    const day = a.reasons.find((r) => r.code === "sector_outperform")!;
+    expect(day.text).toMatch(/^Beat SOL by 9\.\d% today$/);
+    expect(day.detail).toBe("The biggest daily lead over SOL in the past 29 days");
+    for (const r of a.reasons) expect(`${r.text} ${r.detail ?? ""}`).not.toMatch(/σ/);
     expect(a.components!.share + d.components!.share).toBeCloseTo(1, 6);
     expect(a.components!.relIndex).toHaveLength(DAYS);
   });
