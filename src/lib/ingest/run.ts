@@ -1,5 +1,6 @@
 import { stats } from "../coingecko/client";
 import { db, migrate } from "../db";
+import { refreshMarket } from "../market";
 import { ingestMovers } from "./movers";
 import { ingestNarratives } from "./narratives";
 import { ingestNewPools } from "./newPools";
@@ -20,6 +21,11 @@ export async function runIngest(jobs: IngestJob[] = ALL_JOBS) {
     new_pools: () => ingestNewPools(now),
     narratives: () => ingestNarratives(now),
   };
+  try {
+    await refreshMarket();
+  } catch (e) {
+    summary.market = { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
   for (const job of jobs) {
     const t = Date.now();
     try {

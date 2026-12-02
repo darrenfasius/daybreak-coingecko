@@ -1,7 +1,7 @@
 import { tokens as t } from "@/lib/design/tokens";
 
 /**
- * "Pip", Signal's mascot: a round lavender listener with a little dish antenna
+ * "Pip", Signal's mascot: a round sky-blue listener with a little dish antenna
  * that catches market signals. Original artwork, drawn inline.
  */
 export function Mascot({
@@ -31,9 +31,9 @@ export function Mascot({
       {/* body shadow */}
       <ellipse cx={64} cy={78} rx={42} ry={36} fill={t.ink} />
       {/* body */}
-      <ellipse cx={60} cy={74} rx={42} ry={36} fill={t.lavender} stroke={t.ink} strokeWidth={5} />
+      <ellipse cx={60} cy={74} rx={42} ry={36} fill={t.sky} stroke={t.ink} strokeWidth={5} />
       {/* belly */}
-      <ellipse cx={60} cy={88} rx={22} ry={14} fill={t.lavenderSoft} />
+      <ellipse cx={60} cy={88} rx={22} ry={14} fill={t.skySoft} />
       {/* eyes */}
       {mood === "sleepy" ? (
         <>
@@ -58,8 +58,8 @@ export function Mascot({
         <path d="M53 78 q7 7 14 0" fill="none" stroke={t.ink} strokeWidth={4.5} strokeLinecap="round" />
       )}
       {/* feet */}
-      <ellipse cx={44} cy={108} rx={10} ry={5} fill={t.sky} stroke={t.ink} strokeWidth={4} />
-      <ellipse cx={76} cy={108} rx={10} ry={5} fill={t.sky} stroke={t.ink} strokeWidth={4} />
+      <ellipse cx={44} cy={108} rx={10} ry={5} fill={t.mint} stroke={t.ink} strokeWidth={4} />
+      <ellipse cx={76} cy={108} rx={10} ry={5} fill={t.mint} stroke={t.ink} strokeWidth={4} />
     </svg>
   );
 }

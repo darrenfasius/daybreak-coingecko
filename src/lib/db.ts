@@ -47,6 +47,11 @@ const MIGRATIONS = [
    )`,
   `CREATE INDEX IF NOT EXISTS events_detected ON events (detected_at DESC)`,
   `CREATE INDEX IF NOT EXISTS events_subject ON events (subject_id, detected_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS kv (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   )`,
   `CREATE TABLE IF NOT EXISTS ingest_runs (
      id INTEGER PRIMARY KEY AUTOINCREMENT,
      started_at INTEGER NOT NULL,

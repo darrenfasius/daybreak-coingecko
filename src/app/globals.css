@@ -6,13 +6,12 @@
  * (templates import the same values from src/lib/design/tokens.ts).
  */
 :root {
-  --ink: #1b2140;
-  --ink-2: #4a5078;
-  --ink-3: #7c82a8;
-  --paper: #fbfaff;
+  --ink: #14213d;
+  --ink-2: #3d4b63;
+  --ink-3: #6b7a92;
+  --paper: #f3f7fb;
+  --rule: #d9e2ec;
   --card: #ffffff;
-  --lavender: #c9bfff;
-  --lavender-soft: #ece8ff;
   --sky: #9ed8ff;
   --sky-soft: #e3f4ff;
   --mint: #8eeac6;
@@ -20,6 +19,8 @@
   --rose: #ffa8c2;
   --rose-soft: #ffe6ee;
   --sun: #ffe27a;
+  --sun-soft: #fff5cc;
+  --brand: var(--sky);
 
   --up: var(--mint);
   --down: var(--rose);
@@ -38,9 +39,9 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-paper: var(--paper);
+  --color-rule: var(--rule);
   --color-card: var(--card);
-  --color-lavender: var(--lavender);
-  --color-lavender-soft: var(--lavender-soft);
+  --color-brand: var(--brand);
   --color-sky: var(--sky);
   --color-sky-soft: var(--sky-soft);
   --color-mint: var(--mint);
@@ -48,6 +49,7 @@
   --color-rose: var(--rose);
   --color-rose-soft: var(--rose-soft);
   --color-sun: var(--sun);
+  --color-sun-soft: var(--sun-soft);
   --font-display: var(--font-fredoka);
   --font-sans: var(--font-nunito);
   --font-mono: var(--font-jetbrains);
@@ -65,8 +67,6 @@ html {
 
 body {
   background-color: var(--paper);
-  background-image: radial-gradient(var(--lavender-soft) 1.5px, transparent 1.5px);
-  background-size: 22px 22px;
   color: var(--ink);
   font-family: var(--font-nunito), ui-rounded, system-ui, sans-serif;
 }
@@ -128,4 +128,56 @@ body {
 :focus-visible {
   outline: 3px solid var(--sky);
   outline-offset: 3px;
+}
+
+/* Calm surface for data-dense panels (tables, stat strips). Same ink language, less bounce. */
+.panel {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.data-table th {
+  text-align: left;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 0.65rem 0.6rem;
+  border-bottom: 2px solid var(--ink);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.data-table tr:last-child td {
+  border-bottom: 0;
+}
+.data-table tbody tr:hover td {
+  background: var(--paper);
+}
+.data-table .num {
+  text-align: right;
+}
+.data-table td.num {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
 }
