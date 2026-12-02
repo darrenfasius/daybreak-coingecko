@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { briefingDuration, CROSSFADE, INTRO_FRAMES, OUTRO_FRAMES, playableTopics, SCENE_FRAMES } from "../../../video/schema";
+import { buildBriefing, type BriefingInputs } from "../briefing";
+import { computeFlows } from "../flows";
+import { readLeverage } from "../leverage";
+import type { Series } from "../series";
+
+const H = 3_600_000;
+const T0 = Date.UTC(2026, 10, 1);
+const series = (f: (i: number) => number): Series => Array.from({ length: 31 * 24 + 1 }, (_, i) => [T0 + i * H, f(i)] as [number, number]);
+const member = (id: string, cap: (i: number) => number, vol: (i: number) => number) => ({
+  id,
+  symbol: id.toUpperCase(),
+  name: id,
+  image: null,
+  volume24h: vol(744),
+  marketCaps: series(cap),
+  volumes: series(vol),
+});
+
+const flows = computeFlows(
+  [
+    { def: { id: "stablecoins", label: "Stablecoins", excludeFromVolumeShare: true }, members: [member("usdt", (i) => 100e9 + i * 1e6, () => 50e9)] },
+    { def: { id: "bitcoin", label: "Bitcoin" }, members: [member("btc", (i) => 1000e9 - i * 1e8, () => 30e9)] },
+    { def: { id: "ai", label: "AI" }, members: [member("ai1", (i) => 10e9 + i * 1e6, (i) => 1e9 + i * 1e6)] },
+    { def: { id: "meme", label: "Memes" }, members: [member("m1", (i) => 15e9 - i * 2e6, () => 2e9)] },
+  ],
+  series(() => 1),
+);
+
+const base: BriefingInputs = {
+  now: Date.UTC(2026, 11, 2, 9),
+  overview: {
+    totalMarketCap: 2.08e12,
+    totalVolume: 65e9,
+    volumeChange24hPct: -20,
+    change: { "1D": { pct: -3.2, abs: -69e9, fromT: 0 } },
+    dominance: { btc: 57.7, eth: 9.8 },
+    activeCoins: 1,
+    markets: 1,
+    chart: { "1D": [[1, 2.15e12], [2, 2.08e12]], "1W": [], "1M": [] },
+    updatedAt: 0,
+  },
+  bitcoin: {
+    id: "bitcoin",
+    symbol: "BTC",
+    name: "Bitcoin",
+    image: null,
+    price: 59782,
+    marketCap: 1.2e12,
+    volume24h: 27e9,
+    change: { "1D": { pct: -2.4, abs: -1500 } },
+    chart: { "1D": [[1, 61200], [2, 59555], [3, 59782]], "1W": [], "1M": [] },
+  },
+  sentiment: { value: 22, label: "Extreme fear", history: [], compare: { "1W": { from: 37, label: "Fear", delta: -15, date: "" } }, summary: "" },
+  leverage: null,
+  flows,
+  movers: null,
+  tradfi: null,
+  digest: [{ topic: "market", text: "The crypto market is down 3.2% today to $2.08T.", tone: "down" }],
+};
+
+describe("buildBriefing", () => {
+  const d = buildBriefing(base);
+
+  it("carries the real numbers through unchanged", () => {
+    expect(d.headline).toBe("The crypto market is down 3.2% today to $2.08T.");
+    expect(d.date).toBe("Wednesday, 2 December 2026");
+    expect(d.market).toMatchObject({ totalMarketCap: 2.08e12, changePct: -3.2, btcDominance: 57.7 });
+    expect(d.bitcoin).toMatchObject({ price: 59782, changePct: -2.4, rangeLow: 59555, rangeHigh: 61200 });
+    expect(d.sentiment).toEqual({ value: 22, label: "Extreme fear", weekAgo: 37, weekAgoLabel: "Fear" });
+  });
+
+  it("ranks sector flows by % and leaves stablecoins out of the ranking", () => {
+    // BTC: -2.4B on ~926B = -0.26%; Memes: -48M on ~13.5B = -0.36%; AI is up.
+    expect(d.flows!.rows.map((r) => r.id)).toEqual(["ai", "bitcoin", "meme"]);
+    expect(d.flows!.stablecoinChange).toBeGreaterThan(0);
+  });
+
+  it("mindshare excludes Bitcoin, Ethereum and Other L1s and reports point changes", () => {
+    const ids = d.mindshare!.rows.map((r) => r.id);
+    expect(ids).not.toContain("bitcoin");
+    expect(ids).not.toContain("stablecoins");
+    expect(d.mindshare!.rows.reduce((a, r) => a + r.value, 0)).toBeCloseTo(100, 6);
+    expect(d.mindshare!.rows.find((r) => r.id === "ai")!.sub).toMatch(/^\+\d+\.\d pts$/);
+  });
+
+  it("marks missing topics as null so the video skips them", () => {
+    expect(d.leverage).toBeNull();
+    expect(d.movers).toBeNull();
+    expect(d.tradfi).toBeNull();
+    expect(playableTopics(d, ["market", "leverage", "movers", "sentiment"])).toEqual(["market", "sentiment"]);
+  });
+
+  it("keeps a leverage reading when present", () => {
+    const withLev = buildBriefing({
+      ...base,
+      leverage: {
+        coins: 25,
+        total: 81.9e9,
+        change24hPct: -6.2,
+        change24hAbs: -5.4e9,
+        priceChange24hPct: -1.5,
+        weightedFunding: 0.0027,
+        fundingText: "",
+        headline: readLeverage(-1.5, -6.2),
+        rows: [],
+      },
+    });
+    expect(withLev.leverage).toMatchObject({ headline: "Leveraged longs are closing", oiChangePct: -6.2 });
+  });
+});
+
+describe("briefingDuration", () => {
+  it("adds scenes and subtracts one crossfade per join", () => {
+    const d = buildBriefing(base);
+    const n = playableTopics(d, ["market", "bitcoin", "sentiment"]).length;
+    expect(n).toBe(3);
+    expect(briefingDuration(d, ["market", "bitcoin", "sentiment"])).toBe(INTRO_FRAMES + 3 * SCENE_FRAMES + OUTRO_FRAMES - 4 * CROSSFADE);
+  });
+});

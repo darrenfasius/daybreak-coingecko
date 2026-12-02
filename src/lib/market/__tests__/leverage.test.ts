@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateOi, readFunding, readLeverage } from "../leverage";
+import { aggregateOi, readFunding, readLeverage, STATE_TAG, tallyStates } from "../leverage";
 import { buildFearGreed, fngLabel } from "../sentiment";
 
 describe("readLeverage", () => {
@@ -68,5 +68,18 @@ describe("fear & greed", () => {
     const fg = buildFearGreed([[Date.UTC(2026, 11, 2), 30, ""]], { value: 30 }, Date.UTC(2026, 11, 2, 12))!;
     expect(fg.compare).toEqual({});
     expect(fg.summary).toBe("Fear.");
+  });
+});
+
+describe("tallyStates", () => {
+  it("counts each state, most common first", () => {
+    expect(tallyStates(["long_flush", "quiet", "long_flush", "new_shorts", "long_flush"])).toEqual([
+      { state: "long_flush", count: 3 },
+      { state: "quiet", count: 1 },
+      { state: "new_shorts", count: 1 },
+    ]);
+  });
+  it("has a plain tag for every state", () => {
+    for (const s of ["new_longs", "short_squeeze", "new_shorts", "long_flush", "quiet"] as const) expect(STATE_TAG[s].length).toBeGreaterThan(0);
   });
 });

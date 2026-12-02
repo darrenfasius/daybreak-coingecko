@@ -14,10 +14,13 @@
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@remotion/player": "4.0.544",
+    "@remotion/web-renderer": "4.0.544",
     "motion": "^14.14.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "remotion": "4.0.544",
     "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },

@@ -99,3 +99,28 @@ export function aggregateOi(assets: OiAsset[]) {
     weightedFunding,
   };
 }
+
+/** Two-to-three word tag for each state, for tables and badges. */
+export const STATE_TAG: Record<LeverageState, string> = {
+  new_longs: "Betting up",
+  short_squeeze: "Shorts giving up",
+  new_shorts: "Betting down",
+  long_flush: "Longs giving up",
+  quiet: "Steady",
+};
+
+/** Whether a state is good for price (bullish), bad (bearish) or neither. */
+export const STATE_TONE: Record<LeverageState, "up" | "down" | "neutral"> = {
+  new_longs: "up",
+  short_squeeze: "up",
+  new_shorts: "down",
+  long_flush: "down",
+  quiet: "neutral",
+};
+
+/** Counts coins per state, most common first, for the summary bar. */
+export function tallyStates(states: LeverageState[]): { state: LeverageState; count: number }[] {
+  const counts = new Map<LeverageState, number>();
+  for (const s of states) counts.set(s, (counts.get(s) ?? 0) + 1);
+  return [...counts.entries()].map(([state, count]) => ({ state, count })).sort((a, b) => b.count - a.count);
+}
