@@ -37,6 +37,12 @@ export function circulatingShare(f: Pick<CoinFacts, "circulating" | "maxSupply" 
   return Math.min(1, f.circulating / cap);
 }
 
+/** Plain-language grade for the share of supply held by the 10 largest wallets (0..1). */
+export function concentrationRead(top10Share: number): string {
+  const pct = Math.round(top10Share * 100);
+  return pct >= 60 ? "very concentrated" : pct >= 35 ? "fairly concentrated" : pct >= 20 ? "moderately concentrated" : "widely spread";
+}
+
 export function coinTakeaways(f: CoinFacts): Takeaway[] {
   const out: Takeaway[] = [];
   const s = f.symbol;
@@ -58,7 +64,7 @@ export function coinTakeaways(f: CoinFacts): Takeaway[] {
 
   if (f.top10Share !== null) {
     const pct = Math.round(f.top10Share * 100);
-    const read = pct >= 60 ? "very concentrated" : pct >= 35 ? "fairly concentrated" : pct >= 20 ? "moderately concentrated" : "widely spread";
+    const read = concentrationRead(f.top10Share);
     out.push({ topic: "concentration", text: `The 10 largest wallets hold ${pct}% of the supply: ownership is ${read}.`, tone: pct >= 60 ? "down" : "neutral" });
   }
 

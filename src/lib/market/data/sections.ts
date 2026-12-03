@@ -208,7 +208,8 @@ export async function getInsightsAndNews(): Promise<{ insights: InsightItem[]; n
       postedAt: Date.parse(i.posted_at),
       coins: i.related_coin_ids.map((id) => ref.get(id)).filter((c): c is CoinRef => !!c),
     })),
-    news: news.map((n) => ({
+    // CoinGecko sometimes lists the same article twice.
+    news: news.filter((n, i, all) => all.findIndex((m) => m.url === n.url) === i).map((n) => ({
       title: n.title,
       url: n.url,
       image: isImageUrl(n.image) ? n.image : null,
@@ -324,6 +325,7 @@ export interface Treasury {
   symbol: string;
   totalHoldings: number;
   totalValueUsd: number;
+  /** Percent (0–100) of the coin's market cap held by these companies. */
   shareOfSupply: number;
   companies: TreasuryHolder[];
   /** Across the holders shown: how many added, reduced or held over 30 days. */

@@ -5,14 +5,18 @@ import { SceneFrame } from "./motion";
 import {
   BitcoinScene,
   FlowsScene,
+  InsightsScene,
   IntroScene,
   LeverageScene,
   MarketScene,
   MindshareScene,
   MoversScene,
+  NewCoinsScene,
   OutroScene,
   SentimentScene,
   TradfiScene,
+  TreasuriesScene,
+  TrendingScene,
 } from "./scenes";
 import { CROSSFADE, sceneTimeline, type BriefingProps, type TimelineEntry, type Topic } from "./schema";
 
@@ -34,6 +38,14 @@ function topicScene(topic: Topic, d: BriefingProps["data"]): ReactNode {
       return d.movers && <MoversScene d={d.movers} />;
     case "tradfi":
       return d.tradfi && <TradfiScene d={d.tradfi} />;
+    case "trending":
+      return d.trending && <TrendingScene d={d.trending} />;
+    case "newcoins":
+      return d.newcoins && <NewCoinsScene d={d.newcoins} />;
+    case "treasuries":
+      return d.treasuries && <TreasuriesScene d={d.treasuries} />;
+    case "insights":
+      return d.insights && <InsightsScene d={d.insights} />;
   }
 }
 

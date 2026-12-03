@@ -145,7 +145,9 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
     vsBtc,
     openInterest: oi ? { usd: oi.open_interest ?? 0, change24hPct: oi.open_interest_change_percentage_24h, fundingRate: oi.funding_rate } : null,
     insights: (insights ?? []).map((i) => ({ title: i.title, description: i.description, postedAt: Date.parse(i.posted_at) })),
-    news: (news ?? []).filter((x) => !x.related_coin_ids || x.related_coin_ids.includes(id)).map((x) => ({ title: x.title, url: x.url, image: x.image ?? null, source: x.source_name ?? null, postedAt: Date.parse(x.posted_at) })),
+    news: (news ?? [])
+      .filter((x, i, all) => (!x.related_coin_ids || x.related_coin_ids.includes(id)) && all.findIndex((y) => y.url === x.url) === i)
+      .map((x) => ({ title: x.title, url: x.url, image: x.image ?? null, source: x.source_name ?? null, postedAt: Date.parse(x.posted_at) })),
     takeaways,
   };
 }

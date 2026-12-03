@@ -113,6 +113,50 @@ describe("buildBriefing", () => {
   });
 });
 
+describe("buildBriefing: trending, new listings, treasuries, insights", () => {
+  const d = buildBriefing({
+    ...base,
+    trending: {
+      coins: [
+        { id: "a", symbol: "AAA", name: "Alpha", image: "https://coin-images.coingecko.com/a.png", rank: 1, change24h: 12.5 },
+        { id: "b", symbol: "BBB", name: "Beta", image: "https://evil.example/b.png", rank: 2, change24h: -3 },
+        { id: "c", symbol: "CCC", name: "Gamma", image: null, rank: null, change24h: null },
+        { id: "d", symbol: "DDD", name: "Delta", image: null, rank: 4, change24h: 1 },
+      ],
+      categories: [],
+    },
+    newcoins: [
+      { id: "n1", symbol: "N1", name: "New One", image: null, listedAt: base.now - 5 * 3_600_000, price: 0.01, marketCap: null, volume24h: 2e6, change24h: null },
+      { id: "n2", symbol: "N2", name: "New Two", image: null, listedAt: base.now - 30 * 3_600_000, price: 2, marketCap: 1e7, volume24h: 5e6, change24h: 40 },
+    ],
+    treasuries: [
+      { coin: "bitcoin", symbol: "BTC", totalHoldings: 1e6, totalValueUsd: 60e9, shareOfSupply: 5, companies: [], activity: { added: 3, reduced: 1, unchanged: 4, netAdded: 1200 } },
+    ],
+    insights: { insights: [{ title: "T", description: "D", postedAt: 0, coins: [] }], news: [] },
+  });
+
+  it("keeps only trending coins with a 24h change, and proxies only CoinGecko images", () => {
+    expect(d.trending!.rows.map((r) => r.id)).toEqual(["a", "b", "d"]);
+    expect(d.trending!.rows[0].image).toBe("/api/img?url=" + encodeURIComponent("https://coin-images.coingecko.com/a.png"));
+    expect(d.trending!.rows[1].image).toBeNull();
+  });
+
+  it("gives new listings their age in hours", () => {
+    expect(d.newcoins!.rows.map((r) => r.ageHours)).toEqual([5, 30]);
+    expect(d.newcoins!.rows[0].change24h).toBeNull();
+  });
+
+  it("carries treasury activity and insights through", () => {
+    expect(d.treasuries!.rows[0]).toMatchObject({ label: "BTC", added: 3, reduced: 1, unchanged: 4, netAdded: 1200 });
+    expect(d.insights).toEqual({ items: [{ title: "T", description: "D" }], news: [] });
+  });
+
+  it("skips these topics when their data is missing", () => {
+    const e = buildBriefing(base);
+    expect([e.trending, e.newcoins, e.treasuries, e.insights]).toEqual([null, null, null, null]);
+  });
+});
+
 describe("briefingDuration", () => {
   it("adds scenes and subtracts one crossfade per join", () => {
     const d = buildBriefing(base);

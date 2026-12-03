@@ -1,21 +1,24 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { useCurrentFrame } from "remotion";
 import { tokens } from "@/lib/design/tokens";
 import { formatPct, formatPrice, formatSignedUsd, formatUsd } from "@/lib/format";
 import { SunMark } from "./Chrome";
 import { FONT, MONO, progress, riseStyle, useUnit, Words } from "./motion";
-import { BarRows, Pill, VideoArea, VideoGauge } from "./parts";
+import { BarRows, CoinRows, Pill, VideoArea, VideoGauge } from "./parts";
 import type { BriefingData } from "./schema";
 
 /**
  * Scene layout: text block + visual. Landscape puts them side by side; portrait and
  * square stack them. Everything is in layout units (u) so one design serves all formats.
  */
-function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; title: string; stat?: ReactNode; visual: (w: number, h: number) => ReactNode }) {
+/** Extra space (in u) above every scene's content, e.g. for the coin chip in coin videos. */
+export const SceneTopInset = createContext(0);
+
+export function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; title: string; stat?: ReactNode; visual: (w: number, h: number) => ReactNode }) {
   const frame = useCurrentFrame();
   const { u, width, height, landscape, portrait } = useUnit();
   const padX = 110 * u;
-  const top = 120 * u;
+  const top = (120 + useContext(SceneTopInset)) * u;
   const bottom = 150 * u;
   const gap = (landscape ? 80 : 48) * u;
   const innerW = width - 2 * padX;
@@ -25,7 +28,9 @@ function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; title: stri
   const textH = landscape ? innerH : innerH * (portrait ? 0.4 : 0.48);
   const visW = landscape ? innerW - textW - gap : innerW;
   const visH = landscape ? innerH : innerH - textH - gap;
-  const titleSize = (landscape ? 64 : portrait ? 72 : 54) * u;
+  // Long titles (AI insight headlines) step down so they stay inside the text block.
+  const long = title.length > 90 ? 0.62 : title.length > 60 ? 0.78 : 1;
+  const titleSize = (landscape ? 64 : portrait ? 72 : 54) * u * long;
   return (
     <div style={{ position: "absolute", left: padX, top, width: innerW, height: innerH, display: "flex", flexDirection: landscape ? "row" : "column", gap, fontFamily: FONT }}>
       <div style={{ width: textW, height: textH, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: landscape ? "center" : "flex-start", gap: (landscape ? 28 : 22) * u }}>
@@ -40,7 +45,7 @@ function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; title: stri
   );
 }
 
-function BigNumber({ value, pct, sub, start = 24 }: { value: string; pct?: number; sub?: string; start?: number }) {
+export function BigNumber({ value, pct, sub, start = 24 }: { value: string; pct?: number; sub?: string; start?: number }) {
   const frame = useCurrentFrame();
   const { u, square } = useUnit();
   return (
@@ -222,6 +227,148 @@ export function TradfiScene({ d }: { d: NonNullable<BriefingData["tradfi"]> }) {
       eyebrow="Crypto vs stocks & commodities · 24h"
       title={title}
       visual={(w, h) => <BarRows rows={d.rows.map((r) => ({ id: r.id, label: r.label, value: r.value }))} start={22} mode="diverging" format={(v) => formatPct(v)} width={w} height={h} />}
+    />
+  );
+}
+
+// ---------------------------------------------------------------- trending, listings, treasuries, insights
+
+const tone = (v: number | null): "up" | "down" | "neutral" => (v === null || Math.abs(v) < 0.05 ? "neutral" : v > 0 ? "up" : "down");
+
+export function TrendingScene({ d }: { d: NonNullable<BriefingData["trending"]> }) {
+  const top = d.rows[0];
+  return (
+    <Layout
+      eyebrow="Trending on CoinGecko"
+      title={`${top.sub ?? top.label} is the most searched coin today`}
+      visual={(w, h) => (
+        <CoinRows
+          rows={d.rows.map((r) => ({ id: r.id, label: r.label, sub: r.sub, image: r.image, value: formatPct(r.value), tone: tone(r.value) }))}
+          start={20}
+          width={w}
+          height={h}
+        />
+      )}
+    />
+  );
+}
+
+const age = (h: number) => (h < 1 ? "Listed under an hour ago" : h < 48 ? `Listed ${Math.round(h)}h ago` : `Listed ${Math.round(h / 24)} days ago`);
+
+export function NewCoinsScene({ d }: { d: NonNullable<BriefingData["newcoins"]> }) {
+  return (
+    <Layout
+      eyebrow="New on CoinGecko"
+      title={`${d.rows.length} new coins already trading with real volume`}
+      visual={(w, h) => (
+        <CoinRows
+          rows={d.rows.map((r) => ({
+            id: r.id,
+            label: r.label,
+            sub: r.name,
+            image: r.image,
+            value: r.change24h === null ? formatPrice(r.price) : formatPct(r.change24h),
+            tone: tone(r.change24h),
+            note: r.change24h === null ? age(r.ageHours) : `${formatPrice(r.price)} · ${age(r.ageHours).toLowerCase()}`,
+          }))}
+          start={20}
+          width={w}
+          height={h}
+        />
+      )}
+    />
+  );
+}
+
+const COIN_NAME: Record<string, string> = { bitcoin: "Bitcoin", ethereum: "Ether", solana: "Solana" };
+
+export function TreasuriesScene({ d }: { d: NonNullable<BriefingData["treasuries"]> }) {
+  const frame = useCurrentFrame();
+  const { u } = useUnit();
+  const lead = d.rows[0];
+  const name = COIN_NAME[lead.id] ?? lead.label;
+  const title =
+    lead.added > lead.reduced
+      ? `More companies added ${name} than sold it this month`
+      : lead.reduced > lead.added
+        ? `More companies sold ${name} than added it this month`
+        : `Company ${name} holdings barely moved this month`;
+  return (
+    <Layout
+      eyebrow="Company treasuries · 30 days"
+      title={title}
+      stat={<BigNumber value={formatUsd(lead.valueUsd)} sub={`${lead.label} held by public companies · ${lead.shareOfSupply.toFixed(1)}% of all ${lead.label}`} />}
+      visual={(w, h) => {
+        // Per row: label (34u) + bar (22u) + counts (24u) + inner gaps (24u) + row gap (40u), with line-height slack ≈ 180u.
+        const s = Math.min(1, h / (d.rows.length * 180 * u));
+        return (
+          <div style={{ width: w, display: "flex", flexDirection: "column", gap: 40 * u * s, fontFamily: FONT }}>
+            {d.rows.map((r, i) => {
+              const total = Math.max(r.added + r.reduced + r.unchanged, 1);
+              const p = progress(frame, 26 + i * 8, 30);
+              const seg = (n: number, color: string) => <span style={{ width: `${(n / total) * 100 * p}%`, background: color, height: "100%" }} />;
+              return (
+                <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: 12 * u * s, ...riseStyle(frame, 20 + i * 8, u) }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 34 * u * s }}>
+                    <span style={{ color: tokens.text, fontWeight: 500 }}>{r.label}</span>
+                    <span style={{ fontFamily: MONO, color: tokens.text2, fontSize: 28 * u * s }}>{formatUsd(r.valueUsd)}</span>
+                  </div>
+                  <div style={{ display: "flex", height: 22 * u * s, borderRadius: 8 * u, overflow: "hidden", background: tokens.surface3, gap: 3 * u }}>
+                    {seg(r.added, tokens.up)}
+                    {seg(r.reduced, tokens.down)}
+                    {seg(r.unchanged, tokens.text3)}
+                  </div>
+                  <div style={{ fontSize: 24 * u * s, color: tokens.text3 }}>
+                    <span style={{ color: tokens.up }}>{r.added} added</span> · <span style={{ color: tokens.down }}>{r.reduced} reduced</span> · {r.unchanged} held
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      }}
+    />
+  );
+}
+
+export function InsightsScene({ d: full }: { d: NonNullable<BriefingData["insights"]> }) {
+  const frame = useCurrentFrame();
+  const { u, landscape } = useUnit();
+  // Stacked formats have far less room beside the title: two headlines stay readable, three don't.
+  const d = landscape ? full : { ...full, news: full.news.slice(0, 2) };
+  const lead = d.items[0];
+  return (
+    <Layout
+      eyebrow={lead ? "CoinGecko AI insight" : "In the news"}
+      title={lead ? lead.title : "What the headlines say today"}
+      visual={(w, h) => {
+        // Estimate wrapped line counts (≈0.5em per character) so short text isn't shrunk for space it won't use.
+        const linesOf = (text: string, size: number, max: number) => Math.min(max, Math.max(1, Math.ceil((text.length * size * 0.5 * u) / w)));
+        const lines = d.news.length ? 4 : 8;
+        const descLines = lead ? linesOf(lead.description, 34, lines) : 0;
+        const need = (lead ? descLines * 34 * 1.4 + 34 : 0) + (d.news.length ? 42 + d.news.reduce((a, n) => a + linesOf(n.title, 30, 2) * 30 * 1.3 + 30 + 20, 0) : 0);
+        const s = Math.min(1, h / (need * u));
+        return (
+          <div style={{ width: w, maxHeight: h, display: "flex", flexDirection: "column", gap: 34 * u * s, fontFamily: FONT }}>
+            {lead && (
+              <div style={{ fontSize: 34 * u * s, lineHeight: 1.4, color: tokens.text2, display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden", ...riseStyle(frame, 26, u) }}>
+                {lead.description}
+              </div>
+            )}
+            {d.news.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 20 * u * s }}>
+                <div style={{ fontSize: 22 * u * s, letterSpacing: "0.12em", textTransform: "uppercase", color: tokens.text3, ...riseStyle(frame, 36, u) }}>Headlines</div>
+                {d.news.map((n, i) => (
+                  <div key={n.title} style={{ borderLeft: `${3 * u}px solid ${tokens.accent}`, paddingLeft: 20 * u, ...riseStyle(frame, 42 + i * 6, u) }}>
+                    <div style={{ fontSize: 30 * u * s, lineHeight: 1.3, color: tokens.text, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{n.title}</div>
+                    {n.source && <div style={{ fontSize: 22 * u * s, color: tokens.text3, marginTop: 4 * u }}>{n.source}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      }}
     />
   );
 }

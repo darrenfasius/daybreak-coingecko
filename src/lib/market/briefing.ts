@@ -1,7 +1,8 @@
 import type { BriefingData } from "../../video/schema";
 import { formatPct, formatSignedUsd } from "../format";
 import type { AssetDetail, Overview } from "./data/overview";
-import type { Leverage, Movers, TradfiAsset } from "./data/sections";
+import { proxiedImage } from "../images";
+import type { InsightItem, Leverage, Movers, NewCoin, NewsItem, TradfiAsset, Treasury, Trending } from "./data/sections";
 import type { DigestLine } from "./digest";
 import { attentionShares, type FlowsResult } from "./flows";
 import type { FearGreed } from "./sentiment";
@@ -15,8 +16,15 @@ export interface BriefingInputs {
   flows: FlowsResult | null;
   movers: Movers | null;
   tradfi: TradfiAsset[] | null;
+  /** Optional so older callers and tests stay valid; missing means the topic is skipped. */
+  trending?: Trending | null;
+  newcoins?: NewCoin[] | null;
+  treasuries?: Treasury[] | null;
+  insights?: { insights: InsightItem[]; news: NewsItem[] } | null;
   digest: DigestLine[];
 }
+
+const HOUR = 3_600_000;
 
 /** Narratives in the mindshare scene: the heavyweights are left out so sectors are visible. */
 const NOT_NARRATIVES = new Set(["bitcoin", "ethereum", "layer-1"]);
@@ -35,6 +43,32 @@ export function buildBriefing(i: BriefingInputs): BriefingData {
       .filter((x) => x.id !== "stablecoins" && x.change["1D"])
       .map((x) => ({ id: x.id, label: x.label, value: x.change["1D"]!.pct, sub: formatSignedUsd(x.change["1D"]!.abs) }))
       .sort((a, b) => b.value - a.value) ?? [];
+
+  const trendingRows = (i.trending?.coins ?? [])
+    .filter((c) => c.change24h !== null && Number.isFinite(c.change24h))
+    .slice(0, 5)
+    .map((c) => ({ id: c.id, label: c.symbol, sub: c.name, value: c.change24h!, image: proxiedImage(c.image) }));
+
+  const newRows = (i.newcoins ?? []).slice(0, 4).map((c) => ({
+    id: c.id,
+    label: c.symbol,
+    name: c.name,
+    image: proxiedImage(c.image),
+    price: c.price,
+    change24h: c.change24h,
+    ageHours: Math.max(0, (i.now - c.listedAt) / HOUR),
+  }));
+
+  const treasuryRows = (i.treasuries ?? []).map((t) => ({
+    id: t.coin,
+    label: t.symbol,
+    valueUsd: t.totalValueUsd,
+    shareOfSupply: t.shareOfSupply,
+    added: t.activity.added,
+    reduced: t.activity.reduced,
+    unchanged: t.activity.unchanged,
+    netAdded: t.activity.netAdded,
+  }));
 
   const attention = i.flows ? attentionShares(i.flows.buckets, (id) => !NOT_NARRATIVES.has(id), "1D") : [];
 
@@ -106,6 +140,16 @@ export function buildBriefing(i: BriefingInputs): BriefingData {
               .filter((a) => a.change["1D"] !== undefined)
               .sort((a, b) => b.change["1D"]! - a.change["1D"]!)
               .map((a) => ({ id: a.id, label: a.label, value: a.change["1D"]!, kind: a.kind, sub: formatPct(a.change["1D"]!) })),
+          }
+        : null,
+    trending: trendingRows.length >= 3 ? { rows: trendingRows } : null,
+    newcoins: newRows.length >= 2 ? { rows: newRows } : null,
+    treasuries: treasuryRows.length ? { rows: treasuryRows } : null,
+    insights:
+      i.insights && (i.insights.insights.length || i.insights.news.length)
+        ? {
+            items: i.insights.insights.slice(0, 2).map((x) => ({ title: x.title, description: x.description })),
+            news: i.insights.news.slice(0, 3).map((x) => ({ title: x.title, source: x.source })),
           }
         : null,
   };

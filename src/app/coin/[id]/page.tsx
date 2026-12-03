@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoinBadge } from "@/components/coin/CoinBadge";
 import { HoldersView, StatsView, VsBtcView } from "@/components/coin/CoinViews";
@@ -67,7 +68,16 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
               </div>
             )}
             {c.description && <p className="mt-4 line-clamp-4 max-w-prose text-sm leading-relaxed text-text-2 sm:line-clamp-none">{c.description}</p>}
-            <div className="mt-3 flex gap-4 text-xs">
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 text-xs">
+              <Link
+                href={`/briefing?coin=${encodeURIComponent(c.id)}`}
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+                  <path d="M5 3.5v9l7-4.5z" fill="currentColor" />
+                </svg>
+                Make a {c.symbol} video
+              </Link>
               {c.homepage && (
                 <a href={c.homepage} target="_blank" rel="noopener noreferrer" className="text-text-3 underline decoration-line-strong underline-offset-2 hover:text-text">
                   Website

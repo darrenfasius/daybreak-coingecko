@@ -6,7 +6,7 @@ import { z } from "zod";
  * Plain JSON: it is passed as Remotion input props to both the Player and the renderer.
  */
 
-export const TOPICS = ["market", "bitcoin", "sentiment", "leverage", "flows", "mindshare", "movers", "tradfi"] as const;
+export const TOPICS = ["market", "bitcoin", "sentiment", "leverage", "flows", "mindshare", "movers", "trending", "newcoins", "tradfi", "treasuries", "insights"] as const;
 export type Topic = (typeof TOPICS)[number];
 
 export const TOPIC_LABEL: Record<Topic, string> = {
@@ -17,7 +17,11 @@ export const TOPIC_LABEL: Record<Topic, string> = {
   flows: "Money flows",
   mindshare: "Narrative mindshare",
   movers: "Top movers",
+  trending: "Trending searches",
+  newcoins: "New listings",
   tradfi: "Crypto vs TradFi",
+  treasuries: "Company treasuries",
+  insights: "AI insights & news",
 };
 
 export const FORMATS = {
@@ -47,6 +51,22 @@ export const BriefingDataSchema = z.object({
   mindshare: z.object({ rows: z.array(row) }).nullable(),
   movers: z.object({ gainers: z.array(row), losers: z.array(row) }).nullable(),
   tradfi: z.object({ rows: z.array(row.extend({ kind: z.string() })) }).nullable(),
+  /** Most-searched coins on CoinGecko; value = 24h % change. */
+  trending: z.object({ rows: z.array(row.extend({ image: z.string().nullable() })) }).nullable(),
+  newcoins: z
+    .object({ rows: z.array(z.object({ id: z.string(), label: z.string(), name: z.string(), image: z.string().nullable(), price: z.number(), change24h: z.number().nullable(), ageHours: z.number() })) })
+    .nullable(),
+  treasuries: z
+    .object({
+      rows: z.array(
+        // shareOfSupply is a percent (0–100): value held / the coin's market cap.
+        z.object({ id: z.string(), label: z.string(), valueUsd: z.number(), shareOfSupply: z.number(), added: z.number(), reduced: z.number(), unchanged: z.number(), netAdded: z.number() }),
+      ),
+    })
+    .nullable(),
+  insights: z
+    .object({ items: z.array(z.object({ title: z.string(), description: z.string() })), news: z.array(z.object({ title: z.string(), source: z.string().nullable() })) })
+    .nullable(),
 });
 export type BriefingData = z.infer<typeof BriefingDataSchema>;
 
@@ -71,20 +91,19 @@ export function playableTopics(data: BriefingData, topics: readonly Topic[]): To
 }
 
 export function briefingDuration(data: BriefingData, topics: readonly Topic[]): number {
-  const n = playableTopics(data, topics).length;
   // Scenes overlap by CROSSFADE at each of the n+1 joins (intro→…→outro).
-  return INTRO_FRAMES + n * SCENE_FRAMES + OUTRO_FRAMES - (n + 1) * CROSSFADE;
+  return durationFor(playableTopics(data, topics).length);
 }
 
-export interface TimelineEntry {
-  key: "intro" | Topic | "outro";
+export interface TimelineEntry<K extends string = Topic> {
+  key: "intro" | K | "outro";
   from: number;
   duration: number;
 }
 
-/** When each scene starts. Scenes overlap by CROSSFADE frames for the crossfade. */
-export function sceneTimeline(data: BriefingData, topics: readonly Topic[]): TimelineEntry[] {
-  const keys: TimelineEntry["key"][] = ["intro", ...playableTopics(data, topics), "outro"];
+/** Intro → scenes → outro, each starting CROSSFADE frames before the previous one ends. */
+export function timelineFor<K extends string>(scenes: readonly K[]): TimelineEntry<K>[] {
+  const keys: TimelineEntry<K>["key"][] = ["intro", ...scenes, "outro"];
   let from = 0;
   return keys.map((key) => {
     const duration = key === "intro" ? INTRO_FRAMES : key === "outro" ? OUTRO_FRAMES : SCENE_FRAMES;
@@ -92,4 +111,14 @@ export function sceneTimeline(data: BriefingData, topics: readonly Topic[]): Tim
     from += duration - CROSSFADE;
     return entry;
   });
+}
+
+/** Total frames for intro + n scenes + outro, with the crossfade overlaps. */
+export function durationFor(sceneCount: number): number {
+  return INTRO_FRAMES + sceneCount * SCENE_FRAMES + OUTRO_FRAMES - (sceneCount + 1) * CROSSFADE;
+}
+
+/** When each scene of the market briefing starts. */
+export function sceneTimeline(data: BriefingData, topics: readonly Topic[]): TimelineEntry[] {
+  return timelineFor(playableTopics(data, topics));
 }

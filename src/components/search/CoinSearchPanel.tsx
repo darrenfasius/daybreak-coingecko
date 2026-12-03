@@ -57,11 +57,14 @@ export function CoinSearchPanel({
   autoFocus = false,
   onNavigate,
   onEscape,
+  onSelect,
 }: {
   variant: "dialog" | "widget";
   autoFocus?: boolean;
   onNavigate?: () => void;
   onEscape?: () => void;
+  /** Replaces the default "open the coin page" action. */
+  onSelect?: (h: SearchHit) => void;
 }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
@@ -79,6 +82,7 @@ export function CoinSearchPanel({
   }, [autoFocus]);
 
   const go = (h: SearchHit) => {
+    if (onSelect) return onSelect(h);
     onNavigate?.();
     router.push(`/coin/${encodeURIComponent(h.id)}`);
   };

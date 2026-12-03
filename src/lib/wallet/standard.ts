@@ -18,8 +18,13 @@ export function isSolanaWallet(w: Wallet): boolean {
 }
 
 /** Currently installed Solana wallets, and a subscription for wallets that register later. */
+/** Installed Solana wallets, one per name (some wallets register more than once). */
 export function listSolanaWallets(): Wallet[] {
-  return getWallets().get().filter(isSolanaWallet);
+  const seen = new Set<string>();
+  return getWallets()
+    .get()
+    .filter(isSolanaWallet)
+    .filter((w) => !seen.has(w.name) && !!seen.add(w.name));
 }
 export function onWalletsChanged(cb: () => void): () => void {
   const w = getWallets();

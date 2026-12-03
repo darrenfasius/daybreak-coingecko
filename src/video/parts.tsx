@@ -1,4 +1,5 @@
-import { useCurrentFrame } from "remotion";
+import { useState } from "react";
+import { Img, useCurrentFrame } from "remotion";
 import { areaPath, extent, gaugeArc, gaugePoint, pad, project, smoothPath } from "@/lib/charts/geometry";
 import { tokens } from "@/lib/design/tokens";
 import { FONT, MONO, progress, riseStyle, useUnit } from "./motion";
@@ -159,5 +160,74 @@ export function Pill({ pct, start }: { pct: number; start: number }) {
     >
       {up ? "▲" : "▼"} {Math.abs(pct).toFixed(1)}%
     </span>
+  );
+}
+
+/**
+ * Coin logo for the video. `src` must be same-origin (see lib/images.ts proxiedImage)
+ * so the browser renderer can draw it. A lettered disc sits underneath, so a missing or
+ * failed image still shows the ticker.
+ */
+export function VideoCoinLogo({ src, symbol, size }: { src: string | null; symbol: string; size: number }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span style={{ position: "relative", width: size, height: size, flexShrink: 0, display: "inline-block" }}>
+      <span
+        style={{
+          position: "absolute",
+          inset: 0,
+          borderRadius: "50%",
+          background: tokens.surface3,
+          color: tokens.text2,
+          fontFamily: FONT,
+          fontWeight: 600,
+          fontSize: size * 0.36,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {symbol.slice(0, 2).toUpperCase()}
+      </span>
+      {src && !failed && <Img src={src} onError={() => setFailed(true)} style={{ position: "absolute", inset: 0, width: size, height: size, borderRadius: "50%", objectFit: "cover" }} />}
+    </span>
+  );
+}
+
+export interface VideoCoinRow {
+  id: string;
+  label: string;
+  sub?: string;
+  image: string | null;
+  /** Right-hand value text and its colour. */
+  value: string;
+  tone: "up" | "down" | "neutral";
+  note?: string;
+}
+
+/** List of coins with logo, ticker, name and a coloured value; rows rise in one by one and shrink to fit. */
+export function CoinRows({ rows, start, width, height }: { rows: VideoCoinRow[]; start: number; width: number; height: number }) {
+  const frame = useCurrentFrame();
+  const { u: base } = useUnit();
+  // Logo row ≈ 64u + gap 26u; a second line on the right (note) needs more.
+  const rowUnits = rows.some((r) => r.note) ? 124 : 104;
+  const u = base * Math.min(1, height / (rows.length * rowUnits * base));
+  const color = { up: tokens.up, down: tokens.down, neutral: tokens.text2 };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 26 * u, width, fontFamily: FONT }}>
+      {rows.map((r, i) => (
+        <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 24 * u, ...riseStyle(frame, start + i * 6, u, { distance: 16 }) }}>
+          <VideoCoinLogo src={r.image} symbol={r.label} size={64 * u} />
+          <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+            <span style={{ fontSize: 40 * u, lineHeight: 1.1, fontWeight: 500, color: tokens.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
+            {r.sub && <span style={{ fontSize: 24 * u, color: tokens.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.sub}</span>}
+          </span>
+          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+            <span style={{ fontFamily: MONO, fontSize: 38 * u, color: color[r.tone] }}>{r.value}</span>
+            {r.note && <span style={{ fontSize: 22 * u, color: tokens.text3 }}>{r.note}</span>}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
