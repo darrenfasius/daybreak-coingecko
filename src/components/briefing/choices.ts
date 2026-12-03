@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { FORMATS, TOPICS, type Format, type Topic } from "@/video/schema";
+import { FORMATS, TOPICS, type Format, type Sound, type Topic } from "@/video/schema";
 
 /**
  * The viewer's briefing choices (topics + format), kept in localStorage.
@@ -13,10 +13,11 @@ import { FORMATS, TOPICS, type Format, type Topic } from "@/video/schema";
 export interface Choices {
   topics: Topic[];
   format: Format;
+  sound: Sound;
 }
 
 const KEY = "daybreak.briefing.v1";
-export const DEFAULT_CHOICES: Choices = { topics: ["market", "bitcoin", "sentiment", "flows", "movers"], format: "landscape" };
+export const DEFAULT_CHOICES: Choices = { topics: ["market", "bitcoin", "sentiment", "flows", "movers"], format: "landscape", sound: { music: true, effects: true } };
 
 const listeners = new Set<() => void>();
 let memory: string | null = null;
@@ -34,10 +35,14 @@ function readRaw(): string | null {
 export function parseChoices(raw: string | null): Choices {
   if (!raw) return DEFAULT_CHOICES;
   try {
-    const v = JSON.parse(raw) as { topics?: unknown; format?: unknown };
+    const v = JSON.parse(raw) as { topics?: unknown; format?: unknown; sound?: { music?: unknown; effects?: unknown } };
     const topics = Array.isArray(v.topics) ? TOPICS.filter((t) => (v.topics as unknown[]).includes(t)) : DEFAULT_CHOICES.topics;
     const format = typeof v.format === "string" && v.format in FORMATS ? (v.format as Format) : DEFAULT_CHOICES.format;
-    return { topics, format };
+    const sound = {
+      music: typeof v.sound?.music === "boolean" ? v.sound.music : DEFAULT_CHOICES.sound.music,
+      effects: typeof v.sound?.effects === "boolean" ? v.sound.effects : DEFAULT_CHOICES.sound.effects,
+    };
+    return { topics, format, sound };
   } catch {
     return DEFAULT_CHOICES;
   }

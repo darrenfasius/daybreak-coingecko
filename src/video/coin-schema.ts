@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { durationFor, timelineFor, type TimelineEntry } from "./schema";
+import { durationFor, SoundSchema, timelineFor, type TimelineEntry } from "./schema";
 
 /**
  * Everything a single-coin video shows, built from the coin page data
@@ -61,6 +61,7 @@ export const CoinVideoPropsSchema = z.object({
   data: CoinVideoDataSchema,
   topics: z.array(z.enum(COIN_TOPICS)),
   format: z.enum(["landscape", "portrait", "square"]),
+  sound: SoundSchema,
 });
 export type CoinVideoProps = z.infer<typeof CoinVideoPropsSchema>;
 

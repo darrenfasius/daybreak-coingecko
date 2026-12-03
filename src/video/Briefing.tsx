@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AbsoluteFill, Sequence } from "remotion";
 import { Background, Footer } from "./Chrome";
 import { SceneFrame } from "./motion";
+import { Soundtrack } from "./Soundtrack";
 import {
   BitcoinScene,
   FlowsScene,
@@ -56,13 +57,14 @@ function topicScene(topic: Topic, d: BriefingProps["data"]): ReactNode {
  * The daily briefing: intro → one scene per chosen topic → outro, each crossfading
  * into the next. Total length matches briefingDuration() in schema.ts.
  */
-export function Briefing({ data, topics }: BriefingProps) {
+export function Briefing({ data, topics, sound }: BriefingProps) {
+  const timeline = sceneTimeline(data, topics);
   const node = (key: TimelineEntry["key"]) =>
     key === "intro" ? <IntroScene data={data} /> : key === "outro" ? <OutroScene data={data} /> : topicScene(key, data);
   return (
     <AbsoluteFill>
       <Background />
-      {sceneTimeline(data, topics).map((s) => (
+      {timeline.map((s) => (
         <Sequence key={s.key} from={s.from} durationInFrames={s.duration} layout="none">
           <SceneFrame duration={s.duration} fade={CROSSFADE}>
             {node(s.key)}
@@ -70,6 +72,7 @@ export function Briefing({ data, topics }: BriefingProps) {
         </Sequence>
       ))}
       <Footer date={data.date} />
+      <Soundtrack timeline={timeline} sound={sound} />
     </AbsoluteFill>
   );
 }

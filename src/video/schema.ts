@@ -78,10 +78,14 @@ export const BriefingDataSchema = z.object({
 });
 export type BriefingData = z.infer<typeof BriefingDataSchema>;
 
+export const SoundSchema = z.object({ music: z.boolean(), effects: z.boolean() });
+export type Sound = z.infer<typeof SoundSchema>;
+
 export const BriefingPropsSchema = z.object({
   data: BriefingDataSchema,
   topics: z.array(z.enum(TOPICS)),
   format: z.enum(["landscape", "portrait", "square"]),
+  sound: SoundSchema,
 });
 export type BriefingProps = z.infer<typeof BriefingPropsSchema>;
 

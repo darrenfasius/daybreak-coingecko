@@ -8,6 +8,7 @@ import { coinVideoTimeline, type CoinTopic, type CoinVideoData, type CoinVideoPr
 import { FONT, MONO, progress, riseStyle, SceneFrame, useUnit } from "./motion";
 import { BarRows, VideoArea, VideoCoinLogo } from "./parts";
 import { BigNumber, Layout, SceneTopInset } from "./scenes";
+import { Soundtrack } from "./Soundtrack";
 import { CROSSFADE } from "./schema";
 
 type D = CoinVideoData;
@@ -267,7 +268,8 @@ function topicScene(t: CoinTopic, d: D): ReactNode {
 }
 
 /** One coin, start to finish: intro → chosen scenes → takeaways. Length matches coinVideoDuration(). */
-export function CoinBriefing({ data, topics }: CoinVideoProps) {
+export function CoinBriefing({ data, topics, sound }: CoinVideoProps) {
+  const timeline = coinVideoTimeline(data, topics);
   const node = (key: "intro" | CoinTopic | "outro") =>
     key === "intro" ? (
       <CoinIntro d={data} />
@@ -282,7 +284,7 @@ export function CoinBriefing({ data, topics }: CoinVideoProps) {
   return (
     <AbsoluteFill>
       <Background />
-      {coinVideoTimeline(data, topics).map((s) => (
+      {timeline.map((s) => (
         <Sequence key={s.key} from={s.from} durationInFrames={s.duration} layout="none">
           <SceneFrame duration={s.duration} fade={CROSSFADE}>
             {node(s.key)}
@@ -290,6 +292,7 @@ export function CoinBriefing({ data, topics }: CoinVideoProps) {
         </Sequence>
       ))}
       <Footer date={data.date} />
+      <Soundtrack timeline={timeline} sound={sound} />
     </AbsoluteFill>
   );
 }

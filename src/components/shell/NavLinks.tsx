@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/", label: "Today" },
   { href: "/briefing", label: "Briefing" },
   { href: "/wallet", label: "Wallet" },
+  { href: "/methodology", label: "Methodology" },
 ] as const;
 
 export function NavLinks() {
@@ -21,7 +22,7 @@ export function NavLinks() {
           <Link
             key={l.href}
             href={l.href}
-            className={`relative rounded-md px-2 py-1.5 sm:px-3 transition-colors ${active ? "text-text" : "text-text-3 hover:text-text"}`}
+            className={`relative whitespace-nowrap rounded-md px-1.5 py-1.5 transition-colors sm:px-3 ${active ? "text-text" : "text-text-3 hover:text-text"}`}
           >
             {active && (
               <motion.span

@@ -44,16 +44,18 @@ export function CoinStudio({ data }: { data: CoinVideoData }) {
   const choices = useChoices();
   const [topics, setTopics] = useState<CoinTopic[]>([...COIN_TOPICS]);
   const [changing, setChanging] = useState(false);
-  const format = choices.format;
+  const { format, sound } = choices;
 
   return (
     <VideoStudio
       id="daybreak-coin"
       component={CoinBriefing}
-      inputProps={{ data, topics, format }}
+      inputProps={{ data, topics, format, sound }}
       duration={coinVideoDuration(data, topics)}
       format={format}
       onFormat={(f) => setChoices({ ...choices, format: f })}
+      sound={sound}
+      onSound={(s) => setChoices({ ...choices, sound: s })}
       topics={COIN_TOPICS.map((t) => ({ key: t, label: COIN_TOPIC_LABEL[t], on: topics.includes(t), missing: data[t] === null }))}
       onToggle={(k) => {
         const t = k as CoinTopic;

@@ -3,7 +3,7 @@
 import { Player } from "@remotion/player";
 import { canRenderMediaOnWeb, renderMediaOnWeb } from "@remotion/web-renderer";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { FORMATS, FPS, type Format } from "@/video/schema";
+import { FORMATS, FPS, type Format, type Sound } from "@/video/schema";
 
 type ExportState =
   | { kind: "idle" }
@@ -31,6 +31,8 @@ export function VideoStudio<P extends Record<string, unknown>>({
   duration,
   format,
   onFormat,
+  sound,
+  onSound,
   topics,
   onToggle,
   fileName,
@@ -43,6 +45,8 @@ export function VideoStudio<P extends Record<string, unknown>>({
   duration: number;
   format: Format;
   onFormat: (f: Format) => void;
+  sound: Sound;
+  onSound: (s: Sound) => void;
   topics: TopicOption[];
   onToggle: (key: string) => void;
   fileName: string;
@@ -73,12 +77,13 @@ export function VideoStudio<P extends Record<string, unknown>>({
 
   // Remounts the preview when what it shows changes. A coin change remounts the whole
   // studio (keyed by the page), which aborts any export through the unmount cleanup.
-  const propsKey = JSON.stringify([id, format, playable.map((t) => t.key)]);
+  const propsKey = JSON.stringify([id, format, sound, playable.map((t) => t.key)]);
+  const silent = !sound.music && !sound.effects;
 
   async function exportMp4() {
     resetExport();
     setExp({ kind: "checking" });
-    const check = await canRenderMediaOnWeb({ width, height, container: "mp4", videoCodec: "h264", muted: true });
+    const check = await canRenderMediaOnWeb({ width, height, container: "mp4", videoCodec: "h264", audioCodec: silent ? null : "aac", muted: silent });
     if (!check.canRender) {
       setExp({ kind: "error", message: check.issues.filter((i) => i.severity === "error").map((i) => i.message).join(" ") || "This browser can't render video. Try a recent Chrome, Edge or Safari." });
       return;
@@ -92,7 +97,9 @@ export function VideoStudio<P extends Record<string, unknown>>({
         inputProps,
         container: "mp4",
         videoCodec: check.resolvedVideoCodec ?? "h264",
-        muted: true,
+        muted: silent,
+        audioCodec: silent ? null : (check.resolvedAudioCodec ?? "aac"),
+        audioBitrate: "high",
         videoBitrate: "high",
         signal: controller.signal,
         // Daybreak is built by an individual, which the Remotion Free License covers (remotion.dev/license).
@@ -167,6 +174,36 @@ export function VideoStudio<P extends Record<string, unknown>>({
           </div>
         </div>
 
+        <div>
+          <p className="eyebrow">Sound</p>
+          <div className="mt-3 grid gap-1.5">
+            {(
+              [
+                ["music", "Music"],
+                ["effects", "Sound effects"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="switch"
+                aria-checked={sound[key]}
+                onClick={() => {
+                  resetExport();
+                  onSound({ ...sound, [key]: !sound[key] });
+                }}
+                className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-left text-sm text-text-2 transition-colors hover:border-line-strong"
+              >
+                {label}
+                <span className={`relative h-5 w-9 rounded-full transition-colors ${sound[key] ? "bg-accent" : "bg-surface-3"}`} aria-hidden>
+                  <span className={`absolute top-0.5 size-4 rounded-full bg-text transition-transform ${sound[key] ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-text-3">The preview starts muted; use its volume button to listen.</p>
+        </div>
+
         <div className="card space-y-3 p-4">
           <p className="text-sm text-text-2">
             {playable.length} topic{playable.length === 1 ? "" : "s"} · <span className="num">{(duration / FPS).toFixed(0)}s</span> · {width}×{height}
@@ -222,6 +259,8 @@ export function VideoStudio<P extends Record<string, unknown>>({
             controls
             loop
             autoPlay
+            initiallyMuted
+            showVolumeControls
             acknowledgeRemotionLicense
           />
         </div>

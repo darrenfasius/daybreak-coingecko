@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@remotion/media": "4.0.544",
     "@remotion/player": "4.0.544",
     "@remotion/web-renderer": "4.0.544",
     "bs58": "6.0.0",

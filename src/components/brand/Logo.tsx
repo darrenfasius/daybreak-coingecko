@@ -25,11 +25,11 @@ export function LogoMark({ size = 20, idSuffix = "" }: { size?: number; idSuffix
   );
 }
 
-export function Logo({ size = 20, idSuffix = "" }: { size?: number; idSuffix?: string }) {
+export function Logo({ size = 20, idSuffix = "", compact = false }: { size?: number; idSuffix?: string; compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       <LogoMark size={size * 1.1} idSuffix={idSuffix} />
-      <span className="font-semibold tracking-[-0.03em] text-text" style={{ fontSize: size * 0.85, lineHeight: 1 }}>
+      <span className={`font-semibold tracking-[-0.03em] text-text ${compact ? "hidden sm:inline" : ""}`} style={{ fontSize: size * 0.85, lineHeight: 1 }}>
         Daybreak
       </span>
     </span>

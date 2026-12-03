@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl">
           <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
             <Link href="/" aria-label="Daybreak home" className="rounded-md">
-              <Logo size={20} />
+              <Logo size={20} compact />
             </Link>
             <NavLinks />
             <div className="ml-auto">

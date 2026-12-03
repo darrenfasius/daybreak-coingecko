@@ -40,12 +40,14 @@ function Grid<P extends Record<string, unknown>>({ component, props, timeline, d
   );
 }
 
+const SILENT = { music: false, effects: false };
+
 export function SceneGrid({ data, format }: { data: BriefingData; format: Format }) {
   const topics = [...TOPICS];
-  return <Grid component={Briefing} props={{ data, topics, format }} timeline={sceneTimeline(data, topics)} duration={briefingDuration(data, topics)} format={format} />;
+  return <Grid component={Briefing} props={{ data, topics, format, sound: SILENT }} timeline={sceneTimeline(data, topics)} duration={briefingDuration(data, topics)} format={format} />;
 }
 
 export function CoinSceneGrid({ data, format }: { data: CoinVideoData; format: Format }) {
   const topics = [...COIN_TOPICS];
-  return <Grid component={CoinBriefing} props={{ data, topics, format }} timeline={coinVideoTimeline(data, topics)} duration={coinVideoDuration(data, topics)} format={format} />;
+  return <Grid component={CoinBriefing} props={{ data, topics, format, sound: SILENT }} timeline={coinVideoTimeline(data, topics)} duration={coinVideoDuration(data, topics)} format={format} />;
 }
