@@ -8,6 +8,7 @@ import { motion } from "motion/react";
 const LINKS = [
   { href: "/", label: "Today" },
   { href: "/briefing", label: "Briefing" },
+  { href: "/wallet", label: "Wallet" },
 ] as const;
 
 export function NavLinks() {

@@ -333,36 +333,3 @@ export async function coinMarkets(ids: string[]): Promise<CoinMarket[]> {
   return z.array(CoinMarketSchema).parse(raw);
 }
 
-// ---------------------------------------------------------------- wallets
-
-const WalletSchema = z.object({
-  data: z.object({
-    attributes: z.object({
-      total_value_usd: num,
-      balances: z.array(
-        z.object({
-          address: z.string(),
-          token_type: z.string().nullish(),
-          name: z.string().nullish(),
-          symbol: z.string().nullish(),
-          coingecko_coin_id: z.string().nullish(),
-          balance: num,
-          price_usd: num,
-          value_usd: num,
-          h24_price_change_percentage: num.optional(),
-          total_reserve_in_usd: num.optional(),
-        }),
-      ),
-    }),
-  }),
-});
-
-/** GET /onchain/wallets/{address}/balances?networks=solana — SPL holdings with USD values and CoinGecko IDs. */
-export async function walletBalances(address: string, minValueUsd = 1) {
-  const raw = await cgGet(
-    `/onchain/wallets/${address}/balances`,
-    { networks: SOLANA, sort: "value_usd_desc", value_usd_min: minValueUsd, per_page: 50 },
-    300,
-  );
-  return WalletSchema.parse(raw).data.attributes;
-}

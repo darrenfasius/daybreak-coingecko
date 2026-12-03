@@ -103,8 +103,8 @@ export function WalletButton() {
               </p>
               {wallets.length > 0 ? (
                 <ul className="space-y-1">
-                  {wallets.map((w) => (
-                    <li key={w.name}>
+                  {wallets.map((w, i) => (
+                    <li key={`${w.name}#${i}`}>
                       <button
                         role="menuitem"
                         type="button"

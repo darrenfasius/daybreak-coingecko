@@ -10,7 +10,8 @@
     "test": "vitest run",
     "ingest": "tsx --conditions=react-server --env-file=.env.local scripts/ingest.mts",
     "fixtures": "tsx --env-file=.env.local scripts/capture-fixtures.mts",
-    "check:market": "tsx --conditions=react-server --env-file=.env.local scripts/check-market.mts"
+    "check:market": "tsx --conditions=react-server --env-file=.env.local scripts/check-market.mts",
+    "check:wallet": "tsx --conditions=react-server --env-file=.env.local scripts/check-wallet.mts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

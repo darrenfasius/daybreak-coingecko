@@ -34,6 +34,8 @@ const endpoints: Record<string, string> = {
   treasury: "/companies/public_treasury/bitcoin",
   entities: "/entities/list?per_page=5",
   treasury_tx: "/public_treasury/strategy/transaction_history?coin_ids=bitcoin&per_page=5&order=date_desc",
+  wallet_balances: "/onchain/wallets/5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ/balances?networks=solana&per_page=5",
+  wallet_pnl: "/onchain/wallets/5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ/pnl?networks=solana&per_page=5",
 };
 
 for (const [name, p] of Object.entries(endpoints)) {

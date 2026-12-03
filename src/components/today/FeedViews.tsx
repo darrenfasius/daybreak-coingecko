@@ -36,8 +36,9 @@ export function InsightsView({ items, now }: { items: InsightItem[]; now: number
 export function NewsView({ items, now }: { items: NewsItem[]; now: number }) {
   return (
     <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-      {items.slice(0, 9).map((n) => (
-        <li key={n.url}>
+      {items.slice(0, 9).map((n, i) => (
+        // Feeds occasionally repeat an article URL, so the index keeps keys unique.
+        <li key={`${n.url}#${i}`}>
           <a href={n.url} target="_blank" rel="noopener noreferrer" className="group flex gap-3 rounded-lg">
             <NewsThumb src={n.image} />
             <div className="min-w-0">
