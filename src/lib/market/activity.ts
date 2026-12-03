@@ -1,4 +1,5 @@
 import { formatUsd } from "../format";
+import { httpUrl } from "../safe-url";
 
 const HOUR = 3_600_000;
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -114,7 +115,7 @@ export function summarizeTraders(traders: readonly TraderInput[], symbol: string
       bought: t.total_buy_usd,
       sold: t.total_sell_usd,
       holding: t.token_balance !== null && t.token_balance > 0 ? t.token_balance : null,
-      url: t.explorer_url ?? null,
+      url: httpUrl(t.explorer_url),
     })),
     text: `The ${ok.length} most profitable ${symbol} traders have made ${formatUsd(totalProfit)} in profit from it. ${habit}`,
     tone: ratio > 1.1 ? "down" : ratio < 0.9 ? "up" : "neutral",

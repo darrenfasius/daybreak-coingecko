@@ -2,6 +2,7 @@ import { stats } from "./coingecko/client";
 import { getFlows } from "./market/data/flows";
 import { getTradfi } from "./market/data/sections";
 import { getWhaleWatch } from "./market/data/whales";
+import { pruneRateLimits } from "./rate-limit";
 
 type Outcome = { ok: true; ms: number; detail: Record<string, unknown> } | { ok: false; ms: number; error: string };
 
@@ -27,6 +28,7 @@ export async function refreshCaches() {
     timed(async () => ({ assets: (await getTradfi()).length })),
     timed(async () => ({ tokens: (await getWhaleWatch())?.rows.length ?? 0 })),
   ]);
+  await pruneRateLimits();
   return {
     startedAt: new Date(started).toISOString(),
     ms: Date.now() - started,

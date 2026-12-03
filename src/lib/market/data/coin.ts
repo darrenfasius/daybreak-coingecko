@@ -19,6 +19,7 @@ import { coinTakeaways, topShare, type Takeaway } from "../coin";
 import { holdersChange } from "../wallet";
 import { PERIODS, type Period } from "../series";
 import { getAssetDetail, type AssetDetail } from "./overview";
+import { httpUrl, xHandle } from "../../safe-url";
 
 export interface CoinPage {
   id: string;
@@ -163,8 +164,8 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
     rank: detail.market_cap_rank ?? null,
     categories: (detail.categories ?? []).filter((c): c is string => !!c).slice(0, 6),
     description: desc ? desc.split(/(?<=\.)\s/).slice(0, 3).join(" ") : null,
-    homepage: detail.links?.homepage?.find((h) => /^https?:\/\//.test(h)) ?? null,
-    twitter: detail.links?.twitter_screen_name || null,
+    homepage: detail.links?.homepage?.map(httpUrl).find((h): h is string => h !== null) ?? null,
+    twitter: xHandle(detail.links?.twitter_screen_name),
     asset,
     stats,
     onchain: token,
@@ -174,7 +175,10 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
     insights: (insights ?? []).map((i) => ({ title: i.title, description: i.description, postedAt: Date.parse(i.posted_at) })),
     news: (news ?? [])
       .filter((x, i, all) => (!x.related_coin_ids || x.related_coin_ids.includes(id)) && all.findIndex((y) => y.url === x.url) === i)
-      .map((x) => ({ title: x.title, url: x.url, image: x.image ?? null, source: x.source_name ?? null, postedAt: Date.parse(x.posted_at) })),
+      .flatMap((x) => {
+        const url = httpUrl(x.url);
+        return url ? [{ title: x.title, url, image: x.image ?? null, source: x.source_name ?? null, postedAt: Date.parse(x.posted_at) }] : [];
+      }),
     takeaways,
     whales,
     dexTrades: token && trades ? { threshold: WHALE_MIN_USD, largest: whales ? null : largestTrade((await opt(() => getTokenTrades(token.network, token.address, SMALL_TRADE_USD))) ?? []) } : null,

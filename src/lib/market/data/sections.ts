@@ -24,6 +24,7 @@ import { buildFearGreed, type FearGreed } from "../sentiment";
 import { matchEntity, summarizeHoldingChange, type HoldingChange } from "../treasury";
 import { changeOver, clean, hasContinuousHistory, indexTo100, window, PERIODS, type Period, type Series } from "../series";
 import { serverNow } from "../../clock";
+import { httpUrl } from "../../safe-url";
 
 export async function getSentiment(): Promise<FearGreed | null> {
   const [g, chart] = await Promise.all([getGlobalRaw(), getFearGreedChart(31)]);
@@ -186,13 +187,12 @@ export async function getInsightsAndNews(): Promise<{ insights: InsightItem[]; n
       postedAt: Date.parse(i.posted_at),
       coins: i.related_coin_ids.map((id) => ref.get(id)).filter((c): c is CoinRef => !!c),
     })),
-    news: news.filter((n, i, all) => all.findIndex((m) => m.url === n.url) === i).map((n) => ({
-      title: n.title,
-      url: n.url,
-      image: isImageUrl(n.image) ? n.image : null,
-      source: n.source_name ?? null,
-      postedAt: Date.parse(n.posted_at),
-    })),
+    news: news
+      .filter((n, i, all) => all.findIndex((m) => m.url === n.url) === i)
+      .flatMap((n) => {
+        const url = httpUrl(n.url);
+        return url ? [{ title: n.title, url, image: isImageUrl(n.image) ? n.image : null, source: n.source_name ?? null, postedAt: Date.parse(n.posted_at) }] : [];
+      }),
   };
 }
 

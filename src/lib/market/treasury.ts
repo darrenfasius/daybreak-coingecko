@@ -1,3 +1,5 @@
+import { httpUrl } from "../safe-url";
+
 export interface HoldingTx {
   date: number;
   type: string;
@@ -26,7 +28,7 @@ export function summarizeHoldingChange(txs: readonly HoldingTx[], now: number, w
     status: net > 0 ? "added" : net < 0 ? "reduced" : "unchanged",
     net,
     windowDays,
-    last: { date: l.date, change: l.holding_net_change, type: l.type, sourceUrl: l.source_url ?? null },
+    last: { date: l.date, change: l.holding_net_change, type: l.type, sourceUrl: httpUrl(l.source_url) },
   };
 }
 
