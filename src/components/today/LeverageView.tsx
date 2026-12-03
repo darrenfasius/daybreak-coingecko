@@ -33,9 +33,11 @@ export function LeverageView({ data }: { data: Leverage }) {
           <dd className="num text-[11px] text-text-3">{formatSignedUsd(data.change24hAbs)} in 24h</dd>
         </div>
         <div>
-          <dt className="text-[11px] text-text-3">Funding rate (avg, per 8h)</dt>
-          <dd className="num mt-0.5 text-xl tracking-tight">{data.weightedFunding.toFixed(4)}%</dd>
-          <dd className="text-[11px] text-text-3">{data.fundingText}</dd>
+          <dt className="text-[11px] text-text-3">Which way traders lean</dt>
+          <dd className="mt-0.5 text-sm leading-snug text-text">{data.fundingText}</dd>
+          <dd className="num text-[11px] text-text-3" title="Average funding rate per 8 hours, weighted by open interest">
+            funding {data.weightedFunding.toFixed(4)}% / 8h
+          </dd>
         </div>
       </dl>
 

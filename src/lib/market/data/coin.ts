@@ -124,7 +124,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
     circulating: stats.circulating,
     maxSupply: stats.maxSupply,
     totalSupply: stats.totalSupply,
-    vsBtc: Object.fromEntries(Object.entries(vsBtc).map(([p, v]) => [p, v!.coin - v!.btc])),
+    vsBtc,
   });
 
   const desc = detail.description?.en?.replace(/<[^>]+>/g, "").trim() ?? "";

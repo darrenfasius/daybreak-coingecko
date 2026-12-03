@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import { tokens } from "@/lib/design/tokens";
-import { formatPct, formatPrice, formatSignedUsd, formatUsd } from "@/lib/format";
+import { formatPct, formatPrice, formatUsd } from "@/lib/format";
 import { concentrationRead } from "@/lib/market/coin";
 import { Background, Footer, SunMark } from "./Chrome";
 import { coinVideoTimeline, type CoinTopic, type CoinVideoData, type CoinVideoProps } from "./coin-schema";
@@ -116,13 +116,12 @@ function OwnersScene({ d, o }: { d: D; o: NonNullable<D["owners"]> }) {
 function VsBtcScene({ d, v }: { d: D; v: NonNullable<D["vsbtc"]> }) {
   const frame = useCurrentFrame();
   const { u } = useUnit();
-  const last = v.rows[v.rows.length - 1];
-  const gap = last.coin - last.btc;
-  const title = Math.abs(gap) < 0.5 ? `${d.symbol} moved in line with Bitcoin over ${last.period}` : `${d.symbol} ${gap > 0 ? "beat" : "lagged"} Bitcoin over ${last.period}`;
+  // Headline without the trailing numbers: the bars show them.
+  const title = v.headline.replace(/ \([^)]*\)\.$/, "");
   const max = Math.max(...v.rows.flatMap((r) => [Math.abs(r.coin), Math.abs(r.btc)]), 0.1);
   return (
     <Layout
-      eyebrow={`${d.symbol} vs Bitcoin`}
+      eyebrow={`${d.symbol} compared with Bitcoin`}
       title={title}
       visual={(w, h) => {
         // Grows into tall frames (9:16) instead of leaving the space empty.
@@ -167,17 +166,24 @@ function FuturesScene({ d, f }: { d: D; f: NonNullable<D["futures"]> }) {
   const frame = useCurrentFrame();
   const { u } = useUnit();
   const ch = f.change24hPct;
-  const title = ch === null || Math.abs(ch) < 1 ? `Futures bets on ${d.symbol} are steady` : ch > 0 ? `Traders are piling into ${d.symbol} futures` : `Traders are closing ${d.symbol} futures`;
-  const lean = f.fundingRate === null ? null : f.fundingRate > 0 ? "Longs are paying shorts to stay in: traders lean bullish." : f.fundingRate < 0 ? "Shorts are paying longs to stay in: traders lean bearish." : "Neither side is paying the other: no clear lean.";
   const abs = ch === null ? null : f.openInterest - f.openInterest / (1 + ch / 100);
+  const title =
+    ch === null || Math.abs(ch) < 1 || abs === null
+      ? `Betting on ${d.symbol}'s price is steady`
+      : ch > 0
+        ? `Traders put ${formatUsd(Math.abs(abs))} more into bets on ${d.symbol}`
+        : `Traders pulled ${formatUsd(Math.abs(abs))} out of bets on ${d.symbol}`;
   return (
     <Layout
-      eyebrow="Futures · open bets"
+      eyebrow="Futures · trader bets"
       title={title}
-      stat={<BigNumber value={formatUsd(f.openInterest)} pct={ch ?? undefined} sub={abs !== null ? `${formatSignedUsd(abs)} in 24 hours` : "in open futures bets"} />}
+      stat={<BigNumber value={formatUsd(f.openInterest)} pct={ch ?? undefined} sub={`riding on ${d.symbol}'s price right now`} />}
       visual={() => (
-        <div style={{ fontSize: 42 * u, lineHeight: 1.35, color: tokens.text2, maxWidth: 820 * u, fontFamily: FONT, ...riseStyle(frame, 34, u) }}>
-          Open interest is the value of futures bets still open on {d.symbol}. {lean}
+        <div style={{ display: "flex", flexDirection: "column", gap: 28 * u, maxWidth: 860 * u, fontFamily: FONT }}>
+          <div style={{ fontSize: 40 * u, lineHeight: 1.35, color: tokens.text2, ...riseStyle(frame, 30, u) }}>
+            This is money traders have bet on where {d.symbol} goes next, often with borrowed funds.
+          </div>
+          {f.lean && <div style={{ fontSize: 44 * u, lineHeight: 1.3, color: tokens.text, ...riseStyle(frame, 40, u) }}>{f.lean}.</div>}
         </div>
       )}
     />

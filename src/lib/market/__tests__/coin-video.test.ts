@@ -66,6 +66,8 @@ describe("buildCoinVideo", () => {
 
   it("keeps vs-Bitcoin periods in order with plain labels", () => {
     expect(d.vsbtc!.rows.map((r) => r.period)).toEqual(["24 hours", "30 days"]);
+    // No 7-day pair in this fixture, so the headline uses 30 days, like the coin page.
+    expect(d.vsbtc!.headline).toBe("JUP fell less than Bitcoin over the past 30 days (-8.5% vs -25.7%).");
   });
 
   it("skips scenes with no data", () => {

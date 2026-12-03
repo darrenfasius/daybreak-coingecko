@@ -33,48 +33,52 @@ export function readLeverage(priceChangePct: number, oiChangePct: number): Lever
   const p = Math.abs(priceChangePct) < PRICE_EPS ? 0 : Math.sign(priceChangePct);
   const o = Math.abs(oiChangePct) < OI_EPS ? 0 : Math.sign(oiChangePct);
   const pct = (x: number) => `${Math.abs(x).toFixed(1)}%`;
+  // Plain words for readers who don't trade futures: "open interest" is "money in futures bets",
+  // longs/shorts are "traders betting on a rise / a fall".
+  const money = (x: number) => `The money in futures bets ${x >= 0 ? "rose" : "fell"} ${pct(x)}`;
+  const price = (x: number) => `the price ${x >= 0 ? "rose" : "fell"} ${pct(x)}`;
 
   if (p < 0 && o < 0) {
     const strong = -oiChangePct >= FLUSH_OI;
     return {
       state: "long_flush",
-      headline: strong ? "Forced selling: leveraged longs are being flushed out" : "Leveraged longs are closing",
-      detail: `Open interest fell ${pct(oiChangePct)} while price fell ${pct(priceChangePct)}. Bets on price going up are being closed${strong ? ", often by liquidation" : ""}.`,
+      headline: strong ? "Forced selling: traders betting on a rise are being pushed out" : "Traders betting on a rise are closing their bets",
+      detail: `${money(oiChangePct)} while ${price(priceChangePct)}. Bets on a rise are being closed${strong ? ", many of them forced shut as losses grew" : ""}.`,
     };
   }
   if (p > 0 && o > 0)
     return {
       state: "new_longs",
-      headline: "Traders are adding leveraged bets on more upside",
-      detail: `Open interest rose ${pct(oiChangePct)} as price rose ${pct(priceChangePct)}. New long positions are opening.`,
+      headline: "Traders are adding bets on a further rise",
+      detail: `${money(oiChangePct)} as ${price(priceChangePct)}. New bets on a rise are opening.`,
     };
   if (p > 0 && o < 0)
     return {
       state: "short_squeeze",
-      headline: "Shorts are closing as price rises",
-      detail: `Open interest fell ${pct(oiChangePct)} while price rose ${pct(priceChangePct)}. Bets against the price are being closed.`,
+      headline: "Traders betting on a fall are closing as the price rises",
+      detail: `${money(oiChangePct)} while ${price(priceChangePct)}. Bets on a fall are being closed.`,
     };
   if (p < 0 && o > 0)
     return {
       state: "new_shorts",
-      headline: "Traders are adding bets on more downside",
-      detail: `Open interest rose ${pct(oiChangePct)} as price fell ${pct(priceChangePct)}. New short positions are opening.`,
+      headline: "Traders are adding bets on a further fall",
+      detail: `${money(oiChangePct)} as ${price(priceChangePct)}. New bets on a fall are opening.`,
     };
   return {
     state: "quiet",
-    headline: "Leverage is steady",
-    detail: `Open interest ${oiChangePct >= 0 ? "up" : "down"} ${pct(oiChangePct)}, price ${priceChangePct >= 0 ? "up" : "down"} ${pct(priceChangePct)}. No strong positioning shift.`,
+    headline: "Futures betting is steady",
+    detail: `${money(oiChangePct)} and ${price(priceChangePct)}. No big shift in how traders are betting.`,
   };
 }
 
-/** Funding rate (% per 8h) in plain words. */
+/** Funding rate (% per 8h) in plain words: which way traders lean, and how strongly. */
 export function readFunding(ratePct: number): string {
   if (!Number.isFinite(ratePct)) return "";
-  if (ratePct > 0.03) return "Longs are crowded and paying a high premium";
-  if (ratePct > 0.005) return "Longs pay shorts, a mild bullish lean";
-  if (ratePct < -0.01) return "Shorts are crowded and paying longs";
-  if (ratePct < -0.002) return "Shorts pay longs, a mild bearish lean";
-  return "Balanced between longs and shorts";
+  if (ratePct > 0.03) return "Far more traders are betting on a rise, and paying a high fee to keep those bets open";
+  if (ratePct > 0.005) return "Slightly more traders are betting on a rise";
+  if (ratePct < -0.01) return "Far more traders are betting on a fall";
+  if (ratePct < -0.002) return "Slightly more traders are betting on a fall";
+  return "Bets on a rise and a fall are about balanced";
 }
 
 export interface OiAsset {
@@ -102,10 +106,10 @@ export function aggregateOi(assets: OiAsset[]) {
 
 /** Two-to-three word tag for each state, for tables and badges. */
 export const STATE_TAG: Record<LeverageState, string> = {
-  new_longs: "Betting up",
-  short_squeeze: "Shorts giving up",
-  new_shorts: "Betting down",
-  long_flush: "Longs giving up",
+  new_longs: "Bulls adding",
+  short_squeeze: "Bears retreating",
+  new_shorts: "Bears adding",
+  long_flush: "Bulls retreating",
   quiet: "Steady",
 };
 

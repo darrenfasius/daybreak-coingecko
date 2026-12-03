@@ -24,7 +24,7 @@ describe("buildDigest", () => {
     expect(text("market")).toBe("The crypto market is down 3.3% today to $2.08T.");
     expect(text("bitcoin")).toBe("Bitcoin is down 2.5% at $59,690.");
     expect(text("sentiment")).toBe("Sentiment reads extreme fear at 22 out of 100, down from fear (37) a week ago.");
-    expect(text("leverage")).toBe("Leveraged longs are closing: open interest fell 6.3% in 24 hours.");
+    expect(text("leverage")).toBe("Traders betting on a rise are closing their bets: money in futures bets fell 6.3% in 24 hours.");
     expect(text("flows")).toBe(
       "Real-world assets held up best (+0.2%) and AI did worst (-4.2%); stablecoin supply grew by $400M, fresh cash coming in.",
     );

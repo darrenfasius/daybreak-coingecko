@@ -18,8 +18,8 @@ export interface CoinFacts {
   circulating: number | null;
   maxSupply: number | null;
   totalSupply: number | null;
-  /** Coin % change minus Bitcoin % change, per period (percentage points). */
-  vsBtc: Partial<Record<Period, number>>;
+  /** Coin and Bitcoin % change over the same period. */
+  vsBtc: Partial<Record<Period, { coin: number; btc: number }>>;
 }
 
 export interface Takeaway {
@@ -70,23 +70,36 @@ export function coinTakeaways(f: CoinFacts): Takeaway[] {
 
   const circ = circulatingShare(f);
   if (circ !== null && circ < 0.999) {
+    const inUse = Math.round(circ * 100);
     out.push({
       topic: "supply",
-      text: `${Math.round(circ * 100)}% of the supply is circulating; the rest can still enter the market.`,
+      text: `${inUse}% of all ${s} is already in circulation; the other ${100 - inUse}% can still be released over time.`,
       tone: circ < 0.5 ? "down" : "neutral",
     });
   }
 
-  const rel = f.vsBtc["1W"] ?? f.vsBtc["1M"];
-  if (rel !== undefined) {
-    const when = f.vsBtc["1W"] !== undefined ? "this week" : "this month";
-    out.push({
-      topic: "relative",
-      text: Math.abs(rel) < 0.5 ? `${s} moved in line with Bitcoin ${when}.` : `${s} ${rel > 0 ? "beat" : "lagged"} Bitcoin by ${Math.abs(rel).toFixed(1)} points ${when}.`,
-      tone: tone(rel, 0.5),
-    });
+  const period: Period | undefined = f.vsBtc["1W"] ? "1W" : f.vsBtc["1M"] ? "1M" : undefined;
+  if (period) {
+    const { coin, btc } = f.vsBtc[period]!;
+    out.push({ topic: "relative", text: compareToBtc(s, coin, btc, period), tone: tone(coin - btc, 0.5) });
   }
   return out;
+}
+
+const WHEN: Record<Period, string> = { "1D": "today", "1W": "this week", "1M": "over the past 30 days" };
+
+/**
+ * How a coin did next to Bitcoin, in words anyone can follow, with both numbers:
+ * "SOL fell less than Bitcoin this week (-3.6% vs -5.7%)."
+ */
+export function compareToBtc(symbol: string, coin: number, btc: number, period: Period): string {
+  const when = WHEN[period];
+  const nums = ` (${formatPct(coin)} vs ${formatPct(btc)})`;
+  if (Math.abs(coin - btc) < 0.5) return `${symbol} moved about the same as Bitcoin ${when}${nums}.`;
+  if (coin >= 0 && btc < 0) return `${symbol} rose while Bitcoin fell ${when}${nums}.`;
+  if (coin < 0 && btc >= 0) return `${symbol} fell while Bitcoin rose ${when}${nums}.`;
+  if (coin >= 0) return `${symbol} rose ${coin > btc ? "more" : "less"} than Bitcoin ${when}${nums}.`;
+  return `${symbol} fell ${coin < btc ? "more" : "less"} than Bitcoin ${when}${nums}.`;
 }
 
 /** Share of supply held by the given holders (their reported percentages). */

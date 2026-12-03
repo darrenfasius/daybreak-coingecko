@@ -13,7 +13,7 @@ describe("readLeverage", () => {
     const r = readLeverage(-2.2, -9.2);
     expect(r.headline).toMatch(/^Forced selling/);
     expect(r.detail).toContain("fell 9.2%");
-    expect(readLeverage(-2.2, -3).headline).toBe("Leveraged longs are closing");
+    expect(readLeverage(-2.2, -3).headline).toBe("Traders betting on a rise are closing their bets");
   });
   it("treats small moves as quiet", () => {
     expect(readLeverage(0.3, 1).state).toBe("quiet");
@@ -22,10 +22,10 @@ describe("readLeverage", () => {
 
 describe("readFunding", () => {
   it("describes funding direction", () => {
-    expect(readFunding(0.05)).toMatch(/crowded/);
-    expect(readFunding(0.0073)).toMatch(/mild bullish/);
-    expect(readFunding(0)).toMatch(/Balanced/);
-    expect(readFunding(-0.02)).toMatch(/Shorts are crowded/);
+    expect(readFunding(0.05)).toMatch(/Far more traders are betting on a rise/);
+    expect(readFunding(0.0073)).toBe("Slightly more traders are betting on a rise");
+    expect(readFunding(0)).toMatch(/about balanced/);
+    expect(readFunding(-0.02)).toBe("Far more traders are betting on a fall");
   });
 });
 

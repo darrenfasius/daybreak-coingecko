@@ -10,6 +10,7 @@ import { Section } from "@/components/ui/Section";
 import { ShareButtons } from "@/components/ui/ShareButtons";
 import { serverNow } from "@/lib/clock";
 import { formatPct, formatSignedUsd, formatUsd } from "@/lib/format";
+import { readFunding } from "@/lib/market/leverage";
 import { CoinNotFound, getCoinPage, type CoinPage } from "@/lib/market/data/coin";
 
 export const dynamic = "force-dynamic";
@@ -140,15 +141,15 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
           </div>
           <div className="flex min-w-0 flex-col gap-6 [&>*]:flex-1">
             {Object.keys(c.vsBtc).length > 0 && (
-              <Section badge={badge} shareName={`${c.symbol} relative`} eyebrow="Relative" title={`${c.symbol} vs Bitcoin`} takeaway="Is it outperforming the market leader?">
+              <Section badge={badge} shareName={`${c.symbol} relative`} eyebrow="Relative" title={`${c.symbol} vs Bitcoin`} takeaway="How its price moved next to Bitcoin over the same periods.">
                 <VsBtcView c={c} />
               </Section>
             )}
             {c.openInterest && (
-              <Section badge={badge} shareName={`${c.symbol} futures`} eyebrow="Futures" title="Leveraged bets">
+              <Section badge={badge} shareName={`${c.symbol} futures`} eyebrow="Futures" title="Trader bets on the price">
                 <dl className="grid grid-cols-2 gap-4">
                   <div>
-                    <dt className="text-[11px] text-text-3">Open interest</dt>
+                    <dt className="text-[11px] text-text-3">Money in futures bets</dt>
                     <dd className="num text-xl">{formatUsd(c.openInterest.usd)}</dd>
                     {c.openInterest.change24hPct !== null && (
                       <dd className="num text-[11px] text-text-3">
@@ -157,9 +158,9 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
                     )}
                   </div>
                   <div>
-                    <dt className="text-[11px] text-text-3">Funding rate</dt>
-                    <dd className="num text-xl">{c.openInterest.fundingRate === null ? "n/a" : `${c.openInterest.fundingRate.toFixed(4)}%`}</dd>
-                    <dd className="text-[11px] text-text-3">per funding interval</dd>
+                    <dt className="text-[11px] text-text-3">Which way traders lean</dt>
+                    <dd className="mt-0.5 text-sm leading-snug text-text">{c.openInterest.fundingRate === null ? "No data" : readFunding(c.openInterest.fundingRate)}</dd>
+                    {c.openInterest.fundingRate !== null && <dd className="num text-[11px] text-text-3">funding {c.openInterest.fundingRate.toFixed(4)}% / 8h</dd>}
                   </div>
                 </dl>
               </Section>

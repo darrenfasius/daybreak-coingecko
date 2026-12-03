@@ -37,8 +37,10 @@ export const CoinVideoDataSchema = z.object({
     .nullable(),
   holders: z.object({ now: z.number(), change7dPct: z.number().nullable(), change30dPct: z.number().nullable(), chart: z.array(point) }).nullable(),
   owners: z.object({ top10Share: z.number(), top: z.array(z.object({ label: z.string(), pct: z.number() })) }).nullable(),
-  vsbtc: z.object({ rows: z.array(z.object({ period: z.string(), coin: z.number(), btc: z.number() })) }).nullable(),
-  futures: z.object({ openInterest: z.number(), change24hPct: z.number().nullable(), fundingRate: z.number().nullable() }).nullable(),
+  /** `headline` is the same sentence the coin page uses, for the week when available. */
+  vsbtc: z.object({ headline: z.string(), rows: z.array(z.object({ period: z.string(), coin: z.number(), btc: z.number() })) }).nullable(),
+  /** `lean`: which way traders are betting, in plain words (from the funding rate). */
+  futures: z.object({ openInterest: z.number(), change24hPct: z.number().nullable(), lean: z.string().nullable() }).nullable(),
   insight: z.object({ title: z.string(), description: z.string() }).nullable(),
   news: z.object({ items: z.array(z.object({ title: z.string(), source: z.string().nullable() })) }).nullable(),
 });

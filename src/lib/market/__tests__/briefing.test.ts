@@ -109,7 +109,7 @@ describe("buildBriefing", () => {
         rows: [],
       },
     });
-    expect(withLev.leverage).toMatchObject({ headline: "Leveraged longs are closing", oiChangePct: -6.2 });
+    expect(withLev.leverage).toMatchObject({ headline: "Traders betting on a rise are closing their bets", oiChangePct: -6.2 });
   });
 });
 
