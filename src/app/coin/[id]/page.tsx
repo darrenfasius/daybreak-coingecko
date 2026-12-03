@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { LiquidityView, LockedSupplyView, TradersView, WhalesView } from "@/components/coin/ActivityViews";
 import { CoinBadge } from "@/components/coin/CoinBadge";
 import { HoldersView, StatsView, VsBtcView } from "@/components/coin/CoinViews";
@@ -16,22 +17,15 @@ import { CoinNotFound, getCoinPage, type CoinPage } from "@/lib/market/data/coin
 
 export const dynamic = "force-dynamic";
 
-async function load(id: string): Promise<CoinPage> {
-  try {
-    return await getCoinPage(id);
-  } catch (e) {
-    if (e instanceof CoinNotFound) notFound();
-    throw e;
-  }
-}
+const loadCoin = cache((id: string): Promise<CoinPage> => getCoinPage(decodeURIComponent(id)));
 
 export async function generateMetadata({ params }: PageProps<"/coin/[id]">): Promise<Metadata> {
   const { id } = await params;
   try {
-    const c = await getCoinPage(id);
+    const c = await loadCoin(id);
     return { title: `${c.name} (${c.symbol})`, description: c.takeaways.map((t) => t.text).join(" ") };
-  } catch {
-    return { title: "Coin" };
+  } catch (e) {
+    return { title: e instanceof CoinNotFound ? "Coin not found" : "Coin" };
   }
 }
 
@@ -39,7 +33,11 @@ const TONE = { up: "bg-up", down: "bg-down", neutral: "bg-text-3" } as const;
 
 export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">) {
   const { id } = await params;
-  const [c, now] = [await load(decodeURIComponent(id)), serverNow()];
+  const c = await loadCoin(id).catch((e: unknown) => {
+    if (e instanceof CoinNotFound) notFound();
+    throw e;
+  });
+  const now = serverNow();
   const badge = <CoinBadge image={c.image} name={c.name} symbol={c.symbol} />;
 
   return (

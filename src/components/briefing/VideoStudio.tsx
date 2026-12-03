@@ -12,14 +12,14 @@ type ExportState =
   | { kind: "done"; url: string; sizeMb: number }
   | { kind: "error"; message: string };
 
-export interface TopicOption {
-  key: string;
+export interface TopicOption<K extends string> {
+  key: K;
   label: string;
   on: boolean;
   missing: boolean;
 }
 
-export function VideoStudio<P extends Record<string, unknown>>({
+export function VideoStudio<P extends Record<string, unknown>, K extends string>({
   id,
   component,
   inputProps,
@@ -42,8 +42,8 @@ export function VideoStudio<P extends Record<string, unknown>>({
   onFormat: (f: Format) => void;
   sound: Sound;
   onSound: (s: Sound) => void;
-  topics: TopicOption[];
-  onToggle: (key: string) => void;
+  topics: TopicOption<K>[];
+  onToggle: (key: K) => void;
   fileName: string;
   before?: ReactNode;
   notes?: ReactNode;

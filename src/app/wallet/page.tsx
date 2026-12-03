@@ -35,7 +35,7 @@ export default async function WalletPage({ searchParams }: PageProps<"/wallet">)
           <p className="eyebrow">Wallet</p>
           <h1 className="mt-3 text-3xl font-medium tracking-[-0.03em] sm:text-4xl">What&apos;s in this wallet, and how is it doing?</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-text-2">
-            Paste any Solana or EVM address, or sign in with your Solana wallet. Read-only: nothing is signed or sent.
+            Paste any Solana or EVM address. Read-only: Daybreak only reads public on-chain data, so nothing is signed or sent.
           </p>
         </header>
         <WalletLookup initial={address} />

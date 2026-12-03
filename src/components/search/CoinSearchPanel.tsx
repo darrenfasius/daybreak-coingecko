@@ -24,7 +24,7 @@ function useCoinSearch(q: string): Result {
           if (!r.ok) throw new Error(body.error ?? "Search failed");
           setResult({ term, r: { status: "done", mode: body.mode ?? "search", hits: body.coins ?? [] } });
         } catch (e) {
-          if (!ctrl.signal.aborted) setResult({ term, r: { status: "error", message: (e as Error).message } });
+          if (!ctrl.signal.aborted) setResult({ term, r: { status: "error", message: e instanceof Error ? e.message : "Search failed" } });
         }
       },
       term ? 220 : 0,

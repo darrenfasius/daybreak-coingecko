@@ -55,10 +55,7 @@ export function CoinStudio({ data }: { data: CoinVideoData }) {
       sound={sound}
       onSound={(s) => setChoices({ ...choices, sound: s })}
       topics={COIN_TOPICS.map((t) => ({ key: t, label: COIN_TOPIC_LABEL[t], on: topics.includes(t), missing: data[t] === null }))}
-      onToggle={(k) => {
-        const t = k as CoinTopic;
-        setTopics((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
-      }}
+      onToggle={(t) => setTopics((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))}
       fileName={`daybreak-${data.symbol.toLowerCase()}-${new Date(data.generatedAt).toISOString().slice(0, 10)}-${format}.mp4`}
       before={
         <div>
