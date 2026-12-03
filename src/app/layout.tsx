@@ -3,7 +3,9 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Attribution } from "@/components/Attribution";
 import { Logo } from "@/components/brand/Logo";
+import { DevMockWallet } from "@/components/shell/DevMockWallet";
 import { NavLinks } from "@/components/shell/NavLinks";
+import { WalletButton } from "@/components/shell/WalletButton";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -25,8 +27,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Logo size={20} />
             </Link>
             <NavLinks />
+            <div className="ml-auto">
+              <WalletButton />
+            </div>
           </div>
         </header>
+        <DevMockWallet />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-line">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">

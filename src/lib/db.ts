@@ -52,6 +52,17 @@ const MIGRATIONS = [
      value TEXT NOT NULL,
      updated_at INTEGER NOT NULL
    )`,
+  `CREATE TABLE IF NOT EXISTS auth_nonces (
+     nonce TEXT PRIMARY KEY,
+     expires_at INTEGER NOT NULL,
+     used_at INTEGER
+   )`,
+  `CREATE TABLE IF NOT EXISTS user_prefs (
+     address TEXT PRIMARY KEY,
+     topics TEXT NOT NULL,
+     format TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   )`,
   `CREATE TABLE IF NOT EXISTS ingest_runs (
      id INTEGER PRIMARY KEY AUTOINCREMENT,
      started_at INTEGER NOT NULL,

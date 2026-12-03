@@ -5,7 +5,8 @@ import { canRenderMediaOnWeb, renderMediaOnWeb } from "@remotion/web-renderer";
 import { useEffect, useRef, useState } from "react";
 import { Briefing } from "@/video/Briefing";
 import { briefingDuration, FORMATS, FPS, playableTopics, TOPIC_LABEL, TOPICS, type BriefingData, type Format, type Topic } from "@/video/schema";
-import { setChoices, useChoices } from "./choices";
+import { useSession } from "@/lib/wallet/session-store";
+import { setChoices, useChoices, type Choices } from "./choices";
 
 type ExportState =
   | { kind: "idle" }
@@ -14,8 +15,43 @@ type ExportState =
   | { kind: "done"; url: string; sizeMb: number }
   | { kind: "error"; message: string };
 
+type Sync = "local" | "loading" | "saved" | "error";
+
+async function savePrefs(c: Choices): Promise<boolean> {
+  const r = await fetch("/api/prefs", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }).catch(() => null);
+  return !!r?.ok;
+}
+
 export function BriefingStudio({ data }: { data: BriefingData }) {
   const { topics, format } = useChoices();
+  const { address } = useSession();
+  const [sync, setSync] = useState<Sync>("local");
+
+  // On sign-in, saved choices on the account win; if there are none yet, this browser's choices are saved.
+  useEffect(() => {
+    if (!address) return;
+    let cancelled = false;
+    (async () => {
+      setSync("loading");
+      const res = await fetch("/api/prefs", { cache: "no-store" }).catch(() => null);
+      const body = res?.ok ? ((await res.json()) as { prefs: Choices | null }) : null;
+      if (cancelled) return;
+      if (!body) return setSync("error");
+      if (body.prefs) setChoices(body.prefs);
+      else if (!(await savePrefs({ topics, format }))) return setSync("error");
+      if (!cancelled) setSync("saved");
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Only on sign-in: later changes are saved by update().
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+
+  const update = (next: Choices) => {
+    setChoices(next);
+    if (address) void savePrefs(next).then((ok) => setSync(ok ? "saved" : "error"));
+  };
   const [exp, setExp] = useState<ExportState>({ kind: "idle" });
   const abortRef = useRef<AbortController | null>(null);
   const urlRef = useRef<string | null>(null);
@@ -40,7 +76,7 @@ export function BriefingStudio({ data }: { data: BriefingData }) {
 
   const toggle = (t: Topic) => {
     resetExport();
-    setChoices({ format, topics: topics.includes(t) ? topics.filter((x) => x !== t) : [...topics, t] });
+    update({ format, topics: topics.includes(t) ? topics.filter((x) => x !== t) : [...topics, t] });
   };
 
   async function exportMp4() {
@@ -125,7 +161,7 @@ export function BriefingStudio({ data }: { data: BriefingData }) {
                 aria-pressed={format === f}
                 onClick={() => {
                   resetExport();
-                  setChoices({ topics, format: f });
+                  update({ topics, format: f });
                 }}
                 className={`rounded-lg border px-3 py-2 text-left text-sm transition-colors ${format === f ? "border-accent/50 bg-accent-soft text-text" : "border-line text-text-2 hover:border-line-strong"}`}
               >
@@ -172,6 +208,17 @@ export function BriefingStudio({ data }: { data: BriefingData }) {
           )}
           {exp.kind === "error" && <p className="text-xs leading-relaxed text-down">{exp.message}</p>}
           <p className="text-[11px] leading-relaxed text-text-3">Rendered on your device; nothing is uploaded. Every number comes from today&apos;s CoinGecko data.</p>
+          <p className="text-[11px] text-text-3" role="status">
+            {!address
+              ? "Choices are saved in this browser. Sign in with a Solana wallet to keep them on your account."
+              : sync === "saved"
+                ? "Choices saved to your wallet account."
+                : sync === "loading"
+                  ? "Loading your saved choices…"
+                  : sync === "error"
+                    ? "Couldn't sync with your account; choices are kept in this browser."
+                    : ""}
+          </p>
         </div>
       </aside>
 
