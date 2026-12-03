@@ -6,6 +6,7 @@ import { AreaChart } from "../charts/AreaChart";
 import { RevealNumber } from "../ui/RevealNumber";
 import { Delta } from "../ui/Delta";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
+import { ShareButtons } from "../ui/ShareButtons";
 import { tokens } from "@/lib/design/tokens";
 import { formatPct, formatSignedUsd, formatTimeUtc, formatUsd } from "@/lib/format";
 import type { DigestLine } from "@/lib/market/digest";
@@ -47,7 +48,7 @@ export function HeroView({ overview, digest, dateLabel }: { overview: Overview; 
       </div>
 
       {/* Total market */}
-      <div className="card min-w-0 p-5 sm:p-6">
+      <div className="card min-w-0 p-5 sm:p-6" data-share-card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="eyebrow">Total crypto market</p>
@@ -66,7 +67,10 @@ export function HeroView({ overview, digest, dateLabel }: { overview: Overview; 
               )}
             </p>
           </div>
-          <PeriodSwitch value={period} onChange={setPeriod} available={available} />
+          <div className="flex items-start gap-2">
+            <PeriodSwitch value={period} onChange={setPeriod} available={available} />
+            <ShareButtons name="Total crypto market" />
+          </div>
         </div>
         <div className="mt-5">
           <AreaChart

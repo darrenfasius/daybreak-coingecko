@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SourceLink } from "../Attribution";
+import { ShareButtons } from "./ShareButtons";
 
 /**
  * Frame for every Today section: a label, a title, and a one-sentence takeaway
@@ -32,7 +33,10 @@ export function Section({
           <h2 className="mt-1.5 text-lg font-medium tracking-[-0.01em] text-text">{title}</h2>
           {takeaway && <p className="mt-1 max-w-prose text-sm leading-relaxed text-text-2">{takeaway}</p>}
         </div>
-        {actions}
+        <div className="flex items-start gap-2">
+          {actions}
+          <ShareButtons name={title} />
+        </div>
       </header>
       <div className="flex-1">{children}</div>
       {source && (
