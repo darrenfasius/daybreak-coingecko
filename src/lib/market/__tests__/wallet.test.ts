@@ -49,7 +49,7 @@ describe("buildWalletView", () => {
   });
 
   it("writes a plain summary with the real numbers", () => {
-    expect(v.summary).toBe("Your holdings are down $90 (8.0%) today from price moves. Biggest move: BONK -$100 (-10.0%). 87% of the value is in BONK.");
+    expect(v.summary).toBe("This wallet's holdings are down $90 (8.0%) today from price moves. Biggest move: BONK -$100 (-10.0%). 87% of the value is in BONK.");
   });
 
   it("picks the biggest move by dollars, not by % on a tiny holding", () => {

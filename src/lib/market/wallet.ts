@@ -96,8 +96,8 @@ export function buildWalletView(inputs: HoldingInput[], enrich: Map<string, Enri
   else {
     parts.push(
       changePct === null || Math.abs(changePct) < 0.05
-        ? "Your holdings are flat today."
-        : `Your holdings are ${changePct > 0 ? "up" : "down"} ${formatSignedUsd(change).replace(/^[+-]/, "")} (${formatPct(Math.abs(changePct), { signed: false })}) today from price moves.`,
+        ? "This wallet's holdings are flat today."
+        : `This wallet's holdings are ${changePct > 0 ? "up" : "down"} ${formatSignedUsd(change).replace(/^[+-]/, "")} (${formatPct(Math.abs(changePct), { signed: false })}) today from price moves.`,
     );
     const mover = [...holdings].filter((h) => h.change24hUsd !== null).sort((a, b) => Math.abs(b.change24hUsd!) - Math.abs(a.change24hUsd!))[0];
     if (mover && Math.abs(mover.change24hUsd!) >= 1)

@@ -1,87 +1,121 @@
 # Daybreak
 
-**The crypto market, explained every morning.** Daybreak turns CoinGecko market data into one clear,
-visual page: what the market did, why, where money moved, and how it compares with stocks and gold.
-Next up: your wallet, and a short daily video briefing built from the topics you follow.
+**The crypto market, explained every morning.** Daybreak turns CoinGecko data into one clear page about what the market did and why, a page for any coin, a wallet lookup, and a short motion video you can post.
 
-> Entry for the CoinGecko × Superteam **Long Tail hackathon**, Analytics, Data & Media track.
-> Built from scratch from 1 Dec 2026. Status and roadmap: [docs/PLAN.md](docs/PLAN.md).
+Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & Media track.
 
-## What's on the Today page
+- **Live demo:** add the deployed URL here
+- **Demo video (under 3 minutes):** add the video link here
+- **Methodology:** every number explained at `/methodology` in the app
 
-| Section | What it tells you |
-| --- | --- |
-| Market brief | A few plain sentences summarising the day, generated from the numbers below |
-| Total market | Total crypto market cap, volume, BTC and ETH dominance, vs yesterday / last week / last month |
-| Bitcoin | Price, chart and where it sits in its 24h / 7d / 30d range |
-| Fear & Greed | Today's reading vs yesterday, last week and last month, plus 30-day history |
-| Leverage | Futures open interest and funding, read in plain words (e.g. "leveraged longs are closing") |
-| Money flows | Which parts of the market gained or lost value, share shifts, stablecoins minted or redeemed |
-| Mindshare | Share of trading volume by sector, and what people search for on CoinGecko |
-| Crypto vs TradFi | BTC, ETH, SOL against gold, silver, S&P 500, Nasdaq 100 and Nvidia on one scale |
-| Movers & new listings | Biggest gains and drops (1D/1W/1M), newest coins with real volume |
-| AI insights & news | CoinGecko's AI notes on what's moving coins, and the latest headlines |
-| Treasuries | The biggest public crypto holders and their value vs purchase cost |
+![Today](docs/screenshots/today.png)
 
-## Setup
+## What it does
 
-Requires Node 20+ and pnpm.
+**Today** reads the whole market in plain words: a written brief generated from the numbers, total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share by sector, where value moved, top movers, whale watch on Solana tokens, new listings, trending searches, crypto against stocks and gold, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X.
 
-```bash
-pnpm install
-cp .env.example .env.local      # then add your CoinGecko API key
-pnpm test                       # unit tests for all market math, plus schema tests on recorded responses
-pnpm check:market               # live check of every Today section against the API
-pnpm dev                        # http://localhost:3000
-```
+**Coin pages** (search any coin with ⌘K) explain one coin: price, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
 
-The local database is a SQLite file (`data/daybreak.db`) via libSQL, used for the API cache and
-precomputed views. For deployment set `DATABASE_URL` / `DATABASE_AUTH_TOKEN` to a [Turso](https://turso.tech) database.
+**Briefing** turns today's market, or any single coin, into a short motion video with music and sound effects, in 16:9, 9:16 or 1:1, rendered to MP4 in your browser.
 
-**Scheduled refresh.** `GET /api/ingest` with `Authorization: Bearer $CRON_SECRET` keeps the heavier
-views (money flows, TradFi comparison) warm. [.github/workflows/ingest.yml](.github/workflows/ingest.yml)
-calls it every 15 minutes once you set the repository variable `DAYBREAK_URL` and secret `CRON_SECRET`.
+**Wallet** looks up any Solana or EVM address: holdings, today's change from price moves, holder trends, profit and loss, and tokens that can't be sold (honeypots, copycats, empty pools) kept out of the total with the reason shown.
+
+| Coin page | Video briefing | Wallet |
+| --- | --- | --- |
+| ![Coin page](docs/screenshots/coin.png) | ![Briefing](docs/screenshots/briefing.png) | ![Wallet](docs/screenshots/wallet.png) |
 
 ## How CoinGecko API is used
 
-CoinGecko is Daybreak's only market data source. All calls are server-side (the key never reaches the
-browser), cached in the database with per-endpoint TTLs, rate-limited to 400 requests/minute and retried
-with backoff. Every response is validated with a zod schema; `pnpm test` checks those schemas against
-recorded real responses (`pnpm fixtures` refreshes them).
+CoinGecko is the only data source. Daybreak calls 29 endpoints of the Pro API, including the on-chain (GeckoTerminal) endpoints:
 
 | Feature | Endpoints |
 | --- | --- |
-| Total market, dominance | `/global`, `/global/market_cap_chart` |
-| Sentiment | `/global/fear_and_greed_chart` |
-| Prices and history | `/coins/markets`, `/coins/{id}/market_chart` |
-| Leverage | `/derivatives/underlyings` |
-| Money flows | `/coins/markets?category=…` per sector, `/coins/{id}/market_chart` per member coin |
-| Mindshare | `/search/trending`, sector trading volumes |
-| Movers, new coins | `/coins/top_gainers_losers`, `/coins/list/new` |
-| AI insights, news | `/insights`, `/news` |
-| Stocks and commodities | `/rwas/markets`, `/rwas/{id}/market_chart` (tokenized prices) |
-| Treasuries | `/companies/public_treasury/{coin}` |
-| Solana on-chain (wallet, movers) | `/onchain/wallets/{address}/balances`, `/onchain/networks/solana/…` |
+| Market overview and brief | `/global`, `/global/market_cap_chart`, `/global/decentralized_finance_defi` |
+| Fear & Greed | `/global/fear_and_greed_chart` |
+| Futures bets and funding | `/derivatives/underlyings` |
+| Money flows, mindshare, heatmap | `/coins/categories`, `/coins/markets`, `/coins/{id}/market_chart` |
+| Top movers | `/coins/top_gainers_losers`, `/coins/{id}/market_chart` |
+| New listings, trending | `/coins/list/new`, `/search/trending` |
+| Crypto vs stocks and commodities | `/rwas/markets`, `/rwas/{id}/market_chart`, `/coins/{id}/market_chart` |
+| Company treasuries | `/companies/public_treasury/{coin}`, `/entities/list`, `/public_treasury/{entity}/transaction_history` |
+| AI insights and news | `/insights`, `/news` |
+| Coin search | `/search`, `/coins/markets` |
+| Coin pages | `/coins/{id}`, `/coins/{id}/supply_breakdown`, `/onchain/networks/{network}/tokens/{address}/holders_chart`, `/top_holders`, `/trades`, `/top_traders`, `/pools` |
+| Whale watch | `/coins/markets`, `/coins/{id}`, `/onchain/networks/solana/tokens/{address}/trades` |
+| Wallet lookup | `/onchain/wallets/{address}/balances`, `/onchain/wallets/{address}/pnl`, `/onchain/networks/{network}/tokens/{address}/info` |
 
-Attribution ("Data powered by CoinGecko API" / "Source: CoinGecko") appears on every page and next to
-every data block, following the [CoinGecko attribution guide](https://brand.coingecko.com/resources/attribution-guide).
+How the data is handled:
+
+- **Validated.** Every response is parsed with a zod schema, and those schemas are tested against recorded real responses (`pnpm fixtures`), so a change in CoinGecko's shape fails a test instead of showing wrong numbers.
+- **Derived, not invented.** Plain-language sentences, leverage readings, flows, whale summaries and wallet checks are pure functions of the fetched numbers, each covered by unit tests. When a source fails, the section says the data is unavailable.
+- **Efficient.** A rate-limited client (400 requests a minute, retries on 429 and 5xx, in-flight deduplication) and a database cache with a time-to-live per endpoint. The heaviest views are refreshed every 15 minutes by a scheduled job.
+- **Attributed.** "Data powered by CoinGecko API" appears in the footer of every page, on every data section, on every shared image and on every video frame.
+
+The [Methodology page](src/app/methodology/page.tsx) lists, per section, the endpoints it calls, how each number is calculated with the exact thresholds, and what it leaves out.
 
 ## How Solana is used
 
-- SOL is tracked across the page (ticker, crypto vs TradFi, treasuries holding SOL).
-- In progress: connect a Solana wallet (or paste an address) to see your holdings, profit/loss and
-  holder trends from CoinGecko's on-chain wallet endpoints, and sign in with it to save your daily briefing topics.
-- The Solana on-chain scoring engine in `src/lib/score` (unusual movers, standout new pools, sector rotation)
-  is documented in [docs/SCORING.md](docs/SCORING.md).
+Daybreak reads Solana on-chain data through CoinGecko's on-chain API:
+
+- **Wallet lookup.** Paste a Solana address to see its SPL token holdings, profit and loss per token, and the 7-day holder trend of its largest tokens. Addresses are validated as base58 public keys that decode to 32 bytes.
+- **Unsellable token detection.** Solana wallets collect airdropped spam. Unlisted tokens are hidden from the total when CoinGecko flags a honeypot, when the token copies the ticker of a top 250 coin, when its pools hold less than twice the stake, or when its issuer still holds the **freeze authority** over transfers.
+- **Whale watch.** Big buys and sells over 24 hours on the most traded tokens issued on Solana, picked from CoinGecko's Solana ecosystem by volume.
+- **Coin pages for Solana tokens.** Holder counts, top holders, on-chain trades, most profitable traders and liquidity pools on Solana.
+
+Daybreak is read-only: it never asks for keys or signatures.
+
+## Run it locally
+
+Requirements: Node 20 or newer, pnpm, and a CoinGecko API key. Daybreak is built for a paid plan (Analyst or above); with a Demo key, sections that need paid endpoints show as unavailable.
+
+```bash
+git clone <this repository>
+cd <the cloned folder>
+pnpm install
+cp .env.example .env.local
+```
+
+Put your key in `.env.local` as `COINGECKO_API_KEY`, then:
+
+```bash
+pnpm dev
+```
+
+Open http://localhost:3000. The local database is created automatically at `data/daybreak.db`.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Development server |
+| `pnpm build`, `pnpm start` | Production build and server |
+| `pnpm test` | Unit and schema tests (Vitest) |
+| `pnpm lint` | ESLint |
+| `pnpm refresh` | Refreshes the cached heavy views (what the scheduled job runs) |
+| `pnpm fixtures` | Re-records the CoinGecko responses the schema tests use |
+| `pnpm audio` | Regenerates the synthesized music and sound effects in `public/audio` |
+| `pnpm check:market`, `check:coin`, `check:wallet`, `check:whales` | Live checks of each loader against the real API |
+
+## Deploy
+
+1. Create a database on [Turso](https://turso.tech) (any libSQL URL works).
+2. Deploy to Vercel and set `COINGECKO_API_KEY`, `COINGECKO_PLAN`, `DATABASE_URL`, `DATABASE_AUTH_TOKEN` and `CRON_SECRET`.
+3. In the GitHub repository, add the variable `DAYBREAK_URL` (the deployed URL) and the secret `CRON_SECRET`. The `refresh` workflow then calls `/api/refresh` every 15 minutes.
 
 ## Project layout
 
 ```
-src/lib/coingecko/     API client (cache, rate limit, retry) and typed endpoints
-src/lib/market/        market math: series comparisons, money flows, leverage, sentiment, digest (+ tests)
-src/lib/market/data/   server loaders, one per Today section
-src/lib/charts/        pure chart geometry shared by the site and (soon) the videos (+ tests)
-src/components/        charts, UI kit, Today section views
-src/app/               Next.js app: Today page, /api/ingest, /api/events
-docs/                  PLAN.md, SCORING.md
+src/app/                 Pages (Today, coin, briefing, wallet, methodology) and API routes
+src/components/          UI, grouped by page
+src/lib/coingecko/       API client, endpoint fetchers and zod schemas
+src/lib/market/          Pure calculations (flows, leverage, sentiment, coin, wallet, activity)
+src/lib/market/data/     Server loaders that fetch and combine data for each page
+src/video/               Remotion compositions, scenes and soundtrack
+scripts/                 Fixtures, live checks, cache refresh and audio synthesis
 ```
+
+## Notes
+
+- Videos are rendered in the browser with [Remotion](https://www.remotion.dev) under its free license for individuals. Remotion's web renderer reports usage to Remotion, including the page's origin.
+- The music and sound effects are synthesized by `scripts/make-audio.mts`; no third-party audio is used.
+- Never commit `.env.local`; it is ignored by git.
+
+Data powered by [CoinGecko API](https://www.coingecko.com/en/api).
