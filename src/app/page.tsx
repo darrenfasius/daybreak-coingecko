@@ -10,6 +10,7 @@ import { MoversView } from "@/components/today/MoversView";
 import { SentimentView } from "@/components/today/SentimentView";
 import { TickerView } from "@/components/today/TickerView";
 import { PulseView } from "@/components/today/PulseView";
+import { StablecoinsView } from "@/components/today/StablecoinsView";
 import { WhaleWatchView } from "@/components/today/WhaleWatchView";
 import { JumpNav } from "@/components/shell/JumpNav";
 import { CoinLookup } from "@/components/search/CoinLookup";
@@ -30,6 +31,7 @@ import {
   getTrendingSearches,
 } from "@/lib/market/data/sections";
 import { buildDigest } from "@/lib/market/digest";
+import { buildStablecoins } from "@/lib/market/stablecoins";
 import { getWhaleWatch } from "@/lib/market/data/whales";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +52,7 @@ const JUMP = [
   { id: "leverage", label: "Leverage" },
   { id: "mindshare", label: "Mindshare" },
   { id: "flows", label: "Money flows" },
+  { id: "stablecoins", label: "Stablecoins" },
   { id: "tradfi", label: "Crypto vs TradFi" },
   { id: "movers", label: "Movers" },
   { id: "whales", label: "Whale watch" },
@@ -103,6 +106,10 @@ export default function TodayPage() {
               <Trending />
             </Slot>
           </div>
+
+          <Slot height={520}>
+            <Stablecoins />
+          </Slot>
 
           <Slot height={460}>
             <Tradfi />
@@ -225,6 +232,18 @@ async function Flows() {
   return (
     <Section id="flows" eyebrow="Money flows" title="Where value is moving" takeaway="Which parts of the market gained or lost value, and how their share of the market changed.">
       <FlowsView flows={flows} />
+    </Section>
+  );
+}
+
+async function Stablecoins() {
+  const flows = await safe("flows", getFlows);
+  const bucket = flows?.buckets.find((b) => b.id === "stablecoins");
+  const data = bucket ? buildStablecoins(bucket) : null;
+  if (!data) return <SectionError title="Stablecoins" />;
+  return (
+    <Section id="stablecoins" eyebrow="Stablecoins" title="Is cash coming into crypto?" takeaway="Stablecoin supply grows when new dollars are minted to buy crypto, and shrinks when they are redeemed.">
+      <StablecoinsView data={data} />
     </Section>
   );
 }

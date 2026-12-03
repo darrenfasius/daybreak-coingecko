@@ -73,6 +73,17 @@ const METHODS: Method[] = [
     limits: ["Market value change is not the same as money moving in or out; it mostly reflects price. The section says this in its own words."],
   },
   {
+    id: "stablecoins",
+    title: "Stablecoins",
+    shows: "Total supply of the 10 largest stablecoins, whether it grew or shrank over a day, a week and a month, and how much each one minted or redeemed.",
+    endpoints: ["/coins/markets?category=stablecoins", "/coins/{id}/market_chart"],
+    how: [
+      "Each stablecoin is worth about $1, so a change in its market value is dollars minted or redeemed rather than a price move. Growing supply usually means new cash arriving to buy crypto; shrinking supply means cash leaving.",
+      "Supply is summed hour by hour across the 10 largest stablecoins in CoinGecko's stablecoin category, the same group used by money flows. A coin's dollar change comes from its own percentage change applied to its current supply.",
+      "Changes smaller than 0.05% are called flat.",
+    ],
+  },
+  {
     id: "movers",
     title: "Top movers",
     shows: "The biggest gains and drops over 24 hours, 7 days and 30 days among the top 1,000 coins.",

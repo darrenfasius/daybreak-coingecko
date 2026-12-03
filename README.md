@@ -12,7 +12,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 ## What it does
 
-**Today** reads the whole market in plain words: a written brief generated from the numbers, total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share by sector, where value moved, top movers, whale watch (big DEX trades on Solana), new listings, trending searches, crypto against stocks and gold, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X.
+**Today** reads the whole market in plain words: a written brief generated from the numbers, total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share by sector, where value moved, whether stablecoin supply is growing or shrinking, top movers, whale watch (big DEX trades on Solana), new listings, trending searches, crypto against stocks and gold, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X.
 
 **Coin pages** (search any coin with ⌘K) explain one coin: price, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
 
