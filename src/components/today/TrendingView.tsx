@@ -1,6 +1,7 @@
 "use client";
 
 import type { Trending } from "@/lib/market/data/sections";
+import { CoinLink } from "../ui/CoinLink";
 import { CoinIcon } from "../ui/CoinIcon";
 import { DeltaText } from "../ui/Delta";
 
@@ -10,11 +11,13 @@ export function TrendingView({ trending }: { trending: Trending }) {
     <div className="space-y-6">
       <ol className="space-y-2">
         {trending.coins.slice(0, 7).map((c, i) => (
-          <li key={c.id} className="flex items-center gap-3 text-sm">
+          <li key={c.id} className="relative flex items-center gap-3 text-sm">
             <span className="num w-4 text-text-3">{i + 1}</span>
             <CoinIcon src={c.image} symbol={c.symbol} size={20} />
             <span className="min-w-0 flex-1 truncate text-text">
-              {c.name} <span className="text-text-3">{c.symbol}</span>
+              <CoinLink id={c.id} stretch>
+                {c.name} <span className="text-text-3">{c.symbol}</span>
+              </CoinLink>
             </span>
             <DeltaText pct={c.change24h} />
           </li>

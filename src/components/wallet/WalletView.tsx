@@ -6,6 +6,7 @@ import type { WalletOverview } from "@/lib/market/data/wallet";
 import type { Holding } from "@/lib/market/wallet";
 import { Sparkline } from "../charts/Sparkline";
 import { SourceLink } from "../Attribution";
+import { CoinLink } from "../ui/CoinLink";
 import { CoinIcon } from "../ui/CoinIcon";
 import { Delta, DeltaText } from "../ui/Delta";
 import { ShareButtons } from "../ui/ShareButtons";
@@ -114,7 +115,15 @@ function Row({ h }: { h: Holding }) {
           <CoinIcon src={h.image} symbol={h.symbol} size={24} />
           <div className="min-w-0">
             <p className="truncate text-text">
-              {h.symbol} <span className="text-text-3">{h.name}</span>
+              {h.coingeckoId ? (
+                <CoinLink id={h.coingeckoId}>
+                  {h.symbol} <span className="text-text-3">{h.name}</span>
+                </CoinLink>
+              ) : (
+                <>
+                  {h.symbol} <span className="text-text-3">{h.name}</span>
+                </>
+              )}
             </p>
             <p className="flex flex-wrap gap-1 text-[10px]">
               <span className="num text-text-3">{h.balance.toLocaleString("en-US", { maximumFractionDigits: h.balance >= 100 ? 0 : 4 })}</span>

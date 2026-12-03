@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { formatAgo, formatPrice, formatUsd } from "@/lib/format";
 import type { InsightItem, NewCoin, NewsItem } from "@/lib/market/data/sections";
+import { CoinLink } from "../ui/CoinLink";
 import { CoinIcon } from "../ui/CoinIcon";
 import { Delta, DeltaText } from "../ui/Delta";
 
@@ -19,9 +20,11 @@ export function InsightsView({ items, now }: { items: InsightItem[]; now: number
           {it.coins.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {it.coins.slice(0, 4).map((c) => (
-                <span key={c.id} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-bg/40 px-1.5 py-0.5 text-[11px] text-text-2">
+                <span key={c.id} className="relative inline-flex items-center gap-1.5 rounded-md border border-line bg-bg/40 px-1.5 py-0.5 text-[11px] text-text-2 hover:border-line-strong">
                   <CoinIcon src={c.image} symbol={c.symbol} size={14} />
-                  {c.symbol}
+                  <CoinLink id={c.id} stretch>
+                    {c.symbol}
+                  </CoinLink>
                   <DeltaText pct={c.change24h} />
                 </span>
               ))}
@@ -67,11 +70,13 @@ export function NewListingsView({ coins, now }: { coins: NewCoin[]; now: number 
   return (
     <ul className="divide-y divide-line">
       {coins.slice(0, 8).map((c) => (
-        <li key={c.id} className="flex items-center gap-3 py-2 text-sm">
+        <li key={c.id} className="relative flex items-center gap-3 py-2 text-sm">
           <CoinIcon src={c.image} symbol={c.symbol} size={24} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-text">
-              {c.name} <span className="text-text-3">{c.symbol}</span>
+              <CoinLink id={c.id} stretch>
+                {c.name} <span className="text-text-3">{c.symbol}</span>
+              </CoinLink>
             </p>
             <p className="num text-[11px] text-text-3">
               Listed {formatAgo(c.listedAt, now)} · vol {formatUsd(c.volume24h)}

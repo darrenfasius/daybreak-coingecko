@@ -11,6 +11,7 @@ import { SentimentView } from "@/components/today/SentimentView";
 import { TickerView } from "@/components/today/TickerView";
 import { PulseView } from "@/components/today/PulseView";
 import { JumpNav } from "@/components/shell/JumpNav";
+import { CoinLookup } from "@/components/search/CoinLookup";
 import { TradfiView } from "@/components/today/TradfiView";
 import { TreasuryView } from "@/components/today/TreasuryView";
 import { Section, SectionError, SectionSkeleton } from "@/components/ui/Section";
@@ -71,6 +72,8 @@ export default function TodayPage() {
               <Pulse />
             </Suspense>
           </div>
+
+          <CoinLookup />
 
           <JumpNav items={JUMP} />
 

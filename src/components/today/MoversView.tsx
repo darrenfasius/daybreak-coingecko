@@ -7,6 +7,7 @@ import { tokens } from "@/lib/design/tokens";
 import { formatPrice, formatUsd } from "@/lib/format";
 import type { Movers } from "@/lib/market/data/sections";
 import type { Period } from "@/lib/market/series";
+import { CoinLink } from "../ui/CoinLink";
 import { CoinIcon } from "../ui/CoinIcon";
 import { Delta } from "../ui/Delta";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
@@ -26,7 +27,7 @@ export function MoversView({ movers }: { movers: Movers }) {
         </p>
         <PeriodSwitch value={period} onChange={setPeriod} />
       </div>
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
         <List title="Biggest gains" rows={movers[period].gainers} k={`g-${period}`} />
         <List title="Biggest drops" rows={movers[period].losers} k={`l-${period}`} />
       </div>
@@ -44,7 +45,7 @@ function List({ title, rows, k }: { title: string; rows: MoverRow[]; k: string }
           {rows.slice(0, 6).map((r, i) => (
             <motion.li
               key={r.id}
-              className="flex items-center gap-3 py-2 text-sm"
+              className="relative flex items-center gap-3 py-2 text-sm"
               initial={reduce ? false : { opacity: 0, x: -6 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.03, duration: 0.35, ease: tokens.easeOut }}
@@ -52,7 +53,9 @@ function List({ title, rows, k }: { title: string; rows: MoverRow[]; k: string }
               <CoinIcon src={r.image} symbol={r.symbol} size={22} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-text">
-                  {r.name} <span className="text-text-3">{r.symbol.toUpperCase()}</span>
+                  <CoinLink id={r.id} stretch>
+                    {r.name} <span className="text-text-3">{r.symbol.toUpperCase()}</span>
+                  </CoinLink>
                 </p>
                 <p className="num text-[11px] text-text-3">
                   {formatPrice(r.price)} · vol {formatUsd(r.volume24h ?? NaN)}

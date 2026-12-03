@@ -36,6 +36,12 @@ const endpoints: Record<string, string> = {
   treasury_tx: "/public_treasury/strategy/transaction_history?coin_ids=bitcoin&per_page=5&order=date_desc",
   wallet_balances: "/onchain/wallets/5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ/balances?networks=solana&per_page=5",
   wallet_pnl: "/onchain/wallets/5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ/pnl?networks=solana&per_page=5",
+  search: "/search?query=jup",
+  coin_detail: "/coins/jupiter-exchange-solana?localization=false&tickers=false&community_data=false&developer_data=false&market_data=true",
+  coin_insights: "/insights?coin_id=solana&per_page=5",
+  coin_news: "/news?coin_id=solana",
+  top_holders: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/top_holders?holders=5",
+  holders_chart: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/holders_chart?days=7",
 };
 
 for (const [name, p] of Object.entries(endpoints)) {

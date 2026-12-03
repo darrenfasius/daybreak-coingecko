@@ -59,14 +59,15 @@ export function WalletButton() {
         aria-expanded={open}
         aria-haspopup="menu"
         disabled={!loaded}
-        className={`inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-sm transition-colors disabled:opacity-50 ${
+        className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 text-sm sm:px-3 transition-colors disabled:opacity-50 ${
           address ? "border-line text-text hover:border-line-strong" : "border-accent/40 bg-accent-soft text-text hover:border-accent/70"
         }`}
       >
         {address ? (
           <>
             <span className="size-1.5 rounded-full bg-up" aria-hidden />
-            <span className="num">{short(address)}</span>
+            <span className="num sm:hidden">{address.slice(0, 4)}</span>
+            <span className="num hidden sm:inline">{short(address)}</span>
           </>
         ) : (
           "Sign in"

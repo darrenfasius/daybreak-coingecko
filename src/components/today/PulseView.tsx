@@ -28,8 +28,8 @@ export function PulseView({ items }: { items: PulseItem[] }) {
             </span>
             <Delta pct={c.change24h} />
           </div>
-          <div className="flex items-end justify-between gap-3">
-            <span className="num truncate text-xl tracking-tight text-text">{formatPrice(c.price)}</span>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
+            <span className="num truncate text-lg tracking-tight text-text sm:text-xl">{formatPrice(c.price)}</span>
             <Sparkline values={c.sparkline} width={88} height={30} />
           </div>
           <p className="text-[11px] text-text-3">

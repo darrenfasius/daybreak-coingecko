@@ -1,0 +1,151 @@
+import "server-only";
+import { getCoinDetail, getCoinInsights, getCoinNews, getCoinOpenInterest, getHoldersChart, getTopHolders, onchainToken } from "../../coingecko/coin";
+import { CoinGeckoError } from "../../coingecko/client";
+import { coinTakeaways, topShare, type Takeaway } from "../coin";
+import { holdersChange } from "../wallet";
+import { PERIODS, type Period } from "../series";
+import { getAssetDetail, type AssetDetail } from "./overview";
+
+export interface CoinPage {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string | null;
+  rank: number | null;
+  categories: string[];
+  description: string | null;
+  homepage: string | null;
+  twitter: string | null;
+  asset: AssetDetail;
+  stats: {
+    marketCap: number | null;
+    fdv: number | null;
+    volume24h: number | null;
+    ath: number | null;
+    athChangePct: number | null;
+    athDate: string | null;
+    change: { "7d": number | null; "30d": number | null; "1y": number | null };
+    circulating: number | null;
+    totalSupply: number | null;
+    maxSupply: number | null;
+  };
+  onchain: { network: string; address: string } | null;
+  holders: {
+    now: number | null;
+    change7dPct: number | null;
+    change30dPct: number | null;
+    series: [number, number][];
+    top: { rank: number; label: string | null; address: string; percentage: number }[];
+    top10Share: number | null;
+  } | null;
+  vsBtc: Partial<Record<Period, { coin: number; btc: number }>>;
+  openInterest: { usd: number; change24hPct: number | null; fundingRate: number | null } | null;
+  insights: { title: string; description: string; postedAt: number }[];
+  news: { title: string; url: string; image: string | null; source: string | null; postedAt: number }[];
+  takeaways: Takeaway[];
+}
+
+export class CoinNotFound extends Error {}
+
+async function opt<T>(fn: () => Promise<T>): Promise<T | null> {
+  try {
+    return await fn();
+  } catch {
+    return null;
+  }
+}
+
+const n = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+
+export async function getCoinPage(id: string): Promise<CoinPage> {
+  let detail;
+  try {
+    detail = await getCoinDetail(id);
+  } catch (e) {
+    if (e instanceof CoinGeckoError && e.status === 404) throw new CoinNotFound(id);
+    throw e;
+  }
+  const md = detail.market_data;
+  const token = onchainToken(detail);
+
+  const [asset, btc, insights, news, oi, holders7, holders30, top] = await Promise.all([
+    getAssetDetail(id),
+    id === "bitcoin" ? Promise.resolve(null) : opt(() => getAssetDetail("bitcoin")),
+    opt(() => getCoinInsights(id)),
+    opt(() => getCoinNews(id)),
+    opt(() => getCoinOpenInterest(id)),
+    token ? opt(() => getHoldersChart(token.network, token.address, 7)) : Promise.resolve(null),
+    token ? opt(() => getHoldersChart(token.network, token.address, 30)) : Promise.resolve(null),
+    token ? opt(() => getTopHolders(token.network, token.address, 10)) : Promise.resolve(null),
+  ]);
+
+  const vsBtc: CoinPage["vsBtc"] = {};
+  if (btc)
+    for (const p of PERIODS) {
+      const c = asset.change[p]?.pct;
+      const b = btc.change[p]?.pct;
+      if (c !== undefined && b !== undefined) vsBtc[p] = { coin: c, btc: b };
+    }
+
+  const series30 = holders30 ?? [];
+  const holders =
+    token && (holders7 || holders30 || top)
+      ? {
+          now: series30.at(-1)?.holders ?? holders7?.at(-1)?.holders ?? null,
+          change7dPct: holders7 ? holdersChange(holders7) : null,
+          change30dPct: holders30 ? holdersChange(holders30) : null,
+          series: series30.map((p) => [p.t, p.holders] as [number, number]),
+          top: (top?.holders ?? []).map((h) => ({ rank: h.rank, label: h.label ?? null, address: h.address, percentage: h.percentage })),
+          top10Share: top ? topShare(top.holders) : null,
+        }
+      : null;
+
+  const stats: CoinPage["stats"] = {
+    marketCap: n(md.market_cap?.usd),
+    fdv: n(md.fully_diluted_valuation?.usd),
+    volume24h: n(md.total_volume?.usd),
+    ath: n(md.ath?.usd),
+    athChangePct: n(md.ath_change_percentage?.usd),
+    athDate: md.ath_date?.usd ?? null,
+    change: { "7d": n(md.price_change_percentage_7d), "30d": n(md.price_change_percentage_30d), "1y": n(md.price_change_percentage_1y) },
+    circulating: n(md.circulating_supply),
+    totalSupply: n(md.total_supply),
+    maxSupply: n(md.max_supply),
+  };
+
+  const symbol = detail.symbol.toUpperCase();
+  const takeaways = coinTakeaways({
+    symbol,
+    change24hPct: asset.change["1D"]?.pct ?? n(md.price_change_percentage_24h),
+    athChangePct: stats.athChangePct,
+    holders7dPct: holders?.change7dPct ?? null,
+    holders30dPct: holders?.change30dPct ?? null,
+    top10Share: holders?.top10Share ?? null,
+    circulating: stats.circulating,
+    maxSupply: stats.maxSupply,
+    totalSupply: stats.totalSupply,
+    vsBtc: Object.fromEntries(Object.entries(vsBtc).map(([p, v]) => [p, v!.coin - v!.btc])),
+  });
+
+  const desc = detail.description?.en?.replace(/<[^>]+>/g, "").trim() ?? "";
+  return {
+    id,
+    symbol,
+    name: detail.name,
+    image: detail.image?.large ?? detail.image?.small ?? asset.image,
+    rank: detail.market_cap_rank ?? null,
+    categories: (detail.categories ?? []).filter((c): c is string => !!c).slice(0, 6),
+    description: desc ? desc.split(/(?<=\.)\s/).slice(0, 3).join(" ") : null,
+    homepage: detail.links?.homepage?.find((h) => /^https?:\/\//.test(h)) ?? null,
+    twitter: detail.links?.twitter_screen_name || null,
+    asset,
+    stats,
+    onchain: token,
+    holders,
+    vsBtc,
+    openInterest: oi ? { usd: oi.open_interest ?? 0, change24hPct: oi.open_interest_change_percentage_24h, fundingRate: oi.funding_rate } : null,
+    insights: (insights ?? []).map((i) => ({ title: i.title, description: i.description, postedAt: Date.parse(i.posted_at) })),
+    news: (news ?? []).filter((x) => !x.related_coin_ids || x.related_coin_ids.includes(id)).map((x) => ({ title: x.title, url: x.url, image: x.image ?? null, source: x.source_name ?? null, postedAt: Date.parse(x.posted_at) })),
+    takeaways,
+  };
+}

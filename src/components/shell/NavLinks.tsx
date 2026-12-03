@@ -14,14 +14,14 @@ const LINKS = [
 export function NavLinks() {
   const path = usePathname();
   return (
-    <nav className="flex items-center gap-1 text-sm">
+    <nav className="flex items-center text-[13px] sm:gap-1 sm:text-sm">
       {LINKS.map((l) => {
         const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
         return (
           <Link
             key={l.href}
             href={l.href}
-            className={`relative rounded-md px-3 py-1.5 transition-colors ${active ? "text-text" : "text-text-3 hover:text-text"}`}
+            className={`relative rounded-md px-2 py-1.5 sm:px-3 transition-colors ${active ? "text-text" : "text-text-3 hover:text-text"}`}
           >
             {active && (
               <motion.span

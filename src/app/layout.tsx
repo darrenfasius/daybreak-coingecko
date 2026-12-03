@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Attribution } from "@/components/Attribution";
 import { Logo } from "@/components/brand/Logo";
+import { CoinSearch } from "@/components/shell/CoinSearch";
 import { DevMockWallet } from "@/components/shell/DevMockWallet";
 import { NavLinks } from "@/components/shell/NavLinks";
 import { WalletButton } from "@/components/shell/WalletButton";
@@ -22,12 +23,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl">
-          <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-6 px-4 sm:px-6">
+          <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
             <Link href="/" aria-label="Daybreak home" className="rounded-md">
-              <Logo size={20} />
+              <Logo size={20} collapse />
             </Link>
             <NavLinks />
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-2">
+              <CoinSearch />
               <WalletButton />
             </div>
           </div>

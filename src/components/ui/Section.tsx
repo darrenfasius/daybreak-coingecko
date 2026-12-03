@@ -15,6 +15,8 @@ export function Section({
   children,
   className = "",
   source = true,
+  badge,
+  shareName,
 }: {
   id?: string;
   eyebrow: string;
@@ -24,18 +26,23 @@ export function Section({
   children: ReactNode;
   className?: string;
   source?: boolean;
+  /** Shown above the eyebrow, e.g. the coin a card is about, so a shared image keeps its context. */
+  badge?: ReactNode;
+  /** File name for the shared image; defaults to the title. */
+  shareName?: string;
 }) {
   return (
     <section id={id} className={`card flex min-w-0 scroll-mt-28 flex-col p-5 sm:p-6 ${className}`}>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
+          {badge && <div className="mb-3">{badge}</div>}
           <p className="eyebrow">{eyebrow}</p>
           <h2 className="mt-1.5 text-lg font-medium tracking-[-0.01em] text-text">{title}</h2>
           {takeaway && <p className="mt-1 max-w-prose text-sm leading-relaxed text-text-2">{takeaway}</p>}
         </div>
         <div className="flex items-start gap-2">
           {actions}
-          <ShareButtons name={title} />
+          <ShareButtons name={shareName ?? title} />
         </div>
       </header>
       <div className="flex-1">{children}</div>

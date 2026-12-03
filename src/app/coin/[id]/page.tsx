@@ -1,0 +1,175 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { CoinBadge } from "@/components/coin/CoinBadge";
+import { HoldersView, StatsView, VsBtcView } from "@/components/coin/CoinViews";
+import { AssetView } from "@/components/today/AssetView";
+import { InsightsView, NewsView } from "@/components/today/FeedViews";
+import { CoinIcon } from "@/components/ui/CoinIcon";
+import { Section } from "@/components/ui/Section";
+import { ShareButtons } from "@/components/ui/ShareButtons";
+import { serverNow } from "@/lib/clock";
+import { formatPct, formatSignedUsd, formatUsd } from "@/lib/format";
+import { CoinNotFound, getCoinPage, type CoinPage } from "@/lib/market/data/coin";
+
+export const dynamic = "force-dynamic";
+
+async function load(id: string): Promise<CoinPage> {
+  try {
+    return await getCoinPage(id);
+  } catch (e) {
+    if (e instanceof CoinNotFound) notFound();
+    throw e;
+  }
+}
+
+export async function generateMetadata({ params }: PageProps<"/coin/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const c = await getCoinPage(id);
+    return { title: `${c.name} (${c.symbol})`, description: c.takeaways.map((t) => t.text).join(" ") };
+  } catch {
+    return { title: "Coin" };
+  }
+}
+
+const TONE = { up: "bg-up", down: "bg-down", neutral: "bg-text-3" } as const;
+
+export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">) {
+  const { id } = await params;
+  const [c, now] = [await load(decodeURIComponent(id)), serverNow()];
+  const badge = <CoinBadge image={c.image} name={c.name} symbol={c.symbol} />;
+
+  return (
+    <div className="relative">
+      <div className="daybreak-glow" aria-hidden />
+      <div className="relative mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+        <header className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <CoinIcon src={c.image} symbol={c.symbol} size={44} />
+              <div className="min-w-0">
+                <h1 className="truncate text-3xl font-medium tracking-[-0.03em]">
+                  {c.name} <span className="text-text-3">{c.symbol}</span>
+                </h1>
+                <p className="text-xs text-text-3">
+                  {c.rank ? `Rank #${c.rank} by market cap` : "Unranked"}
+                  {c.onchain && ` · on ${c.onchain.network}`}
+                </p>
+              </div>
+            </div>
+            {c.categories.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {c.categories.map((cat) => (
+                  <span key={cat} className="rounded-md border border-line bg-bg/40 px-2 py-0.5 text-[11px] text-text-2">
+                    {cat}
+                  </span>
+                ))}
+              </div>
+            )}
+            {c.description && <p className="mt-4 line-clamp-4 max-w-prose text-sm leading-relaxed text-text-2 sm:line-clamp-none">{c.description}</p>}
+            <div className="mt-3 flex gap-4 text-xs">
+              {c.homepage && (
+                <a href={c.homepage} target="_blank" rel="noopener noreferrer" className="text-text-3 underline decoration-line-strong underline-offset-2 hover:text-text">
+                  Website
+                </a>
+              )}
+              {c.twitter && (
+                <a href={`https://x.com/${c.twitter}`} target="_blank" rel="noopener noreferrer" className="text-text-3 underline decoration-line-strong underline-offset-2 hover:text-text">
+                  @{c.twitter}
+                </a>
+              )}
+            </div>
+          </div>
+          <div className="card p-5 sm:p-6" data-share-card>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CoinBadge image={c.image} name={c.name} symbol={c.symbol} size="lg" />
+                <p className="eyebrow mt-4">In plain words</p>
+              </div>
+              <ShareButtons name={`${c.symbol} in plain words`} />
+            </div>
+            <ul className="mt-3 space-y-2.5">
+              {c.takeaways.map((t) => (
+                <li key={t.topic} className="flex gap-3 text-[15px] leading-relaxed text-text-2">
+                  <span className={`mt-2 size-1.5 shrink-0 rounded-full ${TONE[t.tone]}`} aria-hidden />
+                  <span>{t.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </header>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="flex min-w-0 flex-col lg:col-span-2 [&>*]:flex-1">
+            <Section badge={badge} shareName={`${c.symbol} price`} eyebrow="Price" title={`${c.name} price`}>
+              <AssetView asset={c.asset} />
+            </Section>
+          </div>
+          <div className="flex min-w-0 flex-col [&>*]:flex-1">
+            <Section badge={badge} shareName={`${c.symbol} key stats`} eyebrow="Key stats" title="The numbers that matter">
+              <StatsView c={c} />
+            </Section>
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="flex min-w-0 flex-col lg:col-span-2 [&>*]:flex-1">
+            {c.holders ? (
+              <Section badge={badge} shareName={`${c.symbol} holders`} eyebrow="Holders" title="Is the holder base growing?" takeaway="Wallets holding the token on-chain, and how much the largest ones own.">
+                <HoldersView c={c} />
+              </Section>
+            ) : (
+              <Section badge={badge} shareName={`${c.symbol} holders`} eyebrow="Holders" title="Holder data" source={false}>
+                <p className="text-sm text-text-2">
+                  {c.onchain
+                    ? "CoinGecko has no holder data for this token yet."
+                    : `${c.name} isn't a token on a smart-contract chain, so there's no on-chain holder list to track.`}
+                </p>
+              </Section>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-6 [&>*]:flex-1">
+            {Object.keys(c.vsBtc).length > 0 && (
+              <Section badge={badge} shareName={`${c.symbol} relative`} eyebrow="Relative" title={`${c.symbol} vs Bitcoin`} takeaway="Is it outperforming the market leader?">
+                <VsBtcView c={c} />
+              </Section>
+            )}
+            {c.openInterest && (
+              <Section badge={badge} shareName={`${c.symbol} futures`} eyebrow="Futures" title="Leveraged bets">
+                <dl className="grid grid-cols-2 gap-4">
+                  <div>
+                    <dt className="text-[11px] text-text-3">Open interest</dt>
+                    <dd className="num text-xl">{formatUsd(c.openInterest.usd)}</dd>
+                    {c.openInterest.change24hPct !== null && (
+                      <dd className="num text-[11px] text-text-3">
+                        {formatPct(c.openInterest.change24hPct)} · {formatSignedUsd(c.openInterest.usd - c.openInterest.usd / (1 + c.openInterest.change24hPct / 100))} in 24h
+                      </dd>
+                    )}
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-text-3">Funding rate</dt>
+                    <dd className="num text-xl">{c.openInterest.fundingRate === null ? "n/a" : `${c.openInterest.fundingRate.toFixed(4)}%`}</dd>
+                    <dd className="text-[11px] text-text-3">per funding interval</dd>
+                  </div>
+                </dl>
+              </Section>
+            )}
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Section badge={badge} shareName={`${c.symbol} ai insights`} eyebrow="AI insights" title={`What's driving ${c.symbol}`} takeaway="CoinGecko's AI-written notes on this coin.">
+            {c.insights.length ? (
+              <InsightsView items={c.insights.map((i) => ({ ...i, coins: [] }))} now={now} />
+            ) : (
+              <p className="text-sm text-text-2">No recent AI insights for this coin.</p>
+            )}
+          </Section>
+          <Section badge={badge} shareName={`${c.symbol} news`} eyebrow="News" title={`${c.symbol} in the news`}>
+            {c.news.length ? <NewsView items={c.news} now={now} /> : <p className="text-sm text-text-2">No recent news for this coin.</p>}
+          </Section>
+        </div>
+      </div>
+    </div>
+  );
+}
