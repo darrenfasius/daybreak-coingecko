@@ -4,9 +4,7 @@ import Link from "next/link";
 import { Attribution } from "@/components/Attribution";
 import { Logo } from "@/components/brand/Logo";
 import { CoinSearch } from "@/components/shell/CoinSearch";
-import { DevMockWallet } from "@/components/shell/DevMockWallet";
 import { NavLinks } from "@/components/shell/NavLinks";
-import { WalletButton } from "@/components/shell/WalletButton";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -25,16 +23,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl">
           <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
             <Link href="/" aria-label="Daybreak home" className="rounded-md">
-              <Logo size={20} collapse />
+              <Logo size={20} />
             </Link>
             <NavLinks />
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto">
               <CoinSearch />
-              <WalletButton />
             </div>
           </div>
         </header>
-        <DevMockWallet />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-line">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">

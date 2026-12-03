@@ -97,6 +97,32 @@ export function WalletView({ data }: { data: WalletOverview }) {
           </table>
         </div>
         {v.holdings.length > 25 && <p className="mt-2 text-[11px] text-text-3">Showing the 25 largest of {v.holdings.length} holdings.</p>}
+        {v.hidden.length > 0 && (
+          <details className="group mt-4 rounded-lg border border-line bg-bg/40 px-3 py-2.5" data-share-ignore>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs text-text-2 [&::-webkit-details-marker]:hidden">
+              <span>
+                <span className="mr-2 rounded bg-down-soft px-1.5 py-0.5 text-[10px] font-medium text-down">Hidden</span>
+                {v.hidden.length} token{v.hidden.length === 1 ? "" : "s"} that can&apos;t be sold, worth {formatUsd(v.hiddenUsd)} on paper, are left out of the total
+              </span>
+              <span className="text-text-3 transition-transform group-open:rotate-180" aria-hidden>
+                ▾
+              </span>
+            </summary>
+            <ul className="mt-3 divide-y divide-line">
+              {v.hidden.map((h) => (
+                <li key={`${h.network}:${h.address}`} className="flex flex-col gap-0.5 py-2 text-xs sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                  <span className="min-w-0 shrink-0 text-text">
+                    {h.symbol} <span className="text-text-3">{h.name}</span>
+                    {h.network !== "solana" && <span className="ml-1.5 rounded bg-surface-3 px-1 text-[10px] text-text-3">{h.network}</span>}
+                  </span>
+                  <span className="text-text-3 sm:text-right">
+                    <span className="num text-text-2">{formatUsd(h.valueUsd)}</span> · {h.reason}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <footer className="mt-5 flex justify-end">
           <SourceLink />
         </footer>
@@ -205,7 +231,7 @@ function PnlCard({ data }: { data: WalletOverview }) {
                     <span className={r.realizedUsd + r.unrealizedUsd >= 0 ? "text-up" : "text-down"}>{formatSignedUsd(r.realizedUsd + r.unrealizedUsd)}</span>
                     {r.buys !== null && (
                       <span className="block text-[10px] text-text-3">
-                        {r.buys} buys · {r.sells ?? 0} sells
+                        {r.buys} buy{r.buys === 1 ? "" : "s"} · {r.sells ?? 0} sell{r.sells === 1 ? "" : "s"}
                       </span>
                     )}
                   </span>

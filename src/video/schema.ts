@@ -6,7 +6,7 @@ import { z } from "zod";
  * Plain JSON: it is passed as Remotion input props to both the Player and the renderer.
  */
 
-export const TOPICS = ["market", "bitcoin", "sentiment", "leverage", "flows", "mindshare", "movers", "trending", "newcoins", "tradfi", "treasuries", "insights"] as const;
+export const TOPICS = ["market", "bitcoin", "sentiment", "leverage", "flows", "mindshare", "movers", "whales", "trending", "newcoins", "tradfi", "treasuries", "insights"] as const;
 export type Topic = (typeof TOPICS)[number];
 
 export const TOPIC_LABEL: Record<Topic, string> = {
@@ -17,6 +17,7 @@ export const TOPIC_LABEL: Record<Topic, string> = {
   flows: "Money flows",
   mindshare: "Narrative mindshare",
   movers: "Top movers",
+  whales: "Whale watch",
   trending: "Trending searches",
   newcoins: "New listings",
   tradfi: "Crypto vs TradFi",
@@ -52,6 +53,13 @@ export const BriefingDataSchema = z.object({
   movers: z.object({ gainers: z.array(row), losers: z.array(row) }).nullable(),
   tradfi: z.object({ rows: z.array(row.extend({ kind: z.string() })) }).nullable(),
   /** Most-searched coins on CoinGecko; value = 24h % change. */
+  whales: z
+    .object({
+      lead: z.string(),
+      rows: z.array(z.object({ id: z.string(), label: z.string(), image: z.string().nullable(), net: z.number(), buys: z.number(), sells: z.number() })),
+      biggest: z.object({ label: z.string(), kind: z.enum(["buy", "sell"]), usd: z.number() }).nullable(),
+    })
+    .nullable(),
   trending: z.object({ rows: z.array(row.extend({ image: z.string().nullable() })) }).nullable(),
   newcoins: z
     .object({ rows: z.array(z.object({ id: z.string(), label: z.string(), name: z.string(), image: z.string().nullable(), price: z.number(), change24h: z.number().nullable(), ageHours: z.number() })) })

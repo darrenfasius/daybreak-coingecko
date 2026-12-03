@@ -272,6 +272,7 @@ export interface WhaleWatch {
   buying: number;
   selling: number;
   biggest: { symbol: string; kind: "buy" | "sell"; usd: number; at: number } | null;
+  lead: string;
   headline: string;
 }
 
@@ -305,6 +306,7 @@ export function buildWhaleWatch(items: readonly { id: string; symbol: string; na
     buying,
     selling,
     biggest: top ? { symbol: top.symbol, ...top.biggest! } : null,
+    lead,
     headline: `${lead}${detail ? `; ${detail}` : ""}.`,
   };
 }

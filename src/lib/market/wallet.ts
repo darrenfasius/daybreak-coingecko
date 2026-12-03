@@ -1,4 +1,4 @@
-import { formatPct, formatSignedUsd } from "../format";
+import { formatPct, formatSignedUsd, formatUsd } from "../format";
 
 /**
  * Wallet overview math. Pure: inputs are CoinGecko balances, PnL and coin market data,
@@ -39,8 +39,37 @@ export interface WalletView {
   change24hUsd: number;
   change24hPct: number | null;
   holdings: Holding[];
+  hidden: HiddenHolding[];
+  hiddenUsd: number;
   topShare: number;
   summary: string;
+}
+
+export interface HiddenHolding {
+  network: string;
+  address: string;
+  symbol: string;
+  name: string;
+  valueUsd: number;
+  reason: string;
+}
+
+export interface TokenSafety {
+  isHoneypot?: "yes" | "no" | "unknown" | null;
+  freezeAuthority?: "yes" | "no" | "unknown" | null;
+}
+
+export const holdingKey = (h: { network: string; address: string }) => `${h.network}:${h.address}`;
+
+export function unsellableReason(h: HoldingInput, safety: TokenSafety | undefined, listedCoinBySymbol: ReadonlyMap<string, string>): string | null {
+  if (h.coingeckoId) return null;
+  if (safety?.isHoneypot === "yes") return "CoinGecko flags it as a honeypot: it can be bought but not sold.";
+  const copied = listedCoinBySymbol.get(h.symbol.toUpperCase());
+  if (copied) return `Uses the ${h.symbol} ticker of ${copied}, a different coin listed on CoinGecko.`;
+  if (h.reserveUsd === null || !Number.isFinite(h.reserveUsd) || h.reserveUsd <= 0) return "No trading pool holds any money for it, so it can't be sold.";
+  if (h.reserveUsd < 2 * h.valueUsd) return `Its pools hold only ${formatUsd(h.reserveUsd)}: selling this ${formatUsd(h.valueUsd)} stake would return less than half of it.`;
+  if (safety?.freezeAuthority === "yes") return "Not listed on CoinGecko, and its issuer can freeze transfers, so selling may be blocked.";
+  return null;
 }
 
 export const LOW_LIQUIDITY_USD = 10_000;
@@ -51,12 +80,17 @@ export function valueChangeFromPct(valueNow: number, pct: number | null): number
   return valueNow - valueNow / (1 + pct / 100);
 }
 
-export function buildWalletView(inputs: HoldingInput[], enrich: Map<string, Enrichment> = new Map()): WalletView {
-  const live = inputs.filter((h) => Number.isFinite(h.valueUsd) && h.valueUsd >= 1).sort((a, b) => b.valueUsd - a.valueUsd);
+export function buildWalletView(inputs: HoldingInput[], enrich: Map<string, Enrichment> = new Map(), unsellable: ReadonlyMap<string, string> = new Map()): WalletView {
+  const worth = inputs.filter((h) => Number.isFinite(h.valueUsd) && h.valueUsd >= 1).sort((a, b) => b.valueUsd - a.valueUsd);
+  const live = worth.filter((h) => !unsellable.has(holdingKey(h)));
+  const hidden: HiddenHolding[] = worth
+    .filter((h) => unsellable.has(holdingKey(h)))
+    .map((h) => ({ network: h.network, address: h.address, symbol: h.symbol, name: h.name, valueUsd: h.valueUsd, reason: unsellable.get(holdingKey(h))! }));
+  const hiddenUsd = hidden.reduce((s, h) => s + h.valueUsd, 0);
   const total = live.reduce((s, h) => s + h.valueUsd, 0);
   const holdings: Holding[] = live.map((h) => ({
     ...h,
-    ...enrich.get(`${h.network}:${h.address}`),
+    ...enrich.get(holdingKey(h)),
     share: total > 0 ? h.valueUsd / total : 0,
     change24hUsd: valueChangeFromPct(h.valueUsd, h.change24hPct),
     lowLiquidity: h.reserveUsd !== null && Number.isFinite(h.reserveUsd) && h.reserveUsd < LOW_LIQUIDITY_USD,
@@ -81,7 +115,9 @@ export function buildWalletView(inputs: HoldingInput[], enrich: Map<string, Enri
       parts.push(`Biggest move: ${mover.symbol} ${formatSignedUsd(mover.change24hUsd!)} (${formatPct(mover.change24hPct!)}).`);
     if (top && top.share >= 0.5) parts.push(`${Math.round(top.share * 100)}% of the value is in ${top.symbol}.`);
   }
-  return { totalUsd: total, change24hUsd: change, change24hPct: changePct, holdings, topShare: top?.share ?? 0, summary: parts.join(" ") };
+  if (hidden.length)
+    parts.push(`${hidden.length} token${hidden.length === 1 ? "" : "s"} that can't be sold ${hidden.length === 1 ? "is" : "are"} left out of the total (${formatUsd(hiddenUsd)} claimed value).`);
+  return { totalUsd: total, change24hUsd: change, change24hPct: changePct, holdings, hidden, hiddenUsd, topShare: top?.share ?? 0, summary: parts.join(" ") };
 }
 
 /** % change in holder count over a holders-chart series ([t, count] ascending). */

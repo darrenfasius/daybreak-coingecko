@@ -231,3 +231,56 @@ export function CoinRows({ rows, start, width, height }: { rows: VideoCoinRow[];
     </div>
   );
 }
+
+export interface VideoNetRow {
+  id: string;
+  label: string;
+  image: string | null;
+  net: number;
+  sub?: string;
+}
+
+export function NetRows({ rows, start, width, height, format }: { rows: VideoNetRow[]; start: number; width: number; height: number; format: (v: number) => string }) {
+  const frame = useCurrentFrame();
+  const { u: base } = useUnit();
+  const u = base * Math.min(1, height / (rows.length * 96 * base));
+  const max = Math.max(...rows.map((r) => Math.abs(r.net)), 1e-9);
+  const labelW = Math.min(250 * u, width * 0.3);
+  const valueW = 190 * u;
+  const barW = width - labelW - valueW;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 * u, width, fontFamily: FONT }}>
+      {rows.map((r, i) => {
+        const s = start + i * 5;
+        const len = (Math.abs(r.net) / max) * (barW / 2 - 8 * u) * progress(frame, s + 4, 26);
+        const up = r.net >= 0;
+        return (
+          <div key={r.id} style={{ display: "flex", alignItems: "center", ...riseStyle(frame, s, u, { distance: 16 }) }}>
+            <span style={{ width: labelW, display: "flex", alignItems: "center", gap: 16 * u, minWidth: 0 }}>
+              <VideoCoinLogo src={r.image} symbol={r.label} size={48 * u} />
+              <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                <span style={{ fontSize: 32 * u, fontWeight: 500, color: tokens.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
+                {r.sub && <span style={{ fontSize: 20 * u, color: tokens.text3, whiteSpace: "nowrap" }}>{r.sub}</span>}
+              </span>
+            </span>
+            <span style={{ position: "relative", width: barW, height: 26 * u }}>
+              <span style={{ position: "absolute", left: barW / 2, top: -6 * u, bottom: -6 * u, width: 2 * u, background: tokens.lineStrong }} />
+              <span
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  borderRadius: 6 * u,
+                  background: up ? tokens.up : tokens.down,
+                  width: Math.max(len, 3 * u),
+                  left: up ? barW / 2 : barW / 2 - Math.max(len, 3 * u),
+                }}
+              />
+            </span>
+            <span style={{ width: valueW, textAlign: "right", fontFamily: MONO, fontSize: 30 * u, color: up ? tokens.up : tokens.down }}>{format(r.net)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

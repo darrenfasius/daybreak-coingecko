@@ -25,12 +25,11 @@ export function LogoMark({ size = 20, idSuffix = "" }: { size?: number; idSuffix
   );
 }
 
-/** `collapse` hides the wordmark on phone widths, leaving the mark. */
-export function Logo({ size = 20, idSuffix = "", collapse = false }: { size?: number; idSuffix?: string; collapse?: boolean }) {
+export function Logo({ size = 20, idSuffix = "" }: { size?: number; idSuffix?: string }) {
   return (
     <span className="inline-flex items-center gap-2">
       <LogoMark size={size * 1.1} idSuffix={idSuffix} />
-      <span className={`font-semibold tracking-[-0.03em] text-text ${collapse ? "hidden sm:inline" : ""}`} style={{ fontSize: size * 0.85, lineHeight: 1 }}>
+      <span className="font-semibold tracking-[-0.03em] text-text" style={{ fontSize: size * 0.85, lineHeight: 1 }}>
         Daybreak
       </span>
     </span>

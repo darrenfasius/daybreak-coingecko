@@ -2,13 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { isEvmAddress, isSolanaAddress } from "@/lib/auth/siws";
-import { useSession } from "@/lib/wallet/session-store";
+import { isEvmAddress, isSolanaAddress } from "@/lib/wallet/address";
 
-/** Look up any Solana or EVM address, or the signed-in wallet. */
 export function WalletLookup({ initial }: { initial?: string }) {
   const router = useRouter();
-  const { address } = useSession();
   const [value, setValue] = useState(initial ?? "");
   const [error, setError] = useState<string | null>(null);
 
@@ -46,11 +43,6 @@ export function WalletLookup({ initial }: { initial?: string }) {
         <button type="submit" className="h-10 rounded-lg bg-accent px-4 text-sm font-medium text-bg transition-opacity hover:opacity-90">
           Look up
         </button>
-        {address && (
-          <button type="button" onClick={() => go(address)} className="h-10 rounded-lg border border-line px-4 text-sm text-text-2 transition-colors hover:border-line-strong hover:text-text">
-            Use my wallet
-          </button>
-        )}
       </form>
       {error && <p className="text-xs text-down">{error}</p>}
     </div>

@@ -4,7 +4,7 @@ import { tokens } from "@/lib/design/tokens";
 import { formatPct, formatPrice, formatSignedUsd, formatUsd } from "@/lib/format";
 import { SunMark } from "./Chrome";
 import { FONT, MONO, progress, riseStyle, useUnit, Words } from "./motion";
-import { BarRows, CoinRows, Pill, VideoArea, VideoGauge } from "./parts";
+import { BarRows, CoinRows, NetRows, Pill, VideoArea, VideoGauge } from "./parts";
 import type { BriefingData } from "./schema";
 
 /**
@@ -369,6 +369,26 @@ export function InsightsScene({ d: full }: { d: NonNullable<BriefingData["insigh
           </div>
         );
       }}
+    />
+  );
+}
+
+export function WhaleWatchScene({ d }: { d: NonNullable<BriefingData["whales"]> }) {
+  const b = d.biggest;
+  return (
+    <Layout
+      eyebrow="Whale watch · Solana · 24h"
+      title={d.lead}
+      stat={b ? <BigNumber value={formatUsd(b.usd)} sub={`Biggest single trade: a ${b.label} ${b.kind}`} /> : undefined}
+      visual={(w, h) => (
+        <NetRows
+          rows={d.rows.map((r) => ({ id: r.id, label: r.label, image: r.image, net: r.net, sub: `${r.buys} buy${r.buys === 1 ? "" : "s"} · ${r.sells} sell${r.sells === 1 ? "" : "s"}` }))}
+          start={22}
+          width={w}
+          height={h}
+          format={(v) => `${v >= 0 ? "+" : "\u2212"}${formatUsd(Math.abs(v))}`}
+        />
+      )}
     />
   );
 }

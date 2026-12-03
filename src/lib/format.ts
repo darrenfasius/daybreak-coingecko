@@ -9,7 +9,10 @@ export function formatUsd(n: number, opts: { compact?: boolean } = {}): string {
   if (compact && abs >= 1e9) return `${sign}$${trim(abs / 1e9)}B`;
   if (compact && abs >= 1e6) return `${sign}$${trim(abs / 1e6)}M`;
   if (compact && abs >= 1e3) return `${sign}$${trim(abs / 1e3)}k`;
-  if (abs >= 1) return `${sign}$${abs.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (abs >= 1) {
+    const cents = Math.round(abs * 100) % 100 !== 0;
+    return `${sign}$${abs.toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })}`;
+  }
   if (abs === 0) return "$0";
   return `${sign}$${formatSmall(abs)}`;
 }

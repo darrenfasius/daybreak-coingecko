@@ -53,20 +53,16 @@ export const WalletPnlSchema = z.object({
       token_stats: z.array(
         z.object({
           network: z.string(),
-          tokens: z.array(
-            z.object({
-              address: z.string(),
-              name: z.string().nullish(),
-              symbol: z.string().nullish(),
-              realized_pnl_usd: num,
-              unrealized_pnl_usd: num,
-              average_buy_price_usd: num.optional(),
-              total_buy_usd: num.optional(),
-              total_sell_usd: num.optional(),
-              total_buy_count: z.number().nullish(),
-              total_sell_count: z.number().nullish(),
-            }),
-          ),
+          address: z.string(),
+          name: z.string().nullish(),
+          symbol: z.string().nullish(),
+          realized_pnl_usd: num,
+          unrealized_pnl_usd: num,
+          average_buy_price_usd: num.optional(),
+          total_buy_usd: num.optional(),
+          total_sell_usd: num.optional(),
+          total_buy_count: z.number().nullish(),
+          total_sell_count: z.number().nullish(),
         }),
       ),
     }),
@@ -77,4 +73,24 @@ export async function getWalletPnl(address: string, kind: WalletKind) {
   return WalletPnlSchema.parse(
     await cgGet(`/onchain/wallets/${address}/pnl`, { networks: networksFor(kind), sort: "unrealized_pnl_usd_desc", per_page: 25 }, 600),
   ).data.attributes;
+}
+
+const yesNo = z.enum(["yes", "no", "unknown"]).nullish().catch(null);
+
+export const TokenInfoSchema = z.object({
+  data: z.object({
+    attributes: z.object({
+      symbol: z.string().nullish(),
+      is_honeypot: yesNo,
+      freeze_authority: yesNo,
+      mint_authority: yesNo,
+      gt_score: z.number().nullish(),
+      gt_verified: z.boolean().nullish(),
+    }),
+  }),
+});
+export type TokenInfo = z.infer<typeof TokenInfoSchema>["data"]["attributes"];
+
+export async function getTokenInfo(network: string, address: string): Promise<TokenInfo> {
+  return TokenInfoSchema.parse(await cgGet(`/onchain/networks/${network}/tokens/${address}/info`, {}, 3600)).data.attributes;
 }

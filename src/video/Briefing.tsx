@@ -17,6 +17,7 @@ import {
   TradfiScene,
   TreasuriesScene,
   TrendingScene,
+  WhaleWatchScene,
 } from "./scenes";
 import { CROSSFADE, sceneTimeline, type BriefingProps, type TimelineEntry, type Topic } from "./schema";
 
@@ -38,6 +39,8 @@ function topicScene(topic: Topic, d: BriefingProps["data"]): ReactNode {
       return d.movers && <MoversScene d={d.movers} />;
     case "tradfi":
       return d.tradfi && <TradfiScene d={d.tradfi} />;
+    case "whales":
+      return d.whales && <WhaleWatchScene d={d.whales} />;
     case "trending":
       return d.trending && <TrendingScene d={d.trending} />;
     case "newcoins":

@@ -20,6 +20,7 @@ for (const a of addresses) {
         `   ${h.symbol.padEnd(8)} $${Math.round(h.valueUsd)} 24h ${h.change24hPct?.toFixed(1)} 7d ${h.change7dPct?.toFixed(1)} holders7d ${h.holdersChange7dPct?.toFixed(2)} lowLiq=${h.lowLiquidity} img=${!!h.image}`,
       );
     }
+    for (const h of o.view.hidden) console.log(`   hidden ${h.symbol} $${Math.round(h.valueUsd)}: ${h.reason}`);
     console.log("   pnl:", o.pnl ? `realized ${Math.round(o.pnl.realizedUsd)} unrealized ${Math.round(o.pnl.unrealizedUsd)} rows ${o.pnl.rows.length}` : "none");
   } catch (e) {
     failed++;

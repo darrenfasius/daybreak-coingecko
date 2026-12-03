@@ -36,6 +36,8 @@ const endpoints: Record<string, string> = {
   treasury_tx: "/public_treasury/strategy/transaction_history?coin_ids=bitcoin&per_page=5&order=date_desc",
   wallet_balances: "/onchain/wallets/5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ/balances?networks=solana&per_page=5",
   wallet_pnl: "/onchain/wallets/5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ/pnl?networks=solana&per_page=5",
+  wallet_pnl_traded: "/onchain/wallets/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045/pnl?networks=eth,base,arbitrum,optimism,polygon_pos,bsc,avax&sort=unrealized_pnl_usd_desc&per_page=5",
+  token_info: "/onchain/networks/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/info",
   search: "/search?query=jup",
   coin_detail: "/coins/jupiter-exchange-solana?localization=false&tickers=false&community_data=false&developer_data=false&market_data=true",
   coin_insights: "/insights?coin_id=solana&per_page=5",

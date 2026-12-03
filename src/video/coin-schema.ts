@@ -6,14 +6,13 @@ import { durationFor, timelineFor, type TimelineEntry } from "./schema";
  * (lib/market/coin-video.ts), so every number traces back to CoinGecko.
  */
 
-export const COIN_TOPICS = ["price", "holders", "owners", "whales", "traders", "vsbtc", "futures", "insight", "news"] as const;
+export const COIN_TOPICS = ["price", "holders", "owners", "traders", "vsbtc", "futures", "insight", "news"] as const;
 export type CoinTopic = (typeof COIN_TOPICS)[number];
 
 export const COIN_TOPIC_LABEL: Record<CoinTopic, string> = {
   price: "Price this week",
   holders: "Holder trend",
   owners: "Who owns it",
-  whales: "Whale moves",
   traders: "Smart money",
   vsbtc: "Versus Bitcoin",
   futures: "Futures bets",
@@ -40,19 +39,6 @@ export const CoinVideoDataSchema = z.object({
   holders: z.object({ now: z.number(), change7dPct: z.number().nullable(), change30dPct: z.number().nullable(), chart: z.array(point) }).nullable(),
   owners: z.object({ top10Share: z.number(), top: z.array(z.object({ label: z.string(), pct: z.number() })) }).nullable(),
   /** `headline` is the same sentence the coin page uses, for the week when available. */
-  /** Big on-chain trades in the last `hours`; `lean` says which side won by more than 10%. */
-  whales: z
-    .object({
-      threshold: z.number(),
-      hours: z.number(),
-      buys: z.object({ count: z.number(), usd: z.number() }),
-      sells: z.object({ count: z.number(), usd: z.number() }),
-      net: z.number(),
-      lean: z.enum(["buying", "selling", "even"]),
-      biggest: z.array(z.object({ kind: z.enum(["buy", "sell"]), usd: z.number() })),
-    })
-    .nullable(),
-  /** The most profitable wallets, all time: total profit and whether they've been net sellers. */
   traders: z
     .object({
       count: z.number(),

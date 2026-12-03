@@ -78,7 +78,6 @@ describe("buildCoinVideo", () => {
   it("skips scenes with no data", () => {
     expect(d.futures).toBeNull();
     expect(d.news).toBeNull();
-    expect(d.whales).toBeNull();
     expect(d.traders).toBeNull();
     expect(playableCoinTopics(d, [...COIN_TOPICS])).toEqual(["price", "holders", "owners", "vsbtc", "insight"]);
   });
@@ -90,7 +89,7 @@ describe("buildCoinVideo", () => {
   });
 });
 
-describe("buildCoinVideo: whale moves and smart money", () => {
+describe("buildCoinVideo: smart money", () => {
   const d = buildCoinVideo(
     {
       ...page,
@@ -116,9 +115,9 @@ describe("buildCoinVideo: whale moves and smart money", () => {
     },
     NOW,
   );
-  it("maps the summaries' tone to plain leans", () => {
-    expect(d.whales).toMatchObject({ lean: "even", net: -56e3, biggest: [{ kind: "buy", usd: 27.9e3 }] });
+  it("reads the top traders' habit from the summary and keeps whale trades out of the coin video", () => {
     expect(d.traders).toMatchObject({ habit: "selling", totalProfit: 617e6, top: [{ who: "BTRm…Civf", profit: 183e6 }] });
-    expect(playableCoinTopics(d, ["whales", "traders"])).toEqual(["whales", "traders"]);
+    expect("whales" in d).toBe(false);
+    expect(playableCoinTopics(d, ["traders"])).toEqual(["traders"]);
   });
 });

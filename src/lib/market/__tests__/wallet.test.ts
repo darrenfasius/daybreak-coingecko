@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWalletView, holdersChange, valueChangeFromPct, type HoldingInput } from "../wallet";
+import { buildWalletView, holdersChange, holdingKey, unsellableReason, valueChangeFromPct, type HoldingInput } from "../wallet";
 
 const h = (o: Partial<HoldingInput>): HoldingInput => ({
   network: "solana",
@@ -59,6 +59,35 @@ describe("buildWalletView", () => {
 
   it("handles an empty wallet", () => {
     expect(buildWalletView([]).summary).toBe("No holdings worth $1 or more on this network.");
+  });
+});
+
+describe("unsellableReason", () => {
+  const listed = new Map([["WIF", "dogwifhat"]]);
+  it("never hides a coin listed on CoinGecko", () => {
+    expect(unsellableReason(h({ coingeckoId: "dogwifhat", symbol: "WIF", reserveUsd: 0 }), { isHoneypot: "yes" }, listed)).toBeNull();
+  });
+  it("hides honeypots flagged by CoinGecko", () => {
+    expect(unsellableReason(h({}), { isHoneypot: "yes" }, listed)).toMatch(/honeypot/);
+  });
+  it("hides unlisted tokens that copy a listed coin's ticker", () => {
+    expect(unsellableReason(h({ symbol: "WIF" }), undefined, listed)).toBe("Uses the WIF ticker of dogwifhat, a different coin listed on CoinGecko.");
+  });
+  it("hides tokens whose pools couldn't return half the claimed value", () => {
+    expect(unsellableReason(h({ valueUsd: 2, reserveUsd: 3 }), undefined, listed)).toBe("Its pools hold only $3: selling this $2 stake would return less than half of it.");
+    expect(unsellableReason(h({ valueUsd: 2, reserveUsd: null }), undefined, listed)).toMatch(/No trading pool/);
+    expect(unsellableReason(h({ valueUsd: 2, reserveUsd: 4 }), undefined, listed)).toBeNull();
+  });
+  it("hides unlisted tokens whose issuer can freeze transfers", () => {
+    expect(unsellableReason(h({}), { freezeAuthority: "yes" }, listed)).toMatch(/freeze/);
+    expect(unsellableReason(h({}), { freezeAuthority: "no", isHoneypot: "unknown" }, listed)).toBeNull();
+  });
+  it("keeps hidden tokens out of the total and says so", () => {
+    const fake = h({ symbol: "FAKE", valueUsd: 500 });
+    const v = buildWalletView([h({ symbol: "SOL", valueUsd: 100, coingeckoId: "solana" }), fake], new Map(), new Map([[holdingKey(fake), "No trading pool holds any money for it, so it can't be sold."]]));
+    expect(v.totalUsd).toBe(100);
+    expect(v.hidden).toEqual([{ network: "solana", address: "FAKE", symbol: "FAKE", name: "X", valueUsd: 500, reason: "No trading pool holds any money for it, so it can't be sold." }]);
+    expect(v.summary).toMatch(/1 token that can't be sold is left out of the total \(\$500 claimed value\)\.$/);
   });
 });
 

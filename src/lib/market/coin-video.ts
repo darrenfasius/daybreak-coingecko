@@ -45,17 +45,6 @@ export function buildCoinVideo(c: CoinPage, now: number): CoinVideoData {
       h && h.top10Share !== null && h.top.length
         ? { top10Share: h.top10Share, top: h.top.slice(0, 5).map((t) => ({ label: t.label ?? shortAddr(t.address), pct: t.percentage })) }
         : null,
-    whales: c.whales
-      ? {
-          threshold: c.whales.threshold,
-          hours: c.whales.hours,
-          buys: c.whales.buys,
-          sells: c.whales.sells,
-          net: c.whales.net,
-          lean: c.whales.tone === "up" ? "buying" : c.whales.tone === "down" ? "selling" : "even",
-          biggest: c.whales.biggest.slice(0, 4).map((b) => ({ kind: b.kind, usd: b.usd })),
-        }
-      : null,
     traders: c.traders
       ? {
           count: c.traders.count,

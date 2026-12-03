@@ -22,7 +22,7 @@ import {
   TrendingSchema,
   UnderlyingSchema,
 } from "../market";
-import { WalletBalancesSchema, WalletPnlSchema } from "../wallet";
+import { TokenInfoSchema, WalletBalancesSchema, WalletPnlSchema } from "../wallet";
 
 /** Recorded real responses (pnpm fixtures). These tests fail if CoinGecko changes a shape we rely on. */
 const fixture = (name: string) => JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures", `${name}.json`), "utf8"));
@@ -48,6 +48,8 @@ const cases: [string, z.ZodTypeAny][] = [
   ["treasury_tx", TreasuryTxSchema],
   ["wallet_balances", WalletBalancesSchema],
   ["wallet_pnl", WalletPnlSchema],
+  ["wallet_pnl_traded", WalletPnlSchema],
+  ["token_info", TokenInfoSchema],
 ];
 
 describe("CoinGecko response schemas", () => {
@@ -58,6 +60,20 @@ describe("CoinGecko response schemas", () => {
       expect(r.success).toBe(true);
     });
   }
+
+  it("wallet PnL lists each token flat, with its network", () => {
+    const p = WalletPnlSchema.parse(fixture("wallet_pnl_traded")).data.attributes;
+    expect(p.total_tokens).toBeGreaterThan(0);
+    expect(p.token_stats.length).toBeGreaterThan(0);
+    expect(p.token_stats[0].network).toBeTruthy();
+    expect(Number.isFinite(p.token_stats[0].realized_pnl_usd)).toBe(true);
+  });
+
+  it("token info reads authority and honeypot flags as yes, no or unknown", () => {
+    const t = TokenInfoSchema.parse(fixture("token_info")).data.attributes;
+    expect(t.freeze_authority).toBe("yes");
+    expect(["yes", "no", "unknown", null, undefined]).toContain(t.is_honeypot);
+  });
 
   it("global carries the fear & greed index and BTC dominance", () => {
     const g = GlobalSchema.parse(fixture("global")).data;

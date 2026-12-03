@@ -20,6 +20,9 @@ describe("formatUsd / formatPct", () => {
   it("formats compact money and signed percentages", () => {
     expect(formatUsd(2.0814e12)).toBe("$2.08T");
     expect(formatUsd(76.6e9)).toBe("$76.6B");
+    expect(formatUsd(1.8)).toBe("$1.80");
+    expect(formatUsd(90)).toBe("$90");
+    expect(formatUsd(-12.5)).toBe("-$12.50");
     expect(formatPct(-3.29)).toBe("-3.3%");
     expect(formatPct(0.001)).toBe("0.0%");
   });

@@ -16,7 +16,7 @@ const TOKENS = 8;
  * Cached 15 minutes; coin details are cached for an hour by the client.
  */
 export function getWhaleWatch(): Promise<WhaleWatch | null> {
-  return cachedJson("whales:v2", 15 * 60, async () => {
+  return cachedJson("whales:v3", 15 * 60, async () => {
     const now = serverNow();
     const markets = await getCoinMarkets({ category: "solana-ecosystem", order: "volume_desc", perPage: 40, ttl: 900 });
     // Cheap first pass on the symbol; the category check below is the real filter.

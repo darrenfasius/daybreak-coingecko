@@ -1,10 +1,10 @@
 import "server-only";
-import { holdersChart } from "../../coingecko/endpoints";
+import { getHoldersChart } from "../../coingecko/coin";
 import { getCoinMarkets } from "../../coingecko/market";
-import { getWalletBalances, getWalletPnl, type WalletKind } from "../../coingecko/wallet";
+import { getTokenInfo, getWalletBalances, getWalletPnl, type WalletKind } from "../../coingecko/wallet";
 import { mapLimit } from "../../ingest/util";
-import { isEvmAddress, isSolanaAddress } from "../../auth/siws";
-import { buildWalletView, holdersChange, type Enrichment, type WalletView } from "../wallet";
+import { isEvmAddress, isSolanaAddress } from "../../wallet/address";
+import { buildWalletView, holdersChange, holdingKey, unsellableReason, type Enrichment, type TokenSafety, type WalletView } from "../wallet";
 
 export interface WalletPnl {
   realizedUsd: number;
@@ -28,6 +28,7 @@ export function walletKind(address: string): WalletKind | null {
 
 /** Holder trends are fetched for the largest Solana tokens only (one call each). */
 const HOLDER_TRENDS = 8;
+const UNLISTED_CHECKS = 30;
 
 export async function getWalletOverview(address: string): Promise<WalletOverview> {
   const kind = walletKind(address);
@@ -71,7 +72,7 @@ export async function getWalletOverview(address: string): Promise<WalletOverview
 
   if (kind === "solana") {
     const tokens = inputs.filter((h) => h.network === "solana" && h.address !== "11111111111111111111111111111111" && h.valueUsd >= 1).slice(0, HOLDER_TRENDS);
-    const trends = await mapLimit(tokens, 4, (h) => holdersChart(h.address, 7));
+    const trends = await mapLimit(tokens, 4, (h) => getHoldersChart("solana", h.address, 7));
     tokens.forEach((h, i) => {
       const r = trends[i];
       const key = `${h.network}:${h.address}`;
@@ -79,11 +80,28 @@ export async function getWalletOverview(address: string): Promise<WalletOverview
     });
   }
 
+  const unlisted = inputs.filter((h) => !h.coingeckoId && h.valueUsd >= 1).slice(0, UNLISTED_CHECKS);
+  const [listed, safetyResults] = await Promise.all([
+    getCoinMarkets({ perPage: 250, ttl: 3600 }).catch(() => []),
+    mapLimit(unlisted, 4, (h) => getTokenInfo(h.network, h.address)),
+  ]);
+  const listedCoinBySymbol = new Map(listed.map((m) => [m.symbol.toUpperCase(), m.name]));
+  const safety = new Map<string, TokenSafety>();
+  unlisted.forEach((h, i) => {
+    const r = safetyResults[i];
+    if (r.status === "fulfilled") safety.set(holdingKey(h), { isHoneypot: r.value.is_honeypot, freezeAuthority: r.value.freeze_authority });
+  });
+  const unsellable = new Map<string, string>();
+  for (const h of inputs) {
+    const reason = unsellableReason(h, safety.get(holdingKey(h)), listedCoinBySymbol);
+    if (reason) unsellable.set(holdingKey(h), reason);
+  }
+
   let pnl: WalletPnl | null = null;
   if (pnlR.status === "fulfilled") {
     const p = pnlR.value;
     const rows = p.token_stats
-      .flatMap((n) => n.tokens)
+      .filter((t) => !unsellable.has(holdingKey(t)))
       .map((t) => ({
         symbol: (t.symbol ?? "?").toUpperCase(),
         name: t.name ?? t.symbol ?? "Unknown",
@@ -100,5 +118,5 @@ export async function getWalletOverview(address: string): Promise<WalletOverview
     if (hasTrades) pnl = { realizedUsd: p.total_realized_pnl_usd, unrealizedUsd: p.total_unrealized_pnl_usd, tokens: p.total_tokens, rows };
   } else unavailable.push("profit and loss");
 
-  return { address, kind, view: buildWalletView(inputs, enrich), pnl, unavailable };
+  return { address, kind, view: buildWalletView(inputs, enrich, unsellable), pnl, unavailable };
 }

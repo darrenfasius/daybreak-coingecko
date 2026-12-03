@@ -2,6 +2,7 @@ import type { BriefingData } from "../../video/schema";
 import { formatPct, formatSignedUsd } from "../format";
 import type { AssetDetail, Overview } from "./data/overview";
 import { proxiedImage } from "../images";
+import type { WhaleWatch } from "./activity";
 import type { InsightItem, Leverage, Movers, NewCoin, NewsItem, TradfiAsset, Treasury, Trending } from "./data/sections";
 import type { DigestLine } from "./digest";
 import { attentionShares, type FlowsResult } from "./flows";
@@ -17,6 +18,7 @@ export interface BriefingInputs {
   movers: Movers | null;
   tradfi: TradfiAsset[] | null;
   /** Optional so older callers and tests stay valid; missing means the topic is skipped. */
+  whales?: WhaleWatch | null;
   trending?: Trending | null;
   newcoins?: NewCoin[] | null;
   treasuries?: Treasury[] | null;
@@ -142,6 +144,13 @@ export function buildBriefing(i: BriefingInputs): BriefingData {
               .map((a) => ({ id: a.id, label: a.label, value: a.change["1D"]!, kind: a.kind, sub: formatPct(a.change["1D"]!) })),
           }
         : null,
+    whales: i.whales
+      ? {
+          lead: i.whales.lead,
+          rows: i.whales.rows.slice(0, 6).map((r) => ({ id: r.id, label: r.symbol, image: proxiedImage(r.image), net: r.net, buys: r.buys.count, sells: r.sells.count })),
+          biggest: i.whales.biggest ? { label: i.whales.biggest.symbol, kind: i.whales.biggest.kind, usd: i.whales.biggest.usd } : null,
+        }
+      : null,
     trending: trendingRows.length >= 3 ? { rows: trendingRows } : null,
     newcoins: newRows.length >= 2 ? { rows: newRows } : null,
     treasuries: treasuryRows.length ? { rows: treasuryRows } : null,
