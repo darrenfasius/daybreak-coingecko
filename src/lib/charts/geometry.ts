@@ -1,8 +1,3 @@
-/**
- * Pure chart geometry, shared by the website charts and the video templates.
- * No DOM, no React: everything here is deterministic and unit-tested.
- */
-
 export type XY = [number, number];
 
 export interface Extent {
@@ -26,7 +21,6 @@ export function extent(values: readonly number[]): Extent {
   return { min, max };
 }
 
-/** Adds `ratio` of the range as headroom above and below. */
 export function pad(e: Extent, ratio = 0.08): Extent {
   const r = e.max - e.min;
   return { min: e.min - r * ratio, max: e.max + r * ratio };
@@ -40,7 +34,6 @@ export function linearScale(domain: Extent, range: [number, number]) {
   return f;
 }
 
-/** Projects [t, v] points into a width × height box (y grows downward). */
 export function project(points: readonly XY[], width: number, height: number, yDomain?: Extent, inset = { top: 0, bottom: 0 }): XY[] {
   if (points.length === 0) return [];
   const x = linearScale({ min: points[0][0], max: points[points.length - 1][0] }, [0, width]);
@@ -50,15 +43,10 @@ export function project(points: readonly XY[], width: number, height: number, yD
 
 const r = (n: number) => Math.round(n * 100) / 100;
 
-/** Straight-segment path. */
 export function linePath(pts: readonly XY[]): string {
   return pts.map(([x, y], i) => `${i ? "L" : "M"}${r(x)},${r(y)}`).join("");
 }
 
-/**
- * Smooth path through the points using monotone cubic interpolation (Fritsch–Carlson),
- * which never overshoots, so a smoothed line can't invent highs or lows the data doesn't have.
- */
 export function smoothPath(pts: readonly XY[]): string {
   const n = pts.length;
   if (n < 3) return linePath(pts);
@@ -94,13 +82,11 @@ export function smoothPath(pts: readonly XY[]): string {
   return d;
 }
 
-/** Closes a line path down to the baseline for an area fill. */
 export function areaPath(line: string, pts: readonly XY[], baseline: number): string {
   if (pts.length === 0) return "";
   return `${line}L${r(pts[pts.length - 1][0])},${r(baseline)}L${r(pts[0][0])},${r(baseline)}Z`;
 }
 
-/** Index of the point whose x is nearest to `x` (points sorted by x). */
 export function nearestIndex(pts: readonly XY[], x: number): number {
   let lo = 0;
   let hi = pts.length - 1;
@@ -113,7 +99,6 @@ export function nearestIndex(pts: readonly XY[], x: number): number {
   return lo;
 }
 
-/** "Nice" tick values (1, 2, 2.5, 5 × 10^k steps) covering the extent. */
 export function niceTicks(e: Extent, count = 4): number[] {
   const span = e.max - e.min;
   if (!(span > 0)) return [e.min];
@@ -126,13 +111,11 @@ export function niceTicks(e: Extent, count = 4): number[] {
   return ticks;
 }
 
-/** Point on a semicircle gauge: value 0..100 maps to 180°..0° (left to right). */
 export function gaugePoint(value: number, cx: number, cy: number, radius: number): XY {
   const a = Math.PI * (1 - Math.min(100, Math.max(0, value)) / 100);
   return [cx + radius * Math.cos(a), cy - radius * Math.sin(a)];
 }
 
-/** SVG arc path along the gauge from value `from` to `to` (0..100). */
 export function gaugeArc(from: number, to: number, cx: number, cy: number, radius: number): string {
   const [x0, y0] = gaugePoint(from, cx, cy, radius);
   const [x1, y1] = gaugePoint(to, cx, cy, radius);
@@ -140,10 +123,6 @@ export function gaugeArc(from: number, to: number, cx: number, cy: number, radiu
   return `M${r(x0)},${r(y0)}A${radius},${radius} 0 ${large} 1 ${r(x1)},${r(y1)}`;
 }
 
-/**
- * Spreads label y-positions so no two are closer than `gap`, keeping their order
- * and staying within [min, max]. Returns adjusted positions in the input order.
- */
 export function spreadLabels(ys: readonly number[], gap: number, min: number, max: number): number[] {
   const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
   const pos = order.map((o) => Math.min(Math.max(o.y, min), max));

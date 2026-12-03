@@ -1,9 +1,3 @@
-/**
- * Squarified treemap (Bruls, Huizing & van Wijk, 2000). Lays out items as rectangles whose
- * areas are proportional to their values, keeping tiles as close to square as possible so
- * small tiles stay readable. Pure and deterministic; used by the narrative heatmap.
- */
-
 export interface Rect {
   x: number;
   y: number;
@@ -21,7 +15,6 @@ export interface TreemapTile<T> extends Rect {
   value: number;
 }
 
-/** Worst (largest) aspect ratio in a row laid along a side of length `side`. */
 function worst(row: number[], side: number): number {
   const s = row.reduce((a, b) => a + b, 0);
   if (s <= 0 || side <= 0) return Infinity;
@@ -34,7 +27,6 @@ export function squarify<T>(items: TreemapItem<T>[], bounds: Rect): TreemapTile<
   const valid = items.filter((i) => Number.isFinite(i.value) && i.value > 0).sort((a, b) => b.value - a.value);
   const total = valid.reduce((a, i) => a + i.value, 0);
   if (total <= 0 || bounds.w <= 0 || bounds.h <= 0) return [];
-  // Scale values to areas.
   const scale = (bounds.w * bounds.h) / total;
   const areas = valid.map((i) => i.value * scale);
 
@@ -49,9 +41,8 @@ export function squarify<T>(items: TreemapItem<T>[], bounds: Rect): TreemapTile<
       row.push(areas[end]);
       end++;
     }
-    // Lay the row along the shorter side.
     const rowArea = row.reduce((a, b) => a + b, 0);
-    const horizontal = rect.w >= rect.h; // row is a column on the left when the box is wide
+    const horizontal = rect.w >= rect.h;
     const thickness = rowArea / side;
     let offset = 0;
     row.forEach((area, k) => {
@@ -72,7 +63,6 @@ export function squarify<T>(items: TreemapItem<T>[], bounds: Rect): TreemapTile<
   return out;
 }
 
-/** Shrinks a rect by `p` on every side (never below zero). */
 export function inset(r: Rect, p: number): Rect {
   return { x: r.x + p, y: r.y + p, w: Math.max(0, r.w - 2 * p), h: Math.max(0, r.h - 2 * p) };
 }

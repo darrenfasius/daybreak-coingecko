@@ -17,7 +17,6 @@ export interface BriefingInputs {
   flows: FlowsResult | null;
   movers: Movers | null;
   tradfi: TradfiAsset[] | null;
-  /** Optional so older callers and tests stay valid; missing means the topic is skipped. */
   whales?: WhaleWatch | null;
   trending?: Trending | null;
   newcoins?: NewCoin[] | null;
@@ -28,13 +27,8 @@ export interface BriefingInputs {
 
 const HOUR = 3_600_000;
 
-/** Narratives in the mindshare scene: the heavyweights are left out so sectors are visible. */
 const NOT_NARRATIVES = new Set(["bitcoin", "ethereum", "layer-1"]);
 
-/**
- * Turns the day's loaded data into the briefing video's props. Pure: no fetching, no clock.
- * A topic whose data is missing becomes null and is skipped by the video.
- */
 export function buildBriefing(i: BriefingInputs): BriefingData {
   const date = new Date(i.now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const o = i.overview;

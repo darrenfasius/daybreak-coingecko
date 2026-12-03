@@ -1,5 +1,3 @@
-/** Formatting helpers shared by reasons, UI and video templates. */
-
 export function formatUsd(n: number, opts: { compact?: boolean } = {}): string {
   if (!Number.isFinite(n)) return "n/a";
   const compact = opts.compact ?? true;
@@ -17,7 +15,6 @@ export function formatUsd(n: number, opts: { compact?: boolean } = {}): string {
   return `${sign}$${formatSmall(abs)}`;
 }
 
-/** Price formatting that keeps significant digits for micro-cap tokens. */
 export function formatPrice(n: number): string {
   if (!Number.isFinite(n)) return "n/a";
   if (n >= 1) return `$${n.toLocaleString("en-US", { maximumFractionDigits: n >= 1000 ? 0 : 4 })}`;
@@ -25,7 +22,6 @@ export function formatPrice(n: number): string {
 }
 
 function formatSmall(n: number): string {
-  // 4 significant digits, no scientific notation
   const digits = Math.max(2, Math.ceil(-Math.log10(n)) + 3);
   return n.toFixed(Math.min(digits, 12)).replace(/0+$/, "").replace(/\.$/, "");
 }
@@ -59,14 +55,12 @@ export function formatHours(h: number): string {
   return `${Math.round(h / 24)}d`;
 }
 
-/** "+$1.2B" / "-$340M" */
 export function formatSignedUsd(n: number): string {
   if (!Number.isFinite(n)) return "n/a";
   const s = formatUsd(Math.abs(n));
   return `${n > 0 ? "+" : n < 0 ? "-" : ""}${s}`;
 }
 
-/** Tooltip time: "2 Dec, 14:00 UTC" (or "2 Dec" for daily data). */
 export function formatTimeUtc(ms: number, opts: { time?: boolean } = {}): string {
   const d = new Date(ms);
   const day = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -74,7 +68,6 @@ export function formatTimeUtc(ms: number, opts: { time?: boolean } = {}): string
   return `${day}, ${d.toISOString().slice(11, 16)} UTC`;
 }
 
-/** "5m ago", "3h ago", "2d ago", "5mo ago", "2y ago" */
 export function formatAgo(ms: number, now = Date.now()): string {
   const s = Math.max(0, (now - ms) / 1000);
   const days = s / 86400;

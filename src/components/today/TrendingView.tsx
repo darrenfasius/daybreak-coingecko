@@ -5,7 +5,6 @@ import { CoinLink } from "../ui/CoinLink";
 import { CoinIcon } from "../ui/CoinIcon";
 import { DeltaText } from "../ui/Delta";
 
-/** What people are looking up on CoinGecko right now: most-searched coins and sectors. */
 export function TrendingView({ trending }: { trending: Trending }) {
   return (
     <div className="space-y-6">

@@ -1,21 +1,3 @@
-/**
- * Reading leverage from open interest (OI) and price, using the standard futures interpretation:
- *
- *   price ↑, OI ↑  → new leveraged longs are opening (traders betting on more upside)
- *   price ↑, OI ↓  → shorts are closing / being squeezed
- *   price ↓, OI ↑  → new shorts are opening (traders betting on more downside)
- *   price ↓, OI ↓  → longs are closing / being liquidated (forced selling)
- *
- * CoinGecko doesn't publish liquidation data, so Daybreak never claims "liquidations".
- * The large-OI-drop-plus-falling-price case is labelled as a forced-selling *signal*.
- *
- * Funding rate (per funding interval, usually 8h, in %): positive = longs pay shorts
- * (crowded long), negative = shorts pay longs (crowded short).
- * Units: CoinGecko's docs don't state them. Its BTC value (~0.0075) matches Binance's
- * typical ~0.0075% funding, whereas as a fraction it would be an implausible 0.75%,
- * so the field is treated as a percentage.
- */
-
 export type LeverageState = "new_longs" | "short_squeeze" | "new_shorts" | "long_flush" | "quiet";
 
 export interface LeverageReading {
@@ -24,17 +6,14 @@ export interface LeverageReading {
   detail: string;
 }
 
-/** Moves smaller than these are treated as noise. */
-const PRICE_EPS = 0.75; // %
-const OI_EPS = 2; // %
-const FLUSH_OI = 7; // % drop in OI that counts as a forced-selling signal
+const PRICE_EPS = 0.75;
+const OI_EPS = 2;
+const FLUSH_OI = 7;
 
 export function readLeverage(priceChangePct: number, oiChangePct: number): LeverageReading {
   const p = Math.abs(priceChangePct) < PRICE_EPS ? 0 : Math.sign(priceChangePct);
   const o = Math.abs(oiChangePct) < OI_EPS ? 0 : Math.sign(oiChangePct);
   const pct = (x: number) => `${Math.abs(x).toFixed(1)}%`;
-  // Plain words for readers who don't trade futures: "open interest" is "money in futures bets",
-  // longs/shorts are "traders betting on a rise / a fall".
   const money = (x: number) => `The money in futures bets ${x >= 0 ? "rose" : "fell"} ${pct(x)}`;
   const price = (x: number) => `the price ${x >= 0 ? "rose" : "fell"} ${pct(x)}`;
 
@@ -71,7 +50,6 @@ export function readLeverage(priceChangePct: number, oiChangePct: number): Lever
   };
 }
 
-/** Funding rate (% per 8h) in plain words: which way traders lean, and how strongly. */
 export function readFunding(ratePct: number): string {
   if (!Number.isFinite(ratePct)) return "";
   if (ratePct > 0.03) return "Far more traders are betting on a rise, and paying a high fee to keep those bets open";
@@ -90,7 +68,6 @@ export interface OiAsset {
   fundingRate: number;
 }
 
-/** OI-weighted totals across assets. OI change is reconstructed from each asset's own change. */
 export function aggregateOi(assets: OiAsset[]) {
   const valid = assets.filter((a) => a.openInterest > 0 && Number.isFinite(a.oiChange24hPct));
   const total = valid.reduce((s, a) => s + a.openInterest, 0);
@@ -104,7 +81,6 @@ export function aggregateOi(assets: OiAsset[]) {
   };
 }
 
-/** Two-to-three word tag for each state, for tables and badges. */
 export const STATE_TAG: Record<LeverageState, string> = {
   new_longs: "Bulls adding",
   short_squeeze: "Bears retreating",
@@ -113,7 +89,6 @@ export const STATE_TAG: Record<LeverageState, string> = {
   quiet: "Steady",
 };
 
-/** Whether a state is good for price (bullish), bad (bearish) or neither. */
 export const STATE_TONE: Record<LeverageState, "up" | "down" | "neutral"> = {
   new_longs: "up",
   short_squeeze: "up",
@@ -122,7 +97,6 @@ export const STATE_TONE: Record<LeverageState, "up" | "down" | "neutral"> = {
   quiet: "neutral",
 };
 
-/** Counts coins per state, most common first, for the summary bar. */
 export function tallyStates(states: LeverageState[]): { state: LeverageState; count: number }[] {
   const counts = new Map<LeverageState, number>();
   for (const s of states) counts.set(s, (counts.get(s) ?? 0) + 1);

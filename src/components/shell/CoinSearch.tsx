@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { CoinSearchPanel } from "../search/CoinSearchPanel";
 
-/** Header button + ⌘K dialog that searches CoinGecko and opens a coin page. */
 export function CoinSearch() {
   const [open, setOpen] = useState(false);
 
@@ -19,7 +18,6 @@ export function CoinSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Lock page scroll behind the dialog.
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;

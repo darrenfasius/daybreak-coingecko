@@ -53,10 +53,6 @@ function topicScene(topic: Topic, d: BriefingProps["data"]): ReactNode {
   }
 }
 
-/**
- * The daily briefing: intro → one scene per chosen topic → outro, each crossfading
- * into the next. Total length matches briefingDuration() in schema.ts.
- */
 export function Briefing({ data, topics, sound }: BriefingProps) {
   const timeline = sceneTimeline(data, topics);
   const node = (key: TimelineEntry["key"]) =>

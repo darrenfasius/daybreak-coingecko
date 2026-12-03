@@ -1,6 +1,5 @@
 import { formatPct } from "@/lib/format";
 
-/** Signed % change with direction arrow. Flat moves render neutral. */
 export function Delta({ pct, className = "", size = "sm" }: { pct: number | null | undefined; className?: string; size?: "sm" | "md" | "lg" }) {
   if (pct === null || pct === undefined || !Number.isFinite(pct)) return <span className={`num text-text-3 ${className}`}>n/a</span>;
   const flat = Math.abs(pct) < 0.05;
@@ -20,7 +19,6 @@ export function Delta({ pct, className = "", size = "sm" }: { pct: number | null
   );
 }
 
-/** Plain colored % text without a pill (for dense tables). */
 export function DeltaText({ pct, className = "" }: { pct: number | null | undefined; className?: string }) {
   if (pct === null || pct === undefined || !Number.isFinite(pct)) return <span className={`num text-text-3 ${className}`}>n/a</span>;
   const color = Math.abs(pct) < 0.05 ? "text-text-2" : pct > 0 ? "text-up" : "text-down";

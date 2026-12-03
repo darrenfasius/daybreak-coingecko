@@ -1,11 +1,5 @@
 import { formatPct, formatSignedUsd, formatUsd } from "../format";
 
-/**
- * Wallet overview math. Pure: inputs are CoinGecko balances, PnL and coin market data,
- * already fetched. Today's change is the change in value from 24h price moves only
- * (it ignores tokens bought or sold during the day, which balances can't tell us).
- */
-
 export interface HoldingInput {
   network: string;
   address: string;
@@ -16,7 +10,6 @@ export interface HoldingInput {
   priceUsd: number;
   valueUsd: number;
   change24hPct: number | null;
-  /** Liquidity across the token's pools; very low means the price is easy to move. */
   reserveUsd: number | null;
 }
 
@@ -24,7 +17,6 @@ export interface Enrichment {
   image?: string | null;
   change7dPct?: number | null;
   sparkline?: number[];
-  /** % change in holder count over the last 7 days (Solana tokens). */
   holdersChange7dPct?: number | null;
 }
 
@@ -74,7 +66,6 @@ export function unsellableReason(h: HoldingInput, safety: TokenSafety | undefine
 
 export const LOW_LIQUIDITY_USD = 10_000;
 
-/** Value change implied by a % price move: value_now - value_now / (1 + pct). */
 export function valueChangeFromPct(valueNow: number, pct: number | null): number | null {
   if (pct === null || !Number.isFinite(pct) || pct <= -100) return null;
   return valueNow - valueNow / (1 + pct / 100);
@@ -108,8 +99,6 @@ export function buildWalletView(inputs: HoldingInput[], enrich: Map<string, Enri
         ? "Your holdings are flat today."
         : `Your holdings are ${changePct > 0 ? "up" : "down"} ${formatSignedUsd(change).replace(/^[+-]/, "")} (${formatPct(Math.abs(changePct), { signed: false })}) today from price moves.`,
     );
-    // "Biggest move" = the holding that moved the wallet most in dollars, not the largest %
-    // on a tiny position.
     const mover = [...holdings].filter((h) => h.change24hUsd !== null).sort((a, b) => Math.abs(b.change24hUsd!) - Math.abs(a.change24hUsd!))[0];
     if (mover && Math.abs(mover.change24hUsd!) >= 1)
       parts.push(`Biggest move: ${mover.symbol} ${formatSignedUsd(mover.change24hUsd!)} (${formatPct(mover.change24hPct!)}).`);
@@ -120,7 +109,6 @@ export function buildWalletView(inputs: HoldingInput[], enrich: Map<string, Enri
   return { totalUsd: total, change24hUsd: change, change24hPct: changePct, holdings, hidden, hiddenUsd, topShare: top?.share ?? 0, summary: parts.join(" ") };
 }
 
-/** % change in holder count over a holders-chart series ([t, count] ascending). */
 export function holdersChange(points: readonly { t: number; holders: number }[]): number | null {
   if (points.length < 2) return null;
   const first = points[0].holders;

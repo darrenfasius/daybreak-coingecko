@@ -1,6 +1,5 @@
 import { CoinSearchPanel } from "./CoinSearchPanel";
 
-/** Today page widget: look up any coin without opening the header search. */
 export function CoinLookup() {
   return (
     <section id="lookup" className="card relative scroll-mt-28 overflow-hidden p-5 sm:p-6">

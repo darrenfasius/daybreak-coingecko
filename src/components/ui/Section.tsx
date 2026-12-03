@@ -2,10 +2,6 @@ import type { ReactNode } from "react";
 import { SourceLink } from "../Attribution";
 import { ShareButtons } from "./ShareButtons";
 
-/**
- * Frame for every Today section: a label, a title, and a one-sentence takeaway
- * so the reader knows what the numbers mean before reading them.
- */
 export function Section({
   id,
   eyebrow,
@@ -26,9 +22,7 @@ export function Section({
   children: ReactNode;
   className?: string;
   source?: boolean;
-  /** Shown above the eyebrow, e.g. the coin a card is about, so a shared image keeps its context. */
   badge?: ReactNode;
-  /** File name for the shared image; defaults to the title. */
   shareName?: string;
 }) {
   return (
@@ -45,7 +39,6 @@ export function Section({
             <ShareButtons name={shareName ?? title} />
           </div>
         </div>
-        {/* Full width under the title, so it doesn't wrap into a narrow column beside the buttons on phones. */}
         {takeaway && <p className="mt-1 max-w-prose text-sm leading-relaxed text-text-2">{takeaway}</p>}
       </header>
       <div className="flex-1">{children}</div>
@@ -68,7 +61,6 @@ export function SectionSkeleton({ className = "", height = 280 }: { className?: 
   );
 }
 
-/** Shown in place of a section when its data source fails, instead of breaking the page. */
 export function SectionError({ title, className = "" }: { title: string; className?: string }) {
   return (
     <div className={`card flex flex-col justify-center p-6 ${className}`} role="status">

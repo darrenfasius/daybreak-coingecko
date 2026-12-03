@@ -1,9 +1,5 @@
 import Link from "next/link";
 
-/**
- * Links a coin's name to its Daybreak coin page. `stretch` makes the whole
- * row (the nearest `relative` ancestor) clickable without nesting interactive elements.
- */
 export function CoinLink({ id, children, stretch = false, className = "" }: { id: string; children: React.ReactNode; stretch?: boolean; className?: string }) {
   return (
     <Link

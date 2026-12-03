@@ -8,7 +8,6 @@ import { Sparkline } from "../charts/Sparkline";
 import { CoinIcon } from "../ui/CoinIcon";
 import { Delta, DeltaText } from "../ui/Delta";
 
-/** Market pulse: the four largest assets at a glance, with their week as a sparkline. */
 export function PulseView({ items }: { items: PulseItem[] }) {
   const reduce = useReducedMotion();
   return (

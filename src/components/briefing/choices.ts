@@ -3,13 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { FORMATS, TOPICS, type Format, type Sound, type Topic } from "@/video/schema";
 
-/**
- * The viewer's briefing choices (topics + format), kept in localStorage.
- * Exposed through useSyncExternalStore so the server renders the defaults and the
- * client switches to saved choices without hydration mismatches. If storage is
- * unavailable (private mode, blocked), choices live in memory for the session.
- */
-
 export interface Choices {
   topics: Topic[];
   format: Format;
@@ -73,7 +66,6 @@ export function setChoices(next: Choices) {
   try {
     window.localStorage.setItem(KEY, raw);
   } catch {
-    // storage unavailable: keep in memory only
   }
   listeners.forEach((l) => l());
 }

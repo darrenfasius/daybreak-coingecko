@@ -2,7 +2,6 @@ import { formatPrice } from "@/lib/format";
 import type { TickerItem } from "@/lib/market/data/overview";
 import { DeltaText } from "../ui/Delta";
 
-/** Continuous price strip. Pure CSS animation (pauses on hover, off for reduced motion). */
 export function TickerView({ items }: { items: TickerItem[] }) {
   const row = (hidden: boolean) => (
     <ul className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>

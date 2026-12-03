@@ -7,17 +7,14 @@ import { clean } from "../series";
 
 const FLOWS_TTL = 30 * 60;
 
-/** Money flows across the market. ~120 API calls when cold, then served from cache for 30 minutes. */
 export function getFlows(): Promise<FlowsResult> {
   return cachedJson("flows:v5", FLOWS_TTL, computeFlowsLive);
 }
 
 async function computeFlowsLive(): Promise<FlowsResult> {
-  // 1. Coins that are copies of other coins (wrapped, bridged, staked) never count.
   const excludedLists = await mapLimit(EXCLUDED_CATEGORIES, 4, (category) => getCoinMarkets({ category, perPage: 100, ttl: 6 * 3600 }));
   const excludedIds = new Set(excludedLists.flatMap((r) => (r.status === "fulfilled" ? r.value.map((c) => c.id) : [])));
 
-  // 2. Candidate coins per category bucket, by market cap.
   const info = new Map<string, CoinMarket>();
   const candidates = new Map<string, { id: string }[]>();
   const catBuckets = BUCKETS.filter((b) => b.category);
@@ -32,7 +29,6 @@ async function computeFlowsLive(): Promise<FlowsResult> {
   const fixedIds = BUCKETS.flatMap((b) => b.ids ?? []);
   for (const c of await getCoinMarkets({ ids: fixedIds, perPage: fixedIds.length, ttl: 1800 })) info.set(c.id, c);
 
-  // 3. One bucket per coin, then market cap history for every chosen coin.
   const assigned = assignMembers(BUCKETS, candidates, excludedIds);
   const allIds = [...new Set([...assigned.values()].flat())];
   const charts = await mapLimit(allIds, 8, (id) => getCoinChart(id, 31));

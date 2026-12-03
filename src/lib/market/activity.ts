@@ -1,25 +1,11 @@
 import { formatUsd } from "../format";
 
-/**
- * On-chain activity for a coin page: big trades, the most profitable traders, where its
- * liquidity sits, and who holds the supply that isn't circulating yet. Pure functions over
- * CoinGecko responses; each returns null when there's nothing honest to say.
- */
-
 const HOUR = 3_600_000;
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const side = (x: { count: number; usd: number }, w: string) => (x.count ? `${plural(x.count, w)} (${formatUsd(x.usd)})` : `no ${w}s`);
 
-// ---------------------------------------------------------------- whale trades
-
-/**
- * The smallest trade that counts as "big" for this coin, scaled to how much it trades,
- * so a small token still shows its notable trades and a large one isn't flooded.
- */
 export function whaleThreshold(volume24hUsd: number | null): number {
-  // CoinGecko's 24h volume includes centralized exchanges; on-chain trades are much smaller,
-  // so these cutoffs sit well below what "big" would mean on an exchange.
   const v = volume24hUsd ?? 0;
   if (v >= 20e6) return 5_000;
   if (v >= 2e6) return 2_500;
@@ -39,7 +25,6 @@ export interface TradeInput {
 
 export interface WhaleSummary {
   threshold: number;
-  /** Hours of history the trades cover (the API returns at most 300 trades from the last 24h). */
   hours: number;
   buys: { count: number; usd: number };
   sells: { count: number; usd: number };
@@ -62,7 +47,6 @@ export function summarizeWhales(trades: readonly TradeInput[], symbol: string, t
   const sells = sum("sell");
   const net = buys.usd - sells.usd;
   const oldest = Math.min(...ok.map((t) => Date.parse(t.block_timestamp)));
-  // With the cap reached, the window is however far back those 300 trades go.
   const hours = trades.length >= API_TRADE_CAP ? Math.max(1, Math.round((now - oldest) / HOUR)) : 24;
   const window = hours >= 24 ? "in the last 24 hours" : `in the last ${hours} hours`;
   const total = buys.usd + sells.usd;
@@ -82,8 +66,6 @@ export function summarizeWhales(trades: readonly TradeInput[], symbol: string, t
   };
 }
 
-// ---------------------------------------------------------------- top traders
-
 export interface TraderInput {
   address: string;
   name?: string | null;
@@ -102,7 +84,6 @@ export interface TraderSummary {
   totalProfit: number;
   bought: number;
   sold: number;
-  /** bought/sold are lifetime USD totals; CoinGecko's realized profit is close to sold − bought. */
   rows: { who: string; profit: number; bought: number | null; sold: number | null; holding: number | null; url: string | null }[];
   text: string;
   tone: "up" | "down" | "neutral";
@@ -139,8 +120,6 @@ export function summarizeTraders(traders: readonly TraderInput[], symbol: string
   };
 }
 
-// ---------------------------------------------------------------- liquidity
-
 export interface PoolInput {
   address: string;
   name: string;
@@ -152,7 +131,6 @@ export interface PoolInput {
 export interface LiquiditySummary {
   total: number;
   pools: number;
-  /** Total liquidity as a share of market cap, 0..1, when the market cap is known. */
   ofMarketCap: number | null;
   level: "very thin" | "thin" | "moderate" | "deep";
   top: { name: string; dex: string | null; liquidity: number; volume24h: number | null }[];
@@ -160,12 +138,10 @@ export interface LiquiditySummary {
   tone: "up" | "down" | "neutral";
 }
 
-/** Below these totals, trades of a few thousand dollars can move the price noticeably. */
 const VERY_THIN = 50_000;
 const THIN = 500_000;
 const DEEP = 5_000_000;
 
-/** "raydium-clmm" → "Raydium CLMM", "uniswap_v3" → "Uniswap V3". */
 export function dexName(id: string): string {
   const upper = new Set(["clmm", "amm", "dlmm", "cpmm", "dex", "lb"]);
   return id
@@ -199,19 +175,15 @@ export function summarizeLiquidity(pools: readonly PoolInput[], symbol: string, 
   };
 }
 
-// ---------------------------------------------------------------- locked supply
-
 export interface SupplyInput {
   supply_data: { total_supply?: number | null; circulating_supply?: number | null };
   non_circulating_wallets: { address: string; label?: string | null; balance: number; percentage_of_total_supply: number; anomaly?: boolean | null }[];
 }
 
 export interface LockedSupplySummary {
-  /** Percent of total supply held by the tracked non-circulating wallets. */
   lockedPct: number;
   circulatingPct: number | null;
   wallets: number;
-  /** Wallets CoinGecko flagged as anomalous, left out of the totals. */
   flagged: number;
   groups: { label: string; pct: number; wallets: number }[];
   text: string;
@@ -243,9 +215,6 @@ export function summarizeLockedSupply(s: SupplyInput, symbol: string): LockedSup
   };
 }
 
-// ---------------------------------------------------------------- whale watch (Today)
-
-/** Coins that only track another asset (stablecoins, staked or wrapped tokens, fund shares). */
 const TRACKER_CATEGORY = /stablecoin|liquid stak|liquid restak|wrapped|bridged|tokenized|real world assets|yield-bearing/i;
 
 export function isTrackerToken(categories: readonly (string | null)[]): boolean {
@@ -267,7 +236,6 @@ export interface WhaleWatchRow {
 
 export interface WhaleWatch {
   rows: WhaleWatchRow[];
-  /** Tokens checked, including those with no big trades. */
   checked: number;
   buying: number;
   selling: number;
@@ -276,7 +244,6 @@ export interface WhaleWatch {
   headline: string;
 }
 
-/** Combines per-token whale summaries into the Today view, most one-sided first. */
 export function buildWhaleWatch(items: readonly { id: string; symbol: string; name: string; image: string | null; whales: WhaleSummary | null }[]): WhaleWatch | null {
   const rows: WhaleWatchRow[] = items
     .filter((i) => i.whales)

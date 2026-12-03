@@ -1,24 +1,16 @@
 import { formatPct } from "../format";
 import type { Period } from "./series";
 
-/**
- * Plain-language takeaways for a coin page, from numbers already fetched.
- * Each line is only produced when its data exists, so nothing is guessed.
- */
-
 export interface CoinFacts {
   symbol: string;
   change24hPct: number | null;
   athChangePct: number | null;
-  /** Holder count change over 7 and 30 days, in %. */
   holders7dPct: number | null;
   holders30dPct: number | null;
-  /** Share of supply held by the top 10 wallets, 0..1. */
   top10Share: number | null;
   circulating: number | null;
   maxSupply: number | null;
   totalSupply: number | null;
-  /** Coin and Bitcoin % change over the same period. */
   vsBtc: Partial<Record<Period, { coin: number; btc: number }>>;
 }
 
@@ -30,14 +22,12 @@ export interface Takeaway {
 
 const tone = (x: number, flat = 0.05): Takeaway["tone"] => (Math.abs(x) < flat ? "neutral" : x > 0 ? "up" : "down");
 
-/** Fraction of the maximum (or, failing that, total) supply already circulating. */
 export function circulatingShare(f: Pick<CoinFacts, "circulating" | "maxSupply" | "totalSupply">): number | null {
   const cap = f.maxSupply && f.maxSupply > 0 ? f.maxSupply : f.totalSupply && f.totalSupply > 0 ? f.totalSupply : null;
   if (!cap || !f.circulating || f.circulating <= 0) return null;
   return Math.min(1, f.circulating / cap);
 }
 
-/** Plain-language grade for the share of supply held by the 10 largest wallets (0..1). */
 export function concentrationRead(top10Share: number): string {
   const pct = Math.round(top10Share * 100);
   return pct >= 60 ? "very concentrated" : pct >= 35 ? "fairly concentrated" : pct >= 20 ? "moderately concentrated" : "widely spread";
@@ -88,10 +78,6 @@ export function coinTakeaways(f: CoinFacts): Takeaway[] {
 
 const WHEN: Record<Period, string> = { "1D": "today", "1W": "this week", "1M": "over the past 30 days" };
 
-/**
- * How a coin did next to Bitcoin, in words anyone can follow, with both numbers:
- * "SOL fell less than Bitcoin this week (-3.6% vs -5.7%)."
- */
 export function compareToBtc(symbol: string, coin: number, btc: number, period: Period): string {
   const when = WHEN[period];
   const nums = ` (${formatPct(coin)} vs ${formatPct(btc)})`;
@@ -102,7 +88,6 @@ export function compareToBtc(symbol: string, coin: number, btc: number, period: 
   return `${symbol} fell ${coin < btc ? "more" : "less"} than Bitcoin ${when}${nums}.`;
 }
 
-/** Share of supply held by the given holders (their reported percentages). */
 export function topShare(holders: readonly { percentage: number }[]): number | null {
   const valid = holders.filter((h) => Number.isFinite(h.percentage));
   if (valid.length === 0) return null;

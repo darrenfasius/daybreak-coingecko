@@ -8,18 +8,10 @@ import { cachedJson } from "../cache";
 
 const TOKENS = 8;
 
-/**
- * Today's whale watch: big on-chain buys vs sells over the last 24h for the most-traded
- * tokens issued on Solana. Tokens are picked from data, not a fixed list: CoinGecko's
- * Solana ecosystem by 24h volume, keeping coins whose home chain is Solana and dropping
- * ones that only track another asset (stablecoins, staked SOL, wrapped or tokenized assets).
- * Cached 15 minutes; coin details are cached for an hour by the client.
- */
 export function getWhaleWatch(): Promise<WhaleWatch | null> {
   return cachedJson("whales:v3", 15 * 60, async () => {
     const now = serverNow();
     const markets = await getCoinMarkets({ category: "solana-ecosystem", order: "volume_desc", perPage: 40, ttl: 900 });
-    // Cheap first pass on the symbol; the category check below is the real filter.
     const candidates = markets.filter((m) => m.id !== "solana" && !/usd/i.test(m.symbol));
     const details = await mapLimit(candidates, 6, async (m) => {
       try {
@@ -31,7 +23,6 @@ export function getWhaleWatch(): Promise<WhaleWatch | null> {
         return null;
       }
     });
-    // Keeps market order (most traded first); mapLimit returns settled results in input order.
     const picked = details.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : [])).slice(0, TOKENS);
     const items = await mapLimit(picked, 4, async ({ m, token }) => {
       const symbol = m.symbol.toUpperCase();

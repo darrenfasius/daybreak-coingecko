@@ -1,15 +1,5 @@
 import { db, migrate } from "../db";
 
-/**
- * Thin CoinGecko REST client:
- * - Pro or Demo base URL/header from env (key never leaves the server)
- * - client-side rate limiter (default 400 req/min, under the 500 plan limit)
- * - retry with backoff on 429 / 5xx
- * - in-flight de-duplication
- * - persistent TTL cache in the database, so restarts and serverless cold starts
- *   don't re-spend API credits
- */
-
 export class CoinGeckoError extends Error {
   constructor(
     message: string,
@@ -31,7 +21,6 @@ function config() {
   };
 }
 
-// --- rate limiter (token bucket) ---
 const RPM = Number(process.env.COINGECKO_RPM || 400);
 let tokens = RPM;
 let lastRefill = Date.now();
@@ -49,7 +38,6 @@ async function takeToken() {
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// --- stats for ingest run reporting ---
 export const stats = { calls: 0, cacheHits: 0 };
 
 const inflight = new Map<string, Promise<unknown>>();
@@ -65,9 +53,6 @@ export function buildPath(path: string, query: Query = {}): string {
   return qs ? `${path}?${qs}` : path;
 }
 
-/**
- * GET a CoinGecko endpoint. `ttlSeconds` controls the cache; 0 bypasses it.
- */
 export async function cgGet<T = unknown>(path: string, query: Query = {}, ttlSeconds = 60): Promise<T> {
   const key = buildPath(path, query);
   const existing = inflight.get(key);
@@ -134,6 +119,5 @@ async function writeCache(key: string, body: unknown, ttlSeconds: number) {
       args: [key, JSON.stringify(body), now, now + ttlSeconds * 1000],
     });
   } catch {
-    // cache is best-effort
   }
 }

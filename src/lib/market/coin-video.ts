@@ -8,15 +8,10 @@ import { PERIODS } from "./series";
 const shortAddr = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const PERIOD_LABEL = { "1D": "24 hours", "1W": "7 days", "1M": "30 days" } as const;
 
-/**
- * Turns a loaded coin page into the coin video's props. Pure: no fetching, no clock.
- * A scene whose data is missing becomes null and is skipped by the video.
- */
 export function buildCoinVideo(c: CoinPage, now: number): CoinVideoData {
   const date = new Date(now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const week = c.asset.chart["1W"];
   const h = c.holders;
-  // Same period as the coin page's takeaway, so the video never says two different things.
   const headlinePeriod = c.vsBtc["1W"] ? "1W" : c.vsBtc["1M"] ? "1M" : c.vsBtc["1D"] ? "1D" : undefined;
   const vsRows = PERIODS.filter((p) => c.vsBtc[p]).map((p) => ({ period: PERIOD_LABEL[p], coin: c.vsBtc[p]!.coin, btc: c.vsBtc[p]!.btc }));
 

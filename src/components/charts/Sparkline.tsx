@@ -1,10 +1,6 @@
 import { extent, pad, project, smoothPath } from "@/lib/charts/geometry";
 import { tokens } from "@/lib/design/tokens";
 
-/**
- * Tiny static trend line. Server-renderable (no hooks): drawn in a fixed viewBox
- * and stretched to its box, with a non-scaling stroke so it stays crisp.
- */
 export function Sparkline({
   values,
   width = 96,

@@ -16,14 +16,9 @@ export interface TopicOption {
   key: string;
   label: string;
   on: boolean;
-  /** No data for it right now. */
   missing: boolean;
 }
 
-/**
- * Topic + format pickers, live preview and in-browser MP4 export, shared by the
- * market briefing and the coin video. The caller owns the choices; this owns the export.
- */
 export function VideoStudio<P extends Record<string, unknown>>({
   id,
   component,
@@ -50,7 +45,6 @@ export function VideoStudio<P extends Record<string, unknown>>({
   topics: TopicOption[];
   onToggle: (key: string) => void;
   fileName: string;
-  /** Rendered above the topic list (e.g. the coin picker). */
   before?: ReactNode;
   notes?: ReactNode;
 }) {
@@ -75,8 +69,6 @@ export function VideoStudio<P extends Record<string, unknown>>({
     setExp({ kind: "idle" });
   };
 
-  // Remounts the preview when what it shows changes. A coin change remounts the whole
-  // studio (keyed by the page), which aborts any export through the unmount cleanup.
   const propsKey = JSON.stringify([id, format, sound, playable.map((t) => t.key)]);
   const silent = !sound.music && !sound.effects;
 
@@ -102,7 +94,6 @@ export function VideoStudio<P extends Record<string, unknown>>({
         audioBitrate: "high",
         videoBitrate: "high",
         signal: controller.signal,
-        // Daybreak is built by an individual, which the Remotion Free License covers (remotion.dev/license).
         licenseKey: "free-license",
         onProgress: (p) => setExp({ kind: "rendering", progress: p.progress }),
       });

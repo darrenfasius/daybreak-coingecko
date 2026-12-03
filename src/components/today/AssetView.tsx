@@ -56,7 +56,6 @@ export function AssetView({ asset }: { asset: AssetDetail }) {
   );
 }
 
-/** Where the current price sits between the period's low and high. */
 function RangeBar({ series, price, period }: { series: [number, number][]; price: number; period: Period }) {
   if (series.length < 2 || !Number.isFinite(price)) return null;
   const values = series.map((p) => p[1]);

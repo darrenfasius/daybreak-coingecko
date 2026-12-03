@@ -16,7 +16,6 @@ async function safe<T>(name: string, fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
-/** Today's briefing props, from the same cached loaders as the Today page. */
 export async function getBriefingData(now: number): Promise<BriefingData> {
   const [overview, bitcoin, sentiment, leverage, flows, movers, tradfi, whales, trending, newcoins, treasuries, insights] = await Promise.all([
     safe("overview", getOverview),

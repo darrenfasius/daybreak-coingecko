@@ -14,7 +14,6 @@ import { CROSSFADE } from "./schema";
 type D = CoinVideoData;
 const dir = (v: number) => (v >= 0 ? "rose" : "fell");
 
-/** Small coin chip in the corner of every scene, so any clip of the video says which coin it is. */
 function CoinTag({ d }: { d: D }) {
   const { u } = useUnit();
   return (
@@ -130,7 +129,6 @@ function TradersScene({ d, t }: { d: D; t: NonNullable<D["traders"]> }) {
 function VsBtcScene({ d, v }: { d: D; v: NonNullable<D["vsbtc"]> }) {
   const frame = useCurrentFrame();
   const { u } = useUnit();
-  // Headline without the trailing numbers: the bars show them.
   const title = v.headline.replace(/ \([^)]*\)\.$/, "");
   const max = Math.max(...v.rows.flatMap((r) => [Math.abs(r.coin), Math.abs(r.btc)]), 0.1);
   return (
@@ -138,7 +136,6 @@ function VsBtcScene({ d, v }: { d: D; v: NonNullable<D["vsbtc"]> }) {
       eyebrow={`${d.symbol} compared with Bitcoin`}
       title={title}
       visual={(w, h) => {
-        // Grows into tall frames (9:16) instead of leaving the space empty.
         const s = Math.min(1.5, h / (v.rows.length * 170 * u), w / (620 * u));
         const labelW = 200 * u * s;
         const valW = 230 * u * s;
@@ -212,7 +209,6 @@ function InsightScene({ i }: { i: NonNullable<D["insight"]> }) {
       eyebrow="CoinGecko AI insight"
       title={i.title}
       visual={(w, h) => (
-        // As many whole lines as fit (at most 9), so the text never gets cut mid-line.
         <div style={{ width: w, fontSize: 36 * u, lineHeight: 1.45, color: tokens.text2, fontFamily: FONT, display: "-webkit-box", WebkitLineClamp: Math.max(2, Math.min(9, Math.floor(h / (36 * 1.45 * u)))), WebkitBoxOrient: "vertical", overflow: "hidden", ...riseStyle(frame, 26, u) }}>
           {i.description}
         </div>
@@ -229,7 +225,6 @@ function NewsScene({ d, n }: { d: D; n: NonNullable<D["news"]> }) {
       eyebrow="Latest news"
       title={`${d.symbol} in the headlines`}
       visual={(w, h) => {
-        // Each headline: up to 2 lines at 36u × 1.3 + source line (~36u) + gap (34u) ≈ 165u.
         const s = Math.min(1, h / (n.items.length * 170 * u));
         return (
           <div style={{ width: w, display: "flex", flexDirection: "column", gap: 34 * u * s, fontFamily: FONT }}>
@@ -267,7 +262,6 @@ function topicScene(t: CoinTopic, d: D): ReactNode {
   }
 }
 
-/** One coin, start to finish: intro → chosen scenes → takeaways. Length matches coinVideoDuration(). */
 export function CoinBriefing({ data, topics, sound }: CoinVideoProps) {
   const timeline = coinVideoTimeline(data, topics);
   const node = (key: "intro" | CoinTopic | "outro") =>

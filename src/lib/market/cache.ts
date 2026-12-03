@@ -1,11 +1,6 @@
 import "server-only";
 import { db, migrate } from "../db";
 
-/**
- * Caches a computed, JSON-serialisable result in the database for `ttlSeconds`.
- * Used for derived views that need many API calls (money flows, TradFi comparison),
- * so a page view reads one row instead of recomputing. Concurrent callers share one computation.
- */
 const inflight = new Map<string, Promise<unknown>>();
 
 export async function cachedJson<T>(key: string, ttlSeconds: number, compute: () => Promise<T>): Promise<T> {

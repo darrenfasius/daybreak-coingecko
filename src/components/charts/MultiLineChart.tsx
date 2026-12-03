@@ -10,15 +10,10 @@ export interface Line {
   id: string;
   label: string;
   color: string;
-  /** Performance indexed to 100 at the start. */
   series: [number, number][];
   emphasis?: boolean;
 }
 
-/**
- * Several performance lines on one shared scale, all starting at 100, so
- * "which did better since X" is read straight off the chart.
- */
 export function MultiLineChart({
   lines,
   height = 240,
@@ -44,7 +39,6 @@ export function MultiLineChart({
     const x = linearScale({ min: tMin, max: tMax }, [0, width - 56]);
     const y = linearScale(yDomain, [height - 8, 8]);
     const projected = lines.map((l) => ({ ...l, pts: l.series.map(([t, v]) => [x(t), y(v)] as XY) }));
-    // End labels are spread apart so close finishes stay readable; a leader line links each to its line.
     const labelY = spreadLabels(
       projected.map((l) => l.pts[l.pts.length - 1]?.[1] ?? 0),
       13,

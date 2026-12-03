@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 
-/** Tracks an element's content width so SVG charts can render at true pixel size. */
 export function useWidth<T extends HTMLElement>(initial = 0) {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(initial);

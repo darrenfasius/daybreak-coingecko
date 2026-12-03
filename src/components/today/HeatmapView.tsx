@@ -22,11 +22,6 @@ interface Tile extends Rect {
   member: MemberResult;
 }
 
-/**
- * Narrative heatmap: sectors as blocks, coins as tiles. Tile size = attention
- * (24h trading volume) or market cap; color = % change over the chosen period.
- * Controlled by MindshareView, which owns the period, size mode and included sectors.
- */
 export function HeatmapView({
   flows,
   period,
@@ -114,7 +109,6 @@ export function HeatmapView({
             {layout.tiles.map((t, i) => {
               const pct = t.member.change[period];
               const big = Math.min(t.w, t.h);
-              // Fit the symbol to the tile: Geist semibold caps average ~0.64em per character.
               const symbolFit = (t.w - 8) / (Math.max(2, t.member.symbol.length) * 0.64);
               const font = Math.min(20, big / 3.2, symbolFit);
               const showSym = font >= 9 && t.h > 20;

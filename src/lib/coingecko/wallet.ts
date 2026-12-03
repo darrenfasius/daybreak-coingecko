@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { cgGet } from "./client";
 
-/**
- * CoinGecko on-chain wallet endpoints. A request may only mix networks of the same VM
- * family, so Solana and EVM addresses are queried separately.
- */
-
 export const EVM_NETWORKS = ["eth", "base", "arbitrum", "optimism", "polygon_pos", "bsc", "avax"] as const;
 export type WalletKind = "solana" | "evm";
 export const networksFor = (kind: WalletKind) => (kind === "solana" ? "solana" : EVM_NETWORKS.join(","));

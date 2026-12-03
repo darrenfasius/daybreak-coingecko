@@ -1,6 +1,5 @@
 import { clean, type Period, type Series } from "./series";
 
-/** CoinGecko Fear & Greed: 0–100 with a sentiment label. */
 export const FNG_BANDS = [
   { max: 24, key: "extreme_fear", label: "Extreme fear" },
   { max: 44, key: "fear", label: "Fear" },
@@ -18,7 +17,6 @@ export interface FearGreed {
   label: string;
   history: Series;
   compare: Partial<Record<Period, { from: number; label: string; delta: number; date: string }>>;
-  /** Plain-language reading of where sentiment is and where it came from. */
   summary: string;
 }
 
@@ -26,12 +24,6 @@ const DAY = 86_400_000;
 const DAYS_BACK: Record<Period, number> = { "1D": 1, "1W": 7, "1M": 30 };
 const utcDate = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-/**
- * The index is published once per UTC day, so comparisons go by calendar date:
- * "yesterday" is the reading dated the previous UTC day, "last week" the one 7 dates back.
- * (Comparing to "the point nearest 24h ago" would pick today's own reading in the afternoon.)
- * `now` is the time of the live reading.
- */
 export function buildFearGreed(points: [number, number, string][], current: { value: number } | undefined, now: number): FearGreed | null {
   const history = clean(points.map(([t, v]) => [t, v] as [number, number]));
   const value = current?.value ?? history[history.length - 1]?.[1];

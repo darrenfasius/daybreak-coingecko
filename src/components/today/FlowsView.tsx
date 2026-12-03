@@ -9,7 +9,6 @@ import { formatPct, formatSignedUsd, formatUsd } from "@/lib/format";
 import type { FlowsResult } from "@/lib/market/flows";
 import { PERIOD_LABEL, type Period } from "@/lib/market/series";
 
-/** Where value moved: per-bucket market value change, plus share of the market now vs then. */
 export function FlowsView({ flows }: { flows: FlowsResult }) {
   const [period, setPeriod] = useState<Period>("1W");
   const [mode, setMode] = useState<"usd" | "pct">("usd");
@@ -29,7 +28,6 @@ export function FlowsView({ flows }: { flows: FlowsResult }) {
   );
   const stables = flows.buckets.find((b) => b.id === "stablecoins");
   const sc = stables?.change[period];
-  // "Held up best / fell most" is about performance, so rank by % regardless of the $ / % view.
   const byPct = flows.buckets.filter((b) => b.id !== "stablecoins" && b.change[period]).sort((a, b) => b.change[period]!.pct - a.change[period]!.pct);
   const best = byPct[0];
   const worst = byPct.at(-1);
@@ -84,7 +82,6 @@ export function FlowsView({ flows }: { flows: FlowsResult }) {
   );
 }
 
-/** 100% strip of market share now, with each bucket's share change. */
 function ShareStrip({ flows, period }: { flows: FlowsResult; period: Period }) {
   const reduce = useReducedMotion();
   const buckets = [...flows.buckets].filter((b) => b.share.now > 0).sort((a, b) => b.share.now - a.share.now);

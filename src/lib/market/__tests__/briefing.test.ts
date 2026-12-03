@@ -72,7 +72,6 @@ describe("buildBriefing", () => {
   });
 
   it("ranks sector flows by % and leaves stablecoins out of the ranking", () => {
-    // BTC: -2.4B on ~926B = -0.26%; Memes: -48M on ~13.5B = -0.36%; AI is up.
     expect(d.flows!.rows.map((r) => r.id)).toEqual(["ai", "bitcoin", "meme"]);
     expect(d.flows!.stablecoinChange).toBeGreaterThan(0);
   });

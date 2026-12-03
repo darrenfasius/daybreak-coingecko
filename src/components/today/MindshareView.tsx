@@ -8,7 +8,6 @@ import { PERIOD_LABEL, type Period } from "@/lib/market/series";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
 import { HeatmapView, type SizeBy } from "./HeatmapView";
 
-/** The heavyweights a reader may want to leave out to see the narratives underneath. */
 const OPTIONAL = [
   { id: "bitcoin", label: "Bitcoin" },
   { id: "ethereum", label: "Ethereum" },

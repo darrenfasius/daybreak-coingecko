@@ -1,7 +1,3 @@
-/**
- * Live check of the coin page loader:
- *   pnpm check:coin [coin-id ...]
- */
 import { getCoinPage } from "../src/lib/market/data/coin";
 
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : ["jupiter-exchange-solana", "bonk", "chainlink", "bitcoin"];

@@ -8,10 +8,6 @@ export interface JumpItem {
   label: string;
 }
 
-/**
- * Sticky in-page navigation. Highlights the section currently in view
- * (the last one whose top has passed the bar) and scrolls smoothly on click.
- */
 export function JumpNav({ items }: { items: JumpItem[] }) {
   const [active, setActive] = useState(items[0]?.id);
 

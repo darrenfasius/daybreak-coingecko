@@ -1,8 +1,3 @@
-/**
- * Live check of every Today-page data function against the real API:
- *   pnpm check:market
- * Prints a compact summary per section plus timing, and fails loudly on errors.
- */
 import { getAssetDetail, getOverview, getTicker } from "../src/lib/market/data/overview";
 import { getFlows } from "../src/lib/market/data/flows";
 import {

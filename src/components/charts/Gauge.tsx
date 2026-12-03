@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { gaugeArc, gaugePoint } from "@/lib/charts/geometry";
 import { tokens } from "@/lib/design/tokens";
 
-/** Fear & Greed bands, left (fear) to right (greed). Matches lib/market/sentiment.ts. */
 const BANDS = [
   { from: 0, to: 24, color: tokens.down },
   { from: 25, to: 44, color: "#ff9a62" },
@@ -18,7 +17,6 @@ export function bandColor(value: number): string {
   return (BANDS.find((b) => value <= b.to) ?? BANDS[BANDS.length - 1]).color;
 }
 
-/** Semicircle gauge with an animated needle and count-up value. */
 export function Gauge({ value, label, size = 220 }: { value: number; label: string; size?: number }) {
   const reduce = useReducedMotion();
   const cx = size / 2;
@@ -26,7 +24,6 @@ export function Gauge({ value, label, size = 220 }: { value: number; label: stri
   const radius = size * 0.42;
   const v = useMotionValue(reduce ? value : 0);
   const display = useTransform(v, (x) => Math.round(x).toString());
-  // Needle tip follows the animated value along the arc (computed, not CSS-rotated, so it works in every browser).
   const tipX = useTransform(v, (x) => gaugePoint(x, cx, cy, radius - 18)[0]);
   const tipY = useTransform(v, (x) => gaugePoint(x, cx, cy, radius - 18)[1]);
 

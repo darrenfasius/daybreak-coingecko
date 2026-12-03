@@ -1,6 +1,5 @@
 import { CoinIcon } from "../ui/CoinIcon";
 
-/** Coin logo, name and ticker: heads every card on a coin page so a shared image says which coin it is. */
 export function CoinBadge({ image, name, symbol, size = "sm" }: { image: string | null; name: string; symbol: string; size?: "sm" | "lg" }) {
   const lg = size === "lg";
   return (

@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { cgGet } from "./client";
 
-/** Per-coin endpoints for the coin page. */
-
 const num = z.union([z.string(), z.number(), z.null()]).transform((v) => (v === null ? NaN : Number(v)));
 const usd = z.object({ usd: z.number().nullish() }).partial().nullish();
 
@@ -85,11 +83,6 @@ export async function getHoldersChart(network: string, token: string, days: 7 | 
   );
 }
 
-/**
- * On-chain network ID for a coin's contract, read from its GeckoTerminal URL
- * (https://www.geckoterminal.com/{network}/tokens/{address}), so no hand-kept mapping
- * between CoinGecko platform IDs and on-chain network IDs is needed.
- */
 export function onchainToken(detail: Pick<CoinDetail, "asset_platform_id" | "detail_platforms">): { network: string; address: string } | null {
   const platforms = detail.detail_platforms ?? {};
   const order = [detail.asset_platform_id, "solana", ...Object.keys(platforms)].filter((x): x is string => !!x);
@@ -111,19 +104,11 @@ export const UnderlyingOneSchema = z.array(
     total_volume: z.number().nullable(),
   }),
 );
-/** Futures open interest for one coin, or null if it has no listed futures. */
 export async function getCoinOpenInterest(id: string) {
   const rows = UnderlyingOneSchema.parse(await cgGet("/derivatives/underlyings", { coin_ids: id, underlying_type: "coin" }, 300));
   return rows.find((r) => r.id === id && (r.open_interest ?? 0) > 0) ?? null;
 }
 
-// ---------------------------------------------------------------- supply, traders, trades, pools
-
-/**
- * GET /coins/{id}/supply_breakdown (Analyst+). Labelled non-circulating wallets exist only
- * for some coins (e.g. Hyperliquid, LayerZero); for most the list is empty.
- * `percentage_of_total_supply` is a percent (0–100).
- */
 export const SupplyBreakdownSchema = z.object({
   supply_data: z.object({
     total_supply: z.number().nullish(),
@@ -141,7 +126,6 @@ export async function getSupplyBreakdown(id: string) {
 
 const numOrNull = z.union([z.string(), z.number(), z.null()]).transform((v) => (v === null ? null : Number.isFinite(Number(v)) ? Number(v) : null));
 
-/** GET /onchain/networks/{network}/tokens/{address}/top_traders (Analyst+). Lifetime figures per wallet. */
 export const TopTradersSchema = z.object({
   data: z.object({
     attributes: z.object({
@@ -171,7 +155,6 @@ export async function getTopTraders(network: string, token: string, count = 20) 
   ).data.attributes.traders;
 }
 
-/** GET /onchain/networks/{network}/tokens/{address}/trades (Analyst+). Last 24 hours, up to 300 trades. */
 export const TokenTradesSchema = z.object({
   data: z.array(
     z.object({
@@ -194,7 +177,6 @@ export async function getTokenTrades(network: string, token: string, minUsd: num
   );
 }
 
-/** GET /onchain/networks/{network}/tokens/{address}/pools. First page: up to 20 pools. */
 export const TokenPoolsSchema = z.object({
   data: z.array(
     z.object({

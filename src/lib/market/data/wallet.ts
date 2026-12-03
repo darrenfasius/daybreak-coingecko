@@ -18,7 +18,6 @@ export interface WalletOverview {
   kind: WalletKind;
   view: WalletView;
   pnl: WalletPnl | null;
-  /** Parts that couldn't be loaded, so the UI can say so instead of showing zeros. */
   unavailable: string[];
 }
 
@@ -26,7 +25,6 @@ export function walletKind(address: string): WalletKind | null {
   return isSolanaAddress(address) ? "solana" : isEvmAddress(address) ? "evm" : null;
 }
 
-/** Holder trends are fetched for the largest Solana tokens only (one call each). */
 const HOLDER_TRENDS = 8;
 const UNLISTED_CHECKS = 30;
 
@@ -113,7 +111,6 @@ export async function getWalletOverview(address: string): Promise<WalletOverview
       .filter((r) => Number.isFinite(r.realizedUsd) || Number.isFinite(r.unrealizedUsd))
       .sort((a, b) => Math.abs(b.realizedUsd + b.unrealizedUsd) - Math.abs(a.realizedUsd + a.unrealizedUsd))
       .slice(0, 8);
-    // CoinGecko returns zeros (not an error) for wallets with no tracked trades; treat that as "no data".
     const hasTrades = p.total_tokens > 0 || rows.length > 0;
     if (hasTrades) pnl = { realizedUsd: p.total_realized_pnl_usd, unrealizedUsd: p.total_unrealized_pnl_usd, tokens: p.total_tokens, rows };
   } else unavailable.push("profit and loss");

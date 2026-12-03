@@ -8,7 +8,6 @@ import { FORMATS, type Format } from "@/video/schema";
 
 export const dynamic = "force-dynamic";
 
-/** Development-only: every scene in one format. /briefing/qa?format=square, add &coin=<id> for a coin video. */
 export default async function BriefingQaPage({ searchParams }: PageProps<"/briefing/qa">) {
   if (process.env.NODE_ENV === "production") notFound();
   const { format: f, coin } = await searchParams;

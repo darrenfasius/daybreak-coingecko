@@ -7,14 +7,9 @@ export interface DivergingRow {
   id: string;
   label: string;
   value: number;
-  /** Shown on the far side of the bar, e.g. "+2.1%". */
   sub?: string;
 }
 
-/**
- * Horizontal bars growing left (negative) or right (positive) from a centre line.
- * Used for "where value moved": inflows right in green, outflows left in red.
- */
 export function DivergingBars({ rows, format }: { rows: DivergingRow[]; format: (v: number) => string }) {
   const reduce = useReducedMotion();
   const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1e-9);

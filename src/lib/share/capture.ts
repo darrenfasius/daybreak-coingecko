@@ -3,19 +3,11 @@
 import { domToCanvas } from "modern-screenshot";
 import { tokens } from "../design/tokens";
 
-/**
- * Turns a section card into a share-ready PNG: the card captured at 2x, placed in a
- * Daybreak frame (dark canvas, first-light glow, faint grid) with a footer carrying the
- * brand, the date and the CoinGecko attribution, so every shared image is attributed.
- */
-
 const SCALE = 2;
 const PAD = 56 * SCALE;
 const FOOTER = 72 * SCALE;
-/** Elements marked with this attribute (e.g. the share buttons) are left out of captures. */
 export const SHARE_IGNORE_ATTR = "data-share-ignore";
 
-/** Loads a remote image through our same-origin proxy and returns it as a data URL. */
 async function viaProxy(url: string): Promise<string | false> {
   let u: URL;
   try {
@@ -23,7 +15,7 @@ async function viaProxy(url: string): Promise<string | false> {
   } catch {
     return false;
   }
-  if (u.origin === window.location.origin || u.protocol === "data:") return false; // let the library handle it
+  if (u.origin === window.location.origin || u.protocol === "data:") return false;
   const res = await fetch(`/api/img?url=${encodeURIComponent(u.href)}`);
   if (!res.ok) return false;
   const blob = await res.blob();
@@ -40,7 +32,6 @@ export async function captureCard(el: HTMLElement): Promise<HTMLCanvasElement> {
     scale: SCALE,
     backgroundColor: tokens.surface,
     filter: (node) => !(node instanceof Element && node.hasAttribute(SHARE_IGNORE_ATTR)),
-    // Remote images go through /api/img so images without CORS headers still embed.
     fetchFn: viaProxy,
     timeout: 15_000,
   });
@@ -93,7 +84,6 @@ export function composeShareImage(card: HTMLCanvasElement, opts: { date: string;
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available in this browser");
 
-  // Canvas + first light.
   ctx.fillStyle = tokens.bg;
   ctx.fillRect(0, 0, W, H);
   const warm = ctx.createRadialGradient(W * 0.08, -H * 0.05, 0, W * 0.08, -H * 0.05, Math.max(W, H) * 0.7);
@@ -107,7 +97,6 @@ export function composeShareImage(card: HTMLCanvasElement, opts: { date: string;
   ctx.fillStyle = cool;
   ctx.fillRect(0, 0, W, H);
 
-  // Faint grid fading downward.
   const step = 48 * SCALE;
   for (let x = 0; x <= W; x += step) {
     const grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -121,7 +110,6 @@ export function composeShareImage(card: HTMLCanvasElement, opts: { date: string;
     ctx.fillRect(0, y, W, 1);
   }
 
-  // The card, with rounded corners.
   const r = 16 * SCALE;
   ctx.save();
   ctx.beginPath();
@@ -135,7 +123,6 @@ export function composeShareImage(card: HTMLCanvasElement, opts: { date: string;
   ctx.roundRect(PAD, PAD, card.width, card.height, r);
   ctx.stroke();
 
-  // Footer: brand + date on the left, attribution on the right.
   const fy = PAD + card.height + PAD * 0.6 + FOOTER / 2;
   drawSun(ctx, PAD, fy - 15 * SCALE, 28 * SCALE);
   ctx.textBaseline = "middle";
@@ -155,7 +142,6 @@ export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode image"))), "image/png"));
 }
 
-/** Captures `el` into a framed PNG blob. */
 export async function renderShareImage(el: HTMLElement, date: string): Promise<Blob> {
   const fontFamily = getComputedStyle(document.body).fontFamily;
   const card = await captureCard(el);

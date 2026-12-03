@@ -6,7 +6,6 @@ import { Delta } from "../ui/Delta";
 const TONE_CLASS = { up: "bg-up-soft text-up", down: "bg-down-soft text-down", neutral: "bg-surface-3 text-text-2" } as const;
 const TONE_BAR = { up: "bg-up", down: "bg-down", neutral: "bg-text-3" } as const;
 
-/** What each tag means, shown once under the rows so nobody has to guess. */
 const LEGEND: { state: LeverageState; text: string }[] = [
   { state: "long_flush", text: "price down, bets down: traders who bet on a rise are closing out" },
   { state: "new_shorts", text: "price down, bets up: traders are betting it falls further" },
@@ -90,13 +89,11 @@ function Row({ r, maxPrice, maxOi }: { r: LeverageRow; maxPrice: number; maxOi: 
       <span className="font-medium text-text">{r.symbol}</span>
       <MiniBar pct={r.priceChange24hPct} max={maxPrice} />
       <MiniBar pct={r.oiChange24hPct} max={maxOi} />
-      {/* Fixed-width column, tags left-aligned: one clean edge under the header whatever the label length. */}
       <span className={`justify-self-start whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] leading-5 ${TONE_CLASS[tone]}`}>{STATE_TAG[r.reading.state]}</span>
     </li>
   );
 }
 
-/** Small bar growing left (down) or right (up) from a centre line, with the value beside it. */
 function MiniBar({ pct, max }: { pct: number; max: number }) {
   if (!Number.isFinite(pct)) return <span className="text-[11px] text-text-3">n/a</span>;
   const w = Math.min(50, (Math.abs(pct) / max) * 50);

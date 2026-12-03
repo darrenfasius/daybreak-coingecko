@@ -13,11 +13,6 @@ export interface SearchHit {
   change24h: number | null;
 }
 
-/**
- * Coin search for the search box and widget. With a query: CoinGecko's top matches.
- * Without one: what's trending on CoinGecko. Both are enriched with price and 24h change
- * from /coins/markets in one batched call; coins with no market data keep nulls.
- */
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams.get("q")?.trim() ?? "";
   if (q.length > 50) return Response.json({ mode: "search", coins: [] });

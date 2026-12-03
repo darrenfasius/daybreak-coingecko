@@ -11,7 +11,6 @@ import { Delta } from "../ui/Delta";
 
 type Result = { status: "loading"; hits?: SearchHit[] } | { status: "done"; mode: "search" | "trending"; hits: SearchHit[] } | { status: "error"; message: string };
 
-/** Fetches /api/search for `q` (trending when empty), debounced; a newer query aborts the older request. */
 function useCoinSearch(q: string): Result {
   const term = q.trim();
   const [result, setResult] = useState<{ term: string; r: Result } | null>(null);
@@ -36,7 +35,6 @@ function useCoinSearch(q: string): Result {
     };
   }, [term]);
   if (result && result.term === term) return result.r;
-  // While a new search runs, keep showing the previous search's matches (not trending ones).
   const prev = result && result.term && term && result.r.status === "done" ? result.r.hits : undefined;
   return { status: "loading", hits: prev };
 }
@@ -48,10 +46,6 @@ const SearchIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-/**
- * Coin search: input plus results with logo, rank, price and 24h change.
- * Used in the header dialog and as the Today page widget.
- */
 export function CoinSearchPanel({
   variant,
   autoFocus = false,
@@ -63,7 +57,6 @@ export function CoinSearchPanel({
   autoFocus?: boolean;
   onNavigate?: () => void;
   onEscape?: () => void;
-  /** Replaces the default "open the coin page" action. */
   onSelect?: (h: SearchHit) => void;
 }) {
   const [q, setQ] = useState("");
@@ -104,7 +97,6 @@ export function CoinSearchPanel({
   };
 
   const dialog = variant === "dialog";
-  // The widget shows trending coins as compact chips until the user types.
   const chips = !dialog && !searching;
 
   return (

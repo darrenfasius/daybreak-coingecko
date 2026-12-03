@@ -43,11 +43,8 @@ describe("detectGlitch", () => {
 
 describe("computeFlows", () => {
   const inputs: BucketInput[] = [
-    // Stablecoins grow 1% over the month (money minted).
     { def: { id: "stable", label: "Stablecoins" }, members: [member("usdt", series((i) => 100e9 * (1 + (0.01 * i) / HOURS)), 50e9)] },
-    // Bitcoin falls 10% over the month, steadily.
     { def: { id: "btc", label: "Bitcoin" }, members: [member("bitcoin", series((i) => 1000e9 * (1 - (0.1 * i) / HOURS)), 40e9)] },
-    // A bucket with one glitched member and one good member.
     {
       def: { id: "rwa", label: "RWA" },
       members: [member("good", series(() => 10e9), 1e9), member("glitch", series((i) => (i > HOURS - 5 ? 50e9 : 5e9)), 9e9)],
@@ -57,7 +54,6 @@ describe("computeFlows", () => {
   const get = (id: string) => r.buckets.find((b) => b.id === id)!;
 
   it("reports value change per period from each bucket's own history", () => {
-    // 1M = 30 days = 720 hours back from the last point (hour 744).
     const btcAt = (i: number) => 1000e9 * (1 - (0.1 * i) / HOURS);
     const from = btcAt(HOURS - 720);
     const to = btcAt(HOURS);
@@ -135,7 +131,6 @@ describe("downsample", () => {
 });
 
 describe("attentionShares", () => {
-  // Volume history: A steady at 60, B grows from 20 to 40 over the month, C (stable) huge.
   const vol = (f: (i: number) => number) => series(f);
   const inputs: BucketInput[] = [
     { def: { id: "a", label: "A" }, members: [{ ...member("a1", series(() => 1e9)), volumes: vol(() => 60) }] },

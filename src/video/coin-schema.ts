@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { durationFor, SoundSchema, timelineFor, type TimelineEntry } from "./schema";
 
-/**
- * Everything a single-coin video shows, built from the coin page data
- * (lib/market/coin-video.ts), so every number traces back to CoinGecko.
- */
-
 export const COIN_TOPICS = ["price", "holders", "owners", "traders", "vsbtc", "futures", "insight", "news"] as const;
 export type CoinTopic = (typeof COIN_TOPICS)[number];
 
@@ -28,17 +23,14 @@ export const CoinVideoDataSchema = z.object({
   id: z.string(),
   name: z.string(),
   symbol: z.string(),
-  /** Same-origin (proxied) logo URL, or null. */
   image: z.string().nullable(),
   rank: z.number().nullable(),
-  /** Short plain-language lines for the outro. */
   takeaways: z.array(z.string()),
   price: z
     .object({ price: z.number(), change24hPct: z.number().nullable(), change7dPct: z.number().nullable(), chart: z.array(point), athChangePct: z.number().nullable(), marketCap: z.number().nullable() })
     .nullable(),
   holders: z.object({ now: z.number(), change7dPct: z.number().nullable(), change30dPct: z.number().nullable(), chart: z.array(point) }).nullable(),
   owners: z.object({ top10Share: z.number(), top: z.array(z.object({ label: z.string(), pct: z.number() })) }).nullable(),
-  /** `headline` is the same sentence the coin page uses, for the week when available. */
   traders: z
     .object({
       count: z.number(),
@@ -50,7 +42,6 @@ export const CoinVideoDataSchema = z.object({
     })
     .nullable(),
   vsbtc: z.object({ headline: z.string(), rows: z.array(z.object({ period: z.string(), coin: z.number(), btc: z.number() })) }).nullable(),
-  /** `lean`: which way traders are betting, in plain words (from the funding rate). */
   futures: z.object({ openInterest: z.number(), change24hPct: z.number().nullable(), lean: z.string().nullable() }).nullable(),
   insight: z.object({ title: z.string(), description: z.string() }).nullable(),
   news: z.object({ items: z.array(z.object({ title: z.string(), source: z.string().nullable() })) }).nullable(),

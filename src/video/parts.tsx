@@ -4,8 +4,6 @@ import { areaPath, extent, gaugeArc, gaugePoint, pad, project, smoothPath } from
 import { tokens } from "@/lib/design/tokens";
 import { FONT, MONO, progress, riseStyle, useUnit } from "./motion";
 
-/** Area chart that draws itself left to right from `start`. */
-/** `uid` keeps SVG ids unique: two scenes are on screen together during a crossfade. */
 export function VideoArea({ uid, series, width, height, start, color }: { uid: string; series: [number, number][]; width: number; height: number; start: number; color?: string }) {
   const frame = useCurrentFrame();
   const p = progress(frame, start, 45);
@@ -35,7 +33,6 @@ export function VideoArea({ uid, series, width, height, start, color }: { uid: s
   );
 }
 
-/** Fear & Greed gauge whose needle sweeps from 0 to the value. */
 export function VideoGauge({ value, size, start }: { value: number; size: number; start: number }) {
   const frame = useCurrentFrame();
   const v = value * progress(frame, start, 40);
@@ -70,11 +67,6 @@ export interface VideoRow {
   sub?: string;
 }
 
-/**
- * Rows of bars that grow in one after another.
- *  - "diverging": bars grow left (negative) or right (positive) from a centre line
- *  - "share": bars grow from the left, length relative to the largest value
- */
 export function BarRows({
   rows,
   start,
@@ -89,14 +81,11 @@ export function BarRows({
   mode: "diverging" | "share";
   format: (v: number) => string;
   width: number;
-  /** Space available; rows shrink to fit it. */
   height: number;
   highlight?: string;
 }) {
   const frame = useCurrentFrame();
   const { u: base } = useUnit();
-  // A row at full size: value line (32u × 1.2) + sub line (20u × 1.2) + gap (22u) ≈ 85u,
-  // plus a little slack for the centre-line overhang. Scale everything down to fit.
   const hasSub = rows.some((r) => r.sub);
   const rowUnits = (hasSub ? 85 : 62) + 6;
   const u = base * Math.min(1, height / (rows.length * rowUnits * base));
@@ -141,7 +130,6 @@ export function BarRows({
   );
 }
 
-/** Signed % pill used next to big numbers. */
 export function Pill({ pct, start }: { pct: number; start: number }) {
   const frame = useCurrentFrame();
   const { u } = useUnit();
@@ -163,11 +151,6 @@ export function Pill({ pct, start }: { pct: number; start: number }) {
   );
 }
 
-/**
- * Coin logo for the video. `src` must be same-origin (see lib/images.ts proxiedImage)
- * so the browser renderer can draw it. A lettered disc sits underneath, so a missing or
- * failed image still shows the ticker.
- */
 export function VideoCoinLogo({ src, symbol, size }: { src: string | null; symbol: string; size: number }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -199,17 +182,14 @@ export interface VideoCoinRow {
   label: string;
   sub?: string;
   image: string | null;
-  /** Right-hand value text and its colour. */
   value: string;
   tone: "up" | "down" | "neutral";
   note?: string;
 }
 
-/** List of coins with logo, ticker, name and a coloured value; rows rise in one by one and shrink to fit. */
 export function CoinRows({ rows, start, width, height }: { rows: VideoCoinRow[]; start: number; width: number; height: number }) {
   const frame = useCurrentFrame();
   const { u: base } = useUnit();
-  // Logo row ≈ 64u + gap 26u; a second line on the right (note) needs more.
   const rowUnits = rows.some((r) => r.note) ? 124 : 104;
   const u = base * Math.min(1, height / (rows.length * rowUnits * base));
   const color = { up: tokens.up, down: tokens.down, neutral: tokens.text2 };

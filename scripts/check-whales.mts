@@ -1,4 +1,3 @@
-/** Live check of Today's whale watch: pnpm check:whales */
 import { getWhaleWatch } from "../src/lib/market/data/whales";
 
 const t = Date.now();

@@ -2,11 +2,6 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { tokens } from "@/lib/design/tokens";
 import { FONT, useUnit } from "./motion";
 
-/**
- * Dark canvas with the Daybreak first-light glow drifting slowly, and a grid fading out
- * downward. Drawn as plain SVG (radial gradients, lines, a gradient overlay) rather than
- * CSS gradients and masks, because the in-browser MP4 renderer only draws the former.
- */
 export function Background() {
   const frame = useCurrentFrame();
   const { u, width, height } = useUnit();
@@ -47,7 +42,6 @@ export function Background() {
   );
 }
 
-/** The sunrise mark, drawn for video (no CSS variables, explicit colors). */
 export function SunMark({ size, rise = 1, rays = 1 }: { size: number; rise?: number; rays?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24">
@@ -70,7 +64,6 @@ export function SunMark({ size, rise = 1, rays = 1 }: { size: number; rise?: num
   );
 }
 
-/** Persistent footer: brand, date, and the CoinGecko attribution required on every frame of data. */
 export function Footer({ date }: { date: string }) {
   const { u } = useUnit();
   return (

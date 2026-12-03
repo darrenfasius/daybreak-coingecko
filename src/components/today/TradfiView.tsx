@@ -13,11 +13,6 @@ const BITCOIN = "bitcoin";
 const BTC_COLOR = "#f7931a";
 const KIND_LABEL: Record<TradfiAsset["kind"], string> = { crypto: "Crypto", stock: "Stock", etf: "Index", commodity: "Commodity" };
 
-/**
- * Crypto vs traditional assets, made readable:
- *  1. one ranked bar per asset (growing left/right from 0), the main read;
- *  2. a head-to-head chart of just two lines, Bitcoin vs the asset you pick.
- */
 export function TradfiView({ assets }: { assets: TradfiAsset[] }) {
   const [period, setPeriod] = useState<Period>("1W");
   const [rival, setRival] = useState("spdr-s-p-500-etf-trust");
@@ -45,7 +40,6 @@ export function TradfiView({ assets }: { assets: TradfiAsset[] }) {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        {/* Ranked bars */}
         <ol className="space-y-1">
           {ranked.map((a, i) => {
             const pct = a.change[period]!;
@@ -91,7 +85,6 @@ export function TradfiView({ assets }: { assets: TradfiAsset[] }) {
           })}
         </ol>
 
-        {/* Head to head */}
         <div className="rounded-xl border border-line bg-bg/40 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>

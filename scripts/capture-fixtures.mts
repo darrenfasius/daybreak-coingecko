@@ -1,9 +1,3 @@
-/**
- * Refreshes the recorded API responses used by the schema tests:
- *   pnpm fixtures
- * Writes to src/lib/coingecko/__tests__/fixtures/. Responses contain only public
- * market data (no key). Large lists are trimmed to keep the repo small.
- */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 

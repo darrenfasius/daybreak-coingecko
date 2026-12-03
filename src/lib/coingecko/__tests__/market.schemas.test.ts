@@ -24,7 +24,6 @@ import {
 } from "../market";
 import { TokenInfoSchema, WalletBalancesSchema, WalletPnlSchema } from "../wallet";
 
-/** Recorded real responses (pnpm fixtures). These tests fail if CoinGecko changes a shape we rely on. */
 const fixture = (name: string) => JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures", `${name}.json`), "utf8"));
 
 const cases: [string, z.ZodTypeAny][] = [

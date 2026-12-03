@@ -5,7 +5,6 @@ import { PERIODS, type Period } from "@/lib/market/series";
 const LABEL: Record<Period, string> = { "1D": "1D", "1W": "1W", "1M": "1M" };
 const TITLE: Record<Period, string> = { "1D": "Compare with yesterday", "1W": "Compare with last week", "1M": "Compare with last month" };
 
-/** 1D / 1W / 1M toggle. Periods without data are disabled rather than hidden. */
 export function PeriodSwitch({
   value,
   onChange,

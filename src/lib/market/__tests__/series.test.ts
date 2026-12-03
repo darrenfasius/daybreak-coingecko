@@ -4,7 +4,6 @@ import { changeOver, clean, hasContinuousHistory, indexTo100, sumAligned, valueA
 const H = 3_600_000;
 const T0 = Date.UTC(2026, 10, 1);
 
-/** Hourly series for `days` days, value = hour index. */
 function hourly(days: number, f: (i: number) => number = (i) => i): Series {
   return Array.from({ length: days * 24 + 1 }, (_, i) => [T0 + i * H, f(i)] as [number, number]);
 }
@@ -73,7 +72,7 @@ describe("series", () => {
 
   it("sumAligned only keeps timestamps every series covers", () => {
     const a = hourly(1, () => 1);
-    const b = hourly(1, () => 2).slice(5); // starts 5h later
+    const b = hourly(1, () => 2).slice(5);
     const sum = sumAligned(a, [a, b], 30 * 60_000);
     expect(sum[0]).toEqual([T0 + 5 * H, 3]);
     expect(sum.length).toBe(a.length - 5);

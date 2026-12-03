@@ -6,7 +6,6 @@ import { downsample } from "../flows";
 export interface PeriodChange {
   pct: number;
   abs: number;
-  /** The timestamp actually compared against, so the UI can show "since 25 Nov". */
   fromT: number;
 }
 
@@ -22,11 +21,6 @@ export interface Overview {
   updatedAt: number;
 }
 
-/**
- * Total crypto market. 1D uses CoinGecko's rolling 24h change (exact). 1W/1M compare the
- * live total with the daily point nearest to 7/30 days ago (the chart is daily beyond 1 day),
- * and report that point's timestamp.
- */
 export async function getOverview(): Promise<Overview> {
   const [g, day, month] = await Promise.all([getGlobalRaw(), getMarketCapChart(1), getMarketCapChart(31)]);
   const total = g.total_market_cap.usd;
@@ -75,7 +69,6 @@ export interface AssetDetail {
   chart: Record<Period, Series>;
 }
 
-/** Price + history for one coin: 5-minute points for 1D, hourly for 1W/1M. */
 export async function getAssetDetail(id: string): Promise<AssetDetail> {
   const [[m], day, month] = await Promise.all([getCoinMarkets({ ids: [id], perPage: 1 }), getCoinChart(id, 1), getCoinChart(id, 31)]);
   if (!m) throw new Error(`No market data for ${id}`);
@@ -112,9 +105,7 @@ export interface TickerItem {
   change24h: number | null;
 }
 
-/** Top coins by market cap for the live ticker, without stablecoins. */
 export async function getTicker(): Promise<TickerItem[]> {
-  // Stablecoins (per CoinGecko's own category) and assets without a 24h change don't belong in a price-movement strip.
   const [rows, stables] = await Promise.all([
     getCoinMarkets({ perPage: 50, ttl: 60 }),
     getCoinMarkets({ category: "stablecoins", perPage: 100, ttl: 6 * 3600 }),
@@ -134,11 +125,9 @@ export interface PulseItem {
   price: number;
   change24h: number | null;
   change7d: number | null;
-  /** Hourly prices over the last 7 days (CoinGecko sparkline). */
   sparkline: number[];
 }
 
-/** The four largest non-stablecoin assets, with 7-day sparklines, for the pulse strip. */
 export async function getPulse(): Promise<PulseItem[]> {
   const [rows, stables] = await Promise.all([
     getCoinMarkets({ perPage: 12, sparkline: true, ttl: 120 }),

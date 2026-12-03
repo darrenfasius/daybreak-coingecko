@@ -9,13 +9,10 @@ import { useWidth } from "./useWidth";
 export interface AreaChartProps {
   series: [number, number][];
   height?: number;
-  /** Defaults to green/red by first-vs-last direction. */
   color?: string;
   formatValue: (v: number) => string;
   formatTime: (t: number) => string;
-  /** Show the low/high of the visible range at the right edge. */
   showRange?: boolean;
-  /** Draw a dashed reference line (e.g. the period's starting value). */
   baseline?: number;
   ariaLabel: string;
 }

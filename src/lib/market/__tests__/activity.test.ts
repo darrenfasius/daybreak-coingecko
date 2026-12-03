@@ -25,7 +25,6 @@ describe("whaleThreshold", () => {
 describe("summarizeWhales", () => {
   it("totals big buys and sells and says which side won", () => {
     const s = summarizeWhales([trade("buy", 50_000), trade("buy", 20_000), trade("sell", 15_000), trade("sell", 5_000)], "JUP", 10_000, NOW)!;
-    // The $5k sell is under the threshold.
     expect(s.buys).toEqual({ count: 2, usd: 70_000 });
     expect(s.sells).toEqual({ count: 1, usd: 15_000 });
     expect(s.net).toBe(55_000);
@@ -146,7 +145,6 @@ describe("buildWhaleWatch", () => {
       { id: "wif", symbol: "WIF", name: "dogwifhat", image: null, whales: w(30_000) },
       { id: "none", symbol: "NONE", name: "None", image: null, whales: null },
     ])!;
-    // BONK: sells of $90k + $200k, one $10k buy → net −$280k, the most one-sided.
     expect(ww.rows.map((r) => r.symbol)).toEqual(["BONK", "JUP", "WIF"]);
     expect(ww.checked).toBe(4);
     expect([ww.buying, ww.selling]).toEqual([2, 1]);

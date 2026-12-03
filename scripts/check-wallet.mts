@@ -1,8 +1,3 @@
-/**
- * Live check of the wallet overview against real addresses:
- *   pnpm check:wallet [address ...]
- * Defaults to a few public wallets (Solana and EVM).
- */
 import { getWalletOverview } from "../src/lib/market/data/wallet";
 
 const defaults = ["5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ", "GBrURzmtWujJRTA3Bkvo7ZgWuZYLMMwPCwre7BejJXnK", "0x9642b23ed1e01df1092b92641051881a322f5d4e"];

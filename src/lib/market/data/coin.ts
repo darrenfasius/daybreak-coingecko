@@ -57,9 +57,7 @@ export interface CoinPage {
   insights: { title: string; description: string; postedAt: number }[];
   news: { title: string; url: string; image: string | null; source: string | null; postedAt: number }[];
   takeaways: Takeaway[];
-  /** On-chain activity; each part is null when the token isn't on-chain or CoinGecko has no data. */
   whales: WhaleSummary | null;
-  /** Size a trade must reach to count as a whale trade; null when the token isn't on-chain. */
   whaleThreshold: number | null;
   traders: TraderSummary | null;
   liquidity: LiquiditySummary | null;

@@ -1,11 +1,5 @@
 import { PROXY_IMAGE_HOSTS } from "@/lib/images";
 
-/**
- * Same-origin image proxy for share-as-image captures. Some CoinGecko-hosted images
- * (newer coin logos, news thumbnails) don't send CORS headers, so the browser can't
- * embed them into a canvas. Only CoinGecko image hosts are allowed, and only images
- * are passed through, so this can't be used as an open proxy.
- */
 const ALLOWED_HOSTS = PROXY_IMAGE_HOSTS;
 const MAX_BYTES = 5 * 1024 * 1024;
 

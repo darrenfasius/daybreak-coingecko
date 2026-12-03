@@ -10,7 +10,6 @@ import { CoinIcon } from "../ui/CoinIcon";
 import { setChoices, useChoices } from "./choices";
 import { VideoStudio } from "./VideoStudio";
 
-/** Picker shown before a coin is chosen, and as "change coin" afterwards. */
 function CoinPicker({ onPicked, autoFocus = false }: { onPicked?: () => void; autoFocus?: boolean }) {
   const router = useRouter();
   return (
@@ -39,7 +38,6 @@ export function CoinStudioEmpty({ error }: { error?: string }) {
   );
 }
 
-/** A video about one coin. Format is shared with the market briefing; topics start with everything available. */
 export function CoinStudio({ data }: { data: CoinVideoData }) {
   const choices = useChoices();
   const [topics, setTopics] = useState<CoinTopic[]>([...COIN_TOPICS]);

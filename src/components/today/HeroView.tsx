@@ -23,7 +23,6 @@ export function HeroView({ overview, digest, dateLabel }: { overview: Overview; 
 
   return (
     <section className="grid gap-6 lg:grid-cols-[1.05fr_1fr]">
-      {/* Digest */}
       <div className="flex min-w-0 flex-col gap-8 py-2 lg:pt-4">
         <div>
           <p className="eyebrow">Market brief · {dateLabel}</p>
@@ -47,7 +46,6 @@ export function HeroView({ overview, digest, dateLabel }: { overview: Overview; 
         </ul>
       </div>
 
-      {/* Total market */}
       <div className="card min-w-0 p-5 sm:p-6" data-share-card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

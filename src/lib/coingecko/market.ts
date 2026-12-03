@@ -1,16 +1,8 @@
 import { z } from "zod";
 import { cgGet } from "./client";
 
-/**
- * Typed wrappers for CoinGecko's market-wide endpoints (global, sentiment,
- * derivatives, categories, movers, news, RWAs, treasuries). Each schema was
- * written against a real response; see src/lib/coingecko/__tests__/market.schemas.test.ts.
- */
-
 const pair = z.tuple([z.number(), z.number()]);
 const numStr = z.union([z.string(), z.number()]).transform(Number);
-
-// ---------------------------------------------------------------- global
 
 export const GlobalSchema = z.object({
   data: z.object({
@@ -32,7 +24,6 @@ export async function getGlobalRaw() {
 export const MarketCapChartSchema = z.object({
   market_cap_chart: z.object({ market_cap: z.array(pair), volume: z.array(pair) }),
 });
-/** Total crypto market cap + volume history. days=1 → ~hourly, days>1 → daily points. */
 export async function getMarketCapChart(days: number) {
   return MarketCapChartSchema.parse(
     await cgGet("/global/market_cap_chart", { days, vs_currency: "usd" }, days <= 1 ? 300 : 1800),
@@ -50,8 +41,6 @@ export const DefiSchema = z.object({
 export async function getDefiGlobal() {
   return DefiSchema.parse(await cgGet("/global/decentralized_finance_defi", {}, 600)).data;
 }
-
-// ---------------------------------------------------------------- coins
 
 export const CoinMarketSchema = z.object({
   id: z.string(),
@@ -101,7 +90,6 @@ export const MarketChartSchema = z.object({
   market_caps: z.array(pair),
   total_volumes: z.array(pair),
 });
-/** /coins/{id}/market_chart. days=1 → 5-minute points, 2–90 → hourly, >90 → daily. */
 export async function getCoinChart(id: string, days: number) {
   return MarketChartSchema.parse(
     await cgGet(`/coins/${id}/market_chart`, { vs_currency: "usd", days }, days <= 1 ? 300 : 1800),
@@ -132,10 +120,6 @@ export interface MoverRow {
   changePct: number;
 }
 
-/**
- * Top 30 gainers and losers among the top 1000 coins. The change field is named
- * per duration (usd_24h_change / usd_7d_change / usd_30d_change), normalised here.
- */
 export async function getGainersLosers(duration: "24h" | "7d" | "30d") {
   const raw = GainersLosersSchema.parse(
     await cgGet("/coins/top_gainers_losers", { vs_currency: "usd", duration, top_coins: 1000 }, 300),
@@ -158,8 +142,6 @@ export const NewCoinsSchema = z.array(
 export async function getNewCoins() {
   return NewCoinsSchema.parse(await cgGet("/coins/list/new", {}, 600));
 }
-
-// ---------------------------------------------------------------- categories & trending
 
 export const CategorySchema = z.object({
   id: z.string(),
@@ -215,8 +197,6 @@ export async function getTrending() {
   return TrendingSchema.parse(await cgGet("/search/trending", {}, 600));
 }
 
-// ---------------------------------------------------------------- derivatives
-
 export const UnderlyingSchema = z.object({
   id: z.string(),
   symbol: z.string(),
@@ -236,8 +216,6 @@ export async function getDerivativeUnderlyings(perPage = 25) {
     .array(UnderlyingSchema)
     .parse(await cgGet("/derivatives/underlyings", { per_page: perPage, order: "open_interest_desc", underlying_type: "coin" }, 300));
 }
-
-// ---------------------------------------------------------------- news & insights
 
 export const InsightsSchema = z.array(
   z.object({ title: z.string(), description: z.string(), related_coin_ids: z.array(z.string()), posted_at: z.string() }),
@@ -261,8 +239,6 @@ export async function getNews() {
   return NewsSchema.parse(await cgGet("/news", {}, 600));
 }
 
-// ---------------------------------------------------------------- real-world assets
-
 export const RwaMarketSchema = z.object({
   id: z.string(),
   symbol: z.string(),
@@ -280,14 +256,11 @@ export async function getRwaMarkets(perPage = 50) {
 }
 
 export const RwaChartSchema = z.object({ tokenized_prices: z.array(pair) });
-/** Tokenized price history of a stock, ETF or commodity. Tokenized markets trade 24/7. */
 export async function getRwaChart(id: string, days: number) {
   return RwaChartSchema.parse(
     await cgGet(`/rwas/${id}/market_chart`, { vs_currency: "usd", days }, days <= 1 ? 300 : 1800),
   ).tokenized_prices;
 }
-
-// ---------------------------------------------------------------- treasuries
 
 export const TreasurySchema = z.object({
   total_holdings: z.number(),
@@ -309,8 +282,6 @@ export async function getPublicTreasury(coin: "bitcoin" | "ethereum" | "solana")
   return TreasurySchema.parse(await cgGet(`/companies/public_treasury/${coin}`, {}, 3600));
 }
 
-// ---------------------------------------------------------------- treasury entities & transactions
-
 export const EntitySchema = z.object({
   id: z.string(),
   symbol: z.string().nullish(),
@@ -319,7 +290,6 @@ export const EntitySchema = z.object({
 });
 export type Entity = z.infer<typeof EntitySchema>;
 
-/** Every company and government CoinGecko tracks holdings for (max 250 per page). */
 export async function getEntities(): Promise<Entity[]> {
   const out: Entity[] = [];
   for (const entity_type of ["company", "government"] as const) {
@@ -348,7 +318,6 @@ export const TreasuryTxSchema = z.object({
 });
 export type TreasuryTx = z.infer<typeof TreasuryTxSchema>["transactions"][number];
 
-/** A holder's disclosed buys and sells of one coin, newest first. */
 export async function getTreasuryTransactions(entityId: string, coinId: string): Promise<TreasuryTx[]> {
   return TreasuryTxSchema.parse(
     await cgGet(`/public_treasury/${entityId}/transaction_history`, { coin_ids: coinId, per_page: 100, order: "date_desc" }, 6 * 3600),

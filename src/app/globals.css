@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-/*
- * Daybreak design tokens. Dark market terminal.
- * Mirrored in src/lib/design/tokens.ts for charts and video frames.
- */
 :root {
   --bg: #07080a;
   --surface: #0e1013;
@@ -66,14 +62,12 @@ body {
   color: var(--text);
 }
 
-/* Numbers always line up. */
 .num {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
 
-/* Card surface: hairline border, subtle top highlight, no drop shadow. */
 .card {
   position: relative;
   background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
@@ -102,7 +96,6 @@ body {
   color: var(--text-3);
 }
 
-/* Segmented control (1D / 1W / 1M). */
 .segmented {
   display: inline-flex;
   padding: 3px;
@@ -129,7 +122,6 @@ body {
   color: var(--text);
 }
 
-/* Live ticker. Pauses on hover; respects reduced motion. */
 @keyframes ticker {
   from {
     transform: translateX(0);
@@ -145,7 +137,6 @@ body {
   animation-play-state: paused;
 }
 
-/* Skeleton shimmer for streaming sections. */
 @keyframes shimmer {
   from {
     background-position: 200% 0;
@@ -168,7 +159,6 @@ body {
   }
 }
 
-/* In the base layer so a component can replace it with its own focus style. */
 @layer base {
   :focus-visible {
     outline: 2px solid var(--accent);
@@ -177,7 +167,6 @@ body {
   }
 }
 
-/* Card hover: the hairline brightens, nothing jumps. */
 .card {
   transition: border-color 250ms var(--ease-out);
 }
@@ -185,10 +174,6 @@ body {
   border-color: var(--line-strong);
 }
 
-/*
- * Daybreak glow: warm first light at the top-left of the page fading into the
- * blue of the UI, over a faint grid that fades out downward. Purely decorative.
- */
 .daybreak-glow {
   position: absolute;
   inset: 0 0 auto 0;

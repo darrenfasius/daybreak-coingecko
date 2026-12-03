@@ -1,11 +1,5 @@
 import { z } from "zod";
 
-/**
- * Everything a daily briefing video shows. Built on the server from the same loaders as
- * the Today page (see lib/market/briefing.ts), so every number traces back to CoinGecko.
- * Plain JSON: it is passed as Remotion input props to both the Player and the renderer.
- */
-
 export const TOPICS = ["market", "bitcoin", "sentiment", "leverage", "flows", "mindshare", "movers", "whales", "trending", "newcoins", "tradfi", "treasuries", "insights"] as const;
 export type Topic = (typeof TOPICS)[number];
 
@@ -33,7 +27,6 @@ export const FORMATS = {
 export type Format = keyof typeof FORMATS;
 
 const point = z.tuple([z.number(), z.number()]);
-/** `delta` is a numeric change shown next to the value (e.g. attention share change in points). */
 const row = z.object({ id: z.string(), label: z.string(), value: z.number(), sub: z.string().optional(), delta: z.number().optional() });
 
 export const BriefingDataSchema = z.object({
@@ -52,7 +45,6 @@ export const BriefingDataSchema = z.object({
   mindshare: z.object({ rows: z.array(row) }).nullable(),
   movers: z.object({ gainers: z.array(row), losers: z.array(row) }).nullable(),
   tradfi: z.object({ rows: z.array(row.extend({ kind: z.string() })) }).nullable(),
-  /** Most-searched coins on CoinGecko; value = 24h % change. */
   whales: z
     .object({
       lead: z.string(),
@@ -67,7 +59,6 @@ export const BriefingDataSchema = z.object({
   treasuries: z
     .object({
       rows: z.array(
-        // shareOfSupply is a percent (0–100): value held / the coin's market cap.
         z.object({ id: z.string(), label: z.string(), valueUsd: z.number(), shareOfSupply: z.number(), added: z.number(), reduced: z.number(), unchanged: z.number(), netAdded: z.number() }),
       ),
     })
@@ -89,21 +80,17 @@ export const BriefingPropsSchema = z.object({
 });
 export type BriefingProps = z.infer<typeof BriefingPropsSchema>;
 
-/** Scene lengths in frames at 30fps. */
 export const FPS = 30;
 export const INTRO_FRAMES = 75;
 export const OUTRO_FRAMES = 75;
 export const SCENE_FRAMES = 150;
-/** Frames each scene overlaps the next for the crossfade. */
 export const CROSSFADE = 12;
 
-/** Topics that have data, in the canonical order, so a briefing never shows an empty scene. */
 export function playableTopics(data: BriefingData, topics: readonly Topic[]): Topic[] {
   return TOPICS.filter((t) => topics.includes(t) && data[t] !== null);
 }
 
 export function briefingDuration(data: BriefingData, topics: readonly Topic[]): number {
-  // Scenes overlap by CROSSFADE at each of the n+1 joins (intro→…→outro).
   return durationFor(playableTopics(data, topics).length);
 }
 
@@ -113,7 +100,6 @@ export interface TimelineEntry<K extends string = Topic> {
   duration: number;
 }
 
-/** Intro → scenes → outro, each starting CROSSFADE frames before the previous one ends. */
 export function timelineFor<K extends string>(scenes: readonly K[]): TimelineEntry<K>[] {
   const keys: TimelineEntry<K>["key"][] = ["intro", ...scenes, "outro"];
   let from = 0;
@@ -125,12 +111,10 @@ export function timelineFor<K extends string>(scenes: readonly K[]): TimelineEnt
   });
 }
 
-/** Total frames for intro + n scenes + outro, with the crossfade overlaps. */
 export function durationFor(sceneCount: number): number {
   return INTRO_FRAMES + sceneCount * SCENE_FRAMES + OUTRO_FRAMES - (sceneCount + 1) * CROSSFADE;
 }
 
-/** When each scene of the market briefing starts. */
 export function sceneTimeline(data: BriefingData, topics: readonly Topic[]): TimelineEntry[] {
   return timelineFor(playableTopics(data, topics));
 }

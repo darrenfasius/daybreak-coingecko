@@ -7,15 +7,10 @@ type State = "idle" | "working" | "copied" | "downloaded" | "error";
 
 const todayLabel = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-/**
- * Copy-as-image and download-as-image for the card this sits in (the closest
- * <section> or [data-share-card]). The buttons themselves are left out of the image.
- */
 const noSubscribe = () => () => {};
 
 export function ShareButtons({ name }: { name: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  // Clipboard image support is browser-only: false on the server, real value after hydration.
   const canCopy = useSyncExternalStore(noSubscribe, canCopyImages, () => false);
   const [state, setState] = useState<State>("idle");
   const [message, setMessage] = useState<string | null>(null);
@@ -58,12 +53,9 @@ export function ShareButtons({ name }: { name: string }) {
     setState("working");
     const blob = renderShareImage(el, todayLabel());
     try {
-      // Pass the promise straight to ClipboardItem: Safari only allows clipboard writes
-      // that start synchronously inside the click.
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       flash("copied");
     } catch {
-      // Clipboard refused (permissions, unsupported): fall back to a download.
       try {
         download(await blob);
         flash("downloaded", "Copy isn't allowed here, so it was downloaded instead");

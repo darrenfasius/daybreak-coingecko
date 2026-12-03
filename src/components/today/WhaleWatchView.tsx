@@ -8,10 +8,6 @@ import type { WhaleWatch } from "@/lib/market/activity";
 import { CoinIcon } from "../ui/CoinIcon";
 import { CoinLink } from "../ui/CoinLink";
 
-/**
- * Big on-chain trades on top Solana tokens: one row per token with a bar growing left
- * (net selling) or right (net buying) from the centre, scaled to the most one-sided token.
- */
 export function WhaleWatchView({ w, now }: { w: WhaleWatch; now: number }) {
   const reduce = useReducedMotion();
   const max = Math.max(...w.rows.map((r) => Math.abs(r.net)), 1);
@@ -21,7 +17,6 @@ export function WhaleWatchView({ w, now }: { w: WhaleWatch; now: number }) {
       <p className="text-[15px] leading-relaxed text-text">{w.headline}</p>
 
       <div>
-        {/* Phones: token and net on one line, the bar full width under them. Wider: three columns. */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 pb-2 text-[11px] text-text-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_7rem]">
           <span>Token</span>
           <span className="col-span-2 row-start-2 mt-1 flex justify-between sm:col-span-1 sm:row-start-auto sm:mt-0">
@@ -80,10 +75,6 @@ export function WhaleWatchView({ w, now }: { w: WhaleWatch; now: number }) {
   );
 }
 
-/**
- * Bar from the centre line. The full-width track is what's watched for scrolling into view:
- * the bar itself starts at zero width, which an intersection observer never reports.
- */
 function NetBar({ width, up, delay, reduce }: { width: number; up: boolean; delay: number; reduce: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const seen = useInView(ref, { once: true });

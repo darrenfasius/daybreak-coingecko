@@ -1,34 +1,14 @@
 import { changeOver, sumAligned, valueAt, PERIOD_MS, PERIODS, last, type Period, type Series } from "./series";
 
-/**
- * "Where is money going?"
- *
- * The market is split into buckets (Bitcoin, Ethereum, Stablecoins, AI, Memes, ...).
- * Each coin belongs to exactly one bucket, so nothing is counted twice, and wrapped,
- * staked or bridged copies of other coins are excluded.
- *
- * For each bucket we sum its members' market caps over time and report, per period:
- *   - value change in $ and %   (for stablecoins this is new money minted or redeemed;
- *                                for everything else it is mostly price)
- *   - share of the tracked market now vs then (gaining share = outperforming the rest)
- *   - share of 24h trading volume ("mindshare" by trading activity)
- */
-
 export interface BucketDef {
   id: string;
   label: string;
-  /** Fixed coin IDs (e.g. ["bitcoin"]) or a CoinGecko category to draw the top coins from. */
   ids?: string[];
   category?: string;
   size?: number;
-  /**
-   * Leave out of the trading-volume share. Stablecoins sit on one side of almost every
-   * trade, so counting their volume as "attention" would swamp every other bucket.
-   */
   excludeFromVolumeShare?: boolean;
 }
 
-/** Assignment priority: a coin goes to the first bucket that lists it. */
 export const BUCKETS: BucketDef[] = [
   { id: "stablecoins", label: "Stablecoins", category: "stablecoins", size: 10, excludeFromVolumeShare: true },
   { id: "bitcoin", label: "Bitcoin", ids: ["bitcoin"] },
@@ -44,7 +24,6 @@ export const BUCKETS: BucketDef[] = [
   { id: "depin", label: "DePIN", category: "depin", size: 8 },
 ];
 
-/** Categories whose coins are copies or derivatives of other coins. */
 export const EXCLUDED_CATEGORIES = [
   "wrapped-tokens",
   "bridged-tokens",
@@ -59,9 +38,7 @@ export interface MemberInput {
   name: string;
   image: string | null;
   volume24h: number;
-  /** Market cap history, ascending, hourly. */
   marketCaps: Series;
-  /** Rolling 24h trading volume history, ascending, hourly (CoinGecko's total_volumes). */
   volumes?: Series;
 }
 
@@ -76,11 +53,6 @@ export interface Exclusion {
   reason: string;
 }
 
-/**
- * A member's market cap history is unusable if it jumps by more than `maxHourlyJump`
- * (e.g. 2 = doubles or halves) between consecutive points while large, which in
- * CoinGecko data means a supply/listing glitch rather than a real move.
- */
 export function detectGlitch(series: Series, maxHourlyJump = 2, minCap = 50e6): string | null {
   for (let i = 1; i < series.length; i++) {
     const [t0, a] = series[i - 1];
@@ -102,7 +74,6 @@ export interface MemberResult {
   image: string | null;
   marketCap: number;
   volume24h: number;
-  /** Market cap change per period (for coins, the same as price change when supply is stable). */
   change: Partial<Record<Period, number>>;
 }
 
@@ -113,17 +84,9 @@ export interface BucketResult {
   excluded: Exclusion[];
   marketCap: number;
   volume24h: number;
-  /** Share of 24h trading volume among buckets that count toward attention (null if excluded). */
   volumeShare: number | null;
-  /**
-   * Bucket's rolling 24h trading volume now and 1D/1W/1M ago, summed from its members'
-   * volume history, so attention share can be compared over time and re-computed for any
-   * chosen set of buckets (see attentionShares).
-   */
   volumeAt: Partial<Record<"now" | Period, number>>;
-  /** Not counted in attention share (stablecoins: one side of nearly every trade). */
   excludeFromVolumeShare: boolean;
-  /** Bucket market cap, downsampled to 4-hour points, for sparklines. */
   series: Series;
   change: Partial<Record<Period, { abs: number; pct: number }>>;
   share: { now: number } & Partial<Record<Period, number>>;
@@ -153,7 +116,6 @@ export function computeFlows(inputs: BucketInput[], reference: Series, now = Dat
     return { def, kept, excluded, series, volumeSeries, volume24h: kept.reduce((a, m) => a + (m.volume24h || 0), 0) };
   });
 
-  // Total = sum of buckets at each reference time where every bucket has data.
   const nonEmpty = prepared.filter((p) => p.series.length > 0);
   const totalSeries = sumAligned(reference, nonEmpty.map((p) => p.series), TOLERANCE);
   const totalNow = last(totalSeries)?.[1] ?? 0;
@@ -221,17 +183,10 @@ export interface AttentionShare {
   id: string;
   label: string;
   share: number;
-  /** Share at the start of the period, or undefined if history is missing. */
   shareThen?: number;
-  /** Change in percentage points (share now - share then) × 100. */
   deltaPts?: number;
 }
 
-/**
- * Share of trading volume ("attention") among the chosen buckets, now vs `period` ago.
- * Buckets flagged excludeFromVolumeShare never count. Shares are re-normalised over the
- * chosen set, so toggling Bitcoin in or out changes everyone else's share consistently.
- */
 export function attentionShares(buckets: BucketResult[], include: (id: string) => boolean, period: Period): AttentionShare[] {
   const chosen = buckets.filter((b) => !b.excludeFromVolumeShare && include(b.id) && (b.volumeAt.now ?? 0) > 0);
   const totalNow = chosen.reduce((a, b) => a + (b.volumeAt.now ?? 0), 0);
@@ -246,10 +201,6 @@ export function attentionShares(buckets: BucketResult[], include: (id: string) =
     .sort((a, b) => b.share - a.share);
 }
 
-/**
- * Keeps the first point (so charts indexed to their start keep the right baseline),
- * then the last point of each `stepMs` bucket, which always includes the final point.
- */
 export function downsample(series: Series, stepMs: number): Series {
   if (series.length === 0) return [];
   const out: Series = [series[0]];
@@ -265,10 +216,6 @@ export function downsample(series: Series, stepMs: number): Series {
   return out;
 }
 
-/**
- * Assigns coins to buckets in priority order. `candidates` maps bucket id → coins
- * ordered by market cap. Returns the chosen coin IDs per bucket.
- */
 export function assignMembers(
   defs: BucketDef[],
   candidates: Map<string, { id: string }[]>,

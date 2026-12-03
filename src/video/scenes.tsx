@@ -7,11 +7,6 @@ import { FONT, MONO, progress, riseStyle, useUnit, Words } from "./motion";
 import { BarRows, CoinRows, NetRows, Pill, VideoArea, VideoGauge } from "./parts";
 import type { BriefingData } from "./schema";
 
-/**
- * Scene layout: text block + visual. Landscape puts them side by side; portrait and
- * square stack them. Everything is in layout units (u) so one design serves all formats.
- */
-/** Extra space (in u) above every scene's content, e.g. for the coin chip in coin videos. */
 export const SceneTopInset = createContext(0);
 
 export function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; title: string; stat?: ReactNode; visual: (w: number, h: number) => ReactNode }) {
@@ -23,12 +18,10 @@ export function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; titl
   const gap = (landscape ? 80 : 48) * u;
   const innerW = width - 2 * padX;
   const innerH = height - top - bottom;
-  // Stacked formats get a fixed split, so neither block can push into the other.
   const textW = landscape ? width * 0.4 : innerW;
   const textH = landscape ? innerH : innerH * (portrait ? 0.4 : 0.48);
   const visW = landscape ? innerW - textW - gap : innerW;
   const visH = landscape ? innerH : innerH - textH - gap;
-  // Long titles (AI insight headlines) step down so they stay inside the text block.
   const long = title.length > 90 ? 0.62 : title.length > 60 ? 0.78 : 1;
   const titleSize = (landscape ? 64 : portrait ? 72 : 54) * u * long;
   return (
@@ -58,8 +51,6 @@ export function BigNumber({ value, pct, sub, start = 24 }: { value: string; pct?
     </div>
   );
 }
-
-// ---------------------------------------------------------------- intro & outro
 
 export function IntroScene({ data }: { data: BriefingData }) {
   const frame = useCurrentFrame();
@@ -91,8 +82,6 @@ export function OutroScene({ data }: { data: BriefingData }) {
   );
 }
 
-// ---------------------------------------------------------------- topic scenes
-
 export function MarketScene({ d }: { d: NonNullable<BriefingData["market"]> }) {
   return (
     <Layout
@@ -109,7 +98,7 @@ export function BitcoinScene({ d }: { d: NonNullable<BriefingData["bitcoin"]> })
     <Layout
       eyebrow="Bitcoin"
       title={`Bitcoin ${d.changePct >= 0 ? "rose" : "fell"} ${formatPct(Math.abs(d.changePct), { signed: false })} in 24 hours`}
-      stat={<BigNumber value={formatPrice(d.price)} pct={d.changePct} sub={`24h range ${formatPrice(d.rangeLow)} – ${formatPrice(d.rangeHigh)}`} />}
+      stat={<BigNumber value={formatPrice(d.price)} pct={d.changePct} sub={`24h range ${formatPrice(d.rangeLow)} to ${formatPrice(d.rangeHigh)}`} />}
       visual={(w, h) => <VideoArea uid="btc" series={d.chart} width={w} height={h * 0.8} start={20} color="#f7931a" />}
     />
   );
@@ -127,7 +116,6 @@ export function SentimentScene({ d }: { d: NonNullable<BriefingData["sentiment"]
       stat={<BigNumber value={`${Math.round(d.value)} / 100`} sub={since ?? undefined} />}
       visual={(w, h) => (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 24 * u }}>
-          {/* Gauge height ≈ 0.59 × size, plus ~70u for the label underneath. */}
           <VideoGauge value={d.value} size={Math.min(w, (h - 70 * u) / 0.6)} start={18} />
           <div style={{ fontSize: 40 * u, color: tokens.text2, ...riseStyle(frame, 50, u) }}>{d.label}</div>
         </div>
@@ -183,7 +171,6 @@ export function MindshareScene({ d }: { d: NonNullable<BriefingData["mindshare"]
 export function MoversScene({ d }: { d: NonNullable<BriefingData["movers"]> }) {
   const frame = useCurrentFrame();
   const { u, portrait } = useUnit();
-  // Columns sit side by side unless the frame is tall; sizes scale to the space available.
   const col = (title: string, rows: typeof d.gainers, start: number, up: boolean, s: number) => (
     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 18 * u * s }}>
       <div style={{ fontSize: 24 * u, color: tokens.text3, letterSpacing: "0.1em", textTransform: "uppercase", ...riseStyle(frame, start, u) }}>{title}</div>
@@ -203,7 +190,6 @@ export function MoversScene({ d }: { d: NonNullable<BriefingData["movers"]> }) {
       eyebrow="Top movers · 24h"
       title={`${d.gainers[0].label} led the day, ${d.losers[0].label} fell hardest`}
       visual={(w, h) => {
-        // One column needs ~ header + 3 rows of (name + sub + gap) ≈ 300u at full size.
         const need = portrait ? 2 * 300 * u + 60 * u : 300 * u;
         const s = Math.min(1, h / need);
         return (
@@ -230,8 +216,6 @@ export function TradfiScene({ d }: { d: NonNullable<BriefingData["tradfi"]> }) {
     />
   );
 }
-
-// ---------------------------------------------------------------- trending, listings, treasuries, insights
 
 const tone = (v: number | null): "up" | "down" | "neutral" => (v === null || Math.abs(v) < 0.05 ? "neutral" : v > 0 ? "up" : "down");
 
@@ -299,7 +283,6 @@ export function TreasuriesScene({ d }: { d: NonNullable<BriefingData["treasuries
       title={title}
       stat={<BigNumber value={formatUsd(lead.valueUsd)} sub={`${lead.label} held by public companies · ${lead.shareOfSupply.toFixed(1)}% of all ${lead.label}`} />}
       visual={(w, h) => {
-        // Per row: label (34u) + bar (22u) + counts (24u) + inner gaps (24u) + row gap (40u), with line-height slack ≈ 180u.
         const s = Math.min(1, h / (d.rows.length * 180 * u));
         return (
           <div style={{ width: w, display: "flex", flexDirection: "column", gap: 40 * u * s, fontFamily: FONT }}>
@@ -334,7 +317,6 @@ export function TreasuriesScene({ d }: { d: NonNullable<BriefingData["treasuries
 export function InsightsScene({ d: full }: { d: NonNullable<BriefingData["insights"]> }) {
   const frame = useCurrentFrame();
   const { u, landscape } = useUnit();
-  // Stacked formats have far less room beside the title: two headlines stay readable, three don't.
   const d = landscape ? full : { ...full, news: full.news.slice(0, 2) };
   const lead = d.items[0];
   return (
@@ -342,7 +324,6 @@ export function InsightsScene({ d: full }: { d: NonNullable<BriefingData["insigh
       eyebrow={lead ? "CoinGecko AI insight" : "In the news"}
       title={lead ? lead.title : "What the headlines say today"}
       visual={(w, h) => {
-        // Estimate wrapped line counts (≈0.5em per character) so short text isn't shrunk for space it won't use.
         const linesOf = (text: string, size: number, max: number) => Math.min(max, Math.max(1, Math.ceil((text.length * size * 0.5 * u) / w)));
         const lines = d.news.length ? 4 : 8;
         const descLines = lead ? linesOf(lead.description, 34, lines) : 0;

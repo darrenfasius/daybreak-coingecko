@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useState } from "react";
 
-/** Coin/token logo with a lettered fallback when there is no image or it fails to load. */
 export function CoinIcon({ src, symbol, size = 24 }: { src: string | null | undefined; symbol: string; size?: number }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) {

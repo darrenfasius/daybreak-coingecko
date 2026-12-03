@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 
-/** Only pages that exist are listed. */
 const LINKS = [
   { href: "/", label: "Today" },
   { href: "/briefing", label: "Briefing" },

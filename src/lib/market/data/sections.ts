@@ -25,14 +25,10 @@ import { matchEntity, summarizeHoldingChange, type HoldingChange } from "../trea
 import { changeOver, clean, hasContinuousHistory, indexTo100, window, PERIODS, type Period, type Series } from "../series";
 import { serverNow } from "../../clock";
 
-// ---------------------------------------------------------------- sentiment
-
 export async function getSentiment(): Promise<FearGreed | null> {
   const [g, chart] = await Promise.all([getGlobalRaw(), getFearGreedChart(31)]);
   return buildFearGreed(chart, g.fear_and_greed_index, g.updated_at * 1000);
 }
-
-// ---------------------------------------------------------------- leverage
 
 export interface LeverageRow {
   id: string;
@@ -46,9 +42,7 @@ export interface LeverageRow {
 }
 
 export interface Leverage {
-  /** Number of coins summed into `total`. */
   coins: number;
-  /** Open-interest-weighted 24h price change across the same coins. */
   priceChange24hPct: number;
   total: number;
   change24hPct: number;
@@ -74,7 +68,6 @@ export async function getLeverage(): Promise<Leverage> {
       reading: readLeverage(u.price_change_percentage_24h ?? 0, u.open_interest_change_percentage_24h!),
     }));
   const agg = aggregateOi(rows);
-  // Market-wide reading: OI-weighted price move vs total OI change.
   const weightedPrice = agg.total > 0 ? rows.reduce((s, r) => s + (Number.isFinite(r.priceChange24hPct) ? r.priceChange24hPct * r.openInterest : 0), 0) / agg.total : 0;
   return {
     ...agg,
@@ -86,37 +79,25 @@ export async function getLeverage(): Promise<Leverage> {
   };
 }
 
-// ---------------------------------------------------------------- movers & new coins
-
 const DURATION: Record<Period, "24h" | "7d" | "30d"> = { "1D": "24h", "1W": "7d", "1M": "30d" };
-/** Ignore thinly traded coins: a big % on tiny volume isn't a market story. */
 const MIN_MOVER_VOLUME = 1_000_000;
 
 export type Movers = Record<Period, { gainers: MoverRow[]; losers: MoverRow[]; hidden: number }>;
 
 const MOVERS_SHOWN = 8;
 
-/**
- * Biggest gains and drops among the top 1,000 coins. Two filters keep them honest:
- *  - at least $1M traded in 24h (a big % on tiny volume isn't a market story)
- *  - continuous price history on CoinGecko (thinly tracked coins print absurd moves);
- *    coins that fail are counted in `hidden` so the UI can say so.
- */
 export async function getMovers(): Promise<Movers> {
   const lists = await Promise.all(PERIODS.map((p) => getGainersLosers(DURATION[p])));
   const liquid = (m: MoverRow) => (m.volume24h ?? 0) >= MIN_MOVER_VOLUME;
-  // Check history only for coins that could be shown (a few extra in case some fail).
   const candidates = new Set(lists.flatMap((r) => [...r.gainers.filter(liquid).slice(0, MOVERS_SHOWN + 4), ...r.losers.filter(liquid).slice(0, MOVERS_SHOWN + 4)].map((m) => m.id)));
   const now = serverNow();
   const checks = await mapLimit([...candidates], 8, async (id) => hasContinuousHistory((await getCoinChart(id, 2)).prices, now));
   const tracked = new Set([...candidates].filter((id, i) => {
     const c = checks[i];
-    // If the history request itself fails, don't hide the coin over our own error.
     return c.status === "rejected" || c.value;
   }));
   const out = {} as Movers;
   PERIODS.forEach((p, i) => {
-    // Walk the ranked list (only the part we checked), show tracked coins, count the skipped ones.
     const pick = (rows: MoverRow[]) => {
       const shown: MoverRow[] = [];
       let hidden = 0;
@@ -146,7 +127,6 @@ export interface NewCoin {
   change24h: number | null;
 }
 
-/** Most recently listed coins on CoinGecko that already trade with real volume. */
 export async function getNewlyListed(limit = 10): Promise<NewCoin[]> {
   const list = await getNewCoins();
   const recent = list.slice(0, 100);
@@ -171,8 +151,6 @@ export async function getNewlyListed(limit = 10): Promise<NewCoin[]> {
     .filter((x): x is NewCoin => x !== null)
     .slice(0, limit);
 }
-
-// ---------------------------------------------------------------- news & insights
 
 export interface CoinRef {
   id: string;
@@ -208,7 +186,6 @@ export async function getInsightsAndNews(): Promise<{ insights: InsightItem[]; n
       postedAt: Date.parse(i.posted_at),
       coins: i.related_coin_ids.map((id) => ref.get(id)).filter((c): c is CoinRef => !!c),
     })),
-    // CoinGecko sometimes lists the same article twice.
     news: news.filter((n, i, all) => all.findIndex((m) => m.url === n.url) === i).map((n) => ({
       title: n.title,
       url: n.url,
@@ -219,10 +196,6 @@ export async function getInsightsAndNews(): Promise<{ insights: InsightItem[]; n
   };
 }
 
-/**
- * News thumbnails often have odd file names (e.g. "data.?1796210098") but are served with a
- * proper image content type, so we only require a valid https URL. The UI hides images that fail to load.
- */
 export function isImageUrl(url: string | null | undefined): url is string {
   if (!url) return false;
   try {
@@ -231,8 +204,6 @@ export function isImageUrl(url: string | null | undefined): url is string {
     return false;
   }
 }
-
-// ---------------------------------------------------------------- trending searches
 
 export interface Trending {
   coins: { id: string; symbol: string; name: string; image: string | null; rank: number | null; change24h: number | null }[];
@@ -260,15 +231,12 @@ export async function getTrendingSearches(): Promise<Trending> {
   };
 }
 
-// ---------------------------------------------------------------- crypto vs traditional assets
-
 export interface TradfiAsset {
   id: string;
   label: string;
   kind: "crypto" | "stock" | "etf" | "commodity";
   price: number;
   change: Partial<Record<Period, number>>;
-  /** Performance indexed to 100 at the start of each period. */
   index: Partial<Record<Period, Series>>;
 }
 
@@ -283,10 +251,6 @@ const TRADFI: { id: string; label: string; kind: TradfiAsset["kind"]; source: "c
   { id: "nvidia", label: "Nvidia", kind: "stock", source: "rwa" },
 ];
 
-/**
- * Crypto vs stocks and commodities, all on the same hourly clock. Stocks, ETFs and
- * commodities use CoinGecko's tokenized prices (they trade 24/7, so weekend moves show up).
- */
 export function getTradfi(): Promise<TradfiAsset[]> {
   return cachedJson("tradfi:v2", 30 * 60, async () => {
     const results = await mapLimit(TRADFI, 4, async (a) => {
@@ -306,8 +270,6 @@ export function getTradfi(): Promise<TradfiAsset[]> {
   });
 }
 
-// ---------------------------------------------------------------- public treasuries
-
 export interface TreasuryHolder {
   name: string;
   ticker: string | null;
@@ -316,7 +278,6 @@ export interface TreasuryHolder {
   valueUsd: number;
   costUsd: number | null;
   pnlPct: number | null;
-  /** Disclosed buys/sells over the last 30 days; null if the holder couldn't be matched. */
   change: HoldingChange | null;
 }
 
@@ -325,18 +286,11 @@ export interface Treasury {
   symbol: string;
   totalHoldings: number;
   totalValueUsd: number;
-  /** Percent (0–100) of the coin's market cap held by these companies. */
   shareOfSupply: number;
   companies: TreasuryHolder[];
-  /** Across the holders shown: how many added, reduced or held over 30 days. */
   activity: { added: number; reduced: number; unchanged: number; netAdded: number };
 }
 
-/**
- * Public treasuries per coin, top 8 holders by value, each with its 30-day change
- * built from its disclosed transactions. Cached for 1 hour (holdings change slowly,
- * and this needs one transaction call per holder).
- */
 export function getTreasuries(): Promise<Treasury[]> {
   return cachedJson("treasuries:v2", 3600, async () => {
     const coins = [

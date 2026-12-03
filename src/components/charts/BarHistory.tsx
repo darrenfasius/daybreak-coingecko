@@ -4,7 +4,6 @@ import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { tokens } from "@/lib/design/tokens";
 
-/** Compact vertical bar history (e.g. 30 days of Fear & Greed), with hover readout. */
 export function BarHistory({
   points,
   max = 100,

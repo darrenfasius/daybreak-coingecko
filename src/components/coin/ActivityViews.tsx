@@ -7,7 +7,6 @@ import type { LiquiditySummary, LockedSupplySummary, TraderSummary, WhaleSummary
 
 const TONE_TEXT = { up: "text-up", down: "text-down", neutral: "text-text" } as const;
 
-/** A bar that grows from the left the first time it scrolls into view. */
 function Grow({ pct, color, delay = 0, className = "h-2" }: { pct: number; color: string; delay?: number; className?: string }) {
   const reduce = useReducedMotion();
   return (

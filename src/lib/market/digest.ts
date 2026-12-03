@@ -3,11 +3,6 @@ import type { BucketResult } from "./flows";
 import type { LeverageReading } from "./leverage";
 import type { Period } from "./series";
 
-/**
- * Turns the day's numbers into a few plain sentences. Used as the Today page
- * headline and as the script for the daily video. Every number comes from the inputs.
- */
-
 export interface DigestInput {
   market?: { totalMarketCap: number; changePct: number };
   bitcoin?: { price: number; changePct: number };

@@ -51,7 +51,6 @@ describe("fear & greed", () => {
   it("compares by calendar date: yesterday is the previous UTC day's reading", () => {
     const D = 86_400_000;
     const midnight = Date.UTC(2026, 11, 2);
-    // Daily readings at 00:00 UTC for 2 Nov .. 2 Dec; value encodes days-ago (31 - i).
     const pts: [number, number, string][] = Array.from({ length: 31 }, (_, i) => [midnight - (30 - i) * D, 30 - i + 10, ""]);
     for (const hour of [1, 11, 13, 23]) {
       const fg = buildFearGreed(pts, { value: 22 }, midnight + hour * 3_600_000)!;
