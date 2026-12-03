@@ -37,7 +37,7 @@ await check("movers", getMovers, (m) => `1D top ${m["1D"].gainers[0]?.symbol} ${
 await check("new coins", () => getNewlyListed(), (n) => `${n.length}: ${n.slice(0, 4).map((c) => `${c.symbol}(${Math.round((Date.now() - c.listedAt) / 3.6e6)}h)`).join(" ")}`);
 await check("insights", getInsightsAndNews, (x) => `${x.insights.length} insights (${x.insights.filter((i) => i.coins.length).length} with coins), ${x.news.length} news (${x.news.filter((n) => n.image).length} with images)`);
 await check("trending", getTrendingSearches, (t) => `coins ${t.coins.slice(0, 4).map((c) => c.symbol).join(" ")} | cats ${t.categories.slice(0, 3).map((c) => c.name).join(", ")}`);
-await check("treasuries", getTreasuries, (t) => t.map((x) => `${x.symbol} ${B(x.totalValueUsd)} top ${x.companies[0]?.name} pnl ${f(x.companies[0]?.pnlPct ?? NaN, 1)}%`).join(" | "));
+await check("treasuries", getTreasuries, (t) => t.map((x) => `${x.symbol} ${B(x.totalValueUsd)} top ${x.companies[0]?.name} pnl ${x.companies[0]?.pnlPct == null ? "n/a" : `${f(x.companies[0].pnlPct, 1)}%`}`).join(" | "));
 await check("tradfi", getTradfi, (t) => t.map((a) => `${a.label} ${f(a.change["1W"] ?? NaN, 1)}%`).join(" · "));
 await check("flows", getFlows, (fl) =>
   "\n" +

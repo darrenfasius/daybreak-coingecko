@@ -2,7 +2,7 @@ import { PROXY_IMAGE_HOSTS } from "@/lib/images";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-async function readCapped(body: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array | null> {
+async function readCapped(body: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
