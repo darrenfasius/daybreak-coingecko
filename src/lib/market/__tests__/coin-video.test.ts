@@ -44,6 +44,11 @@ const page: CoinPage = {
   insights: [{ title: "Why JUP fell", description: "Because.", postedAt: NOW }],
   news: [],
   takeaways: [{ topic: "price", text: "JUP is down 8.1% today.", tone: "down" }],
+  whales: null,
+  whaleThreshold: null,
+  traders: null,
+  liquidity: null,
+  lockedSupply: null,
 };
 
 describe("buildCoinVideo", () => {

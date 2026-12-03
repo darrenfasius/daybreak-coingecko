@@ -1,7 +1,19 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CoinDetailSchema, HoldersChartSchema, InsightsSchema, NewsSchema, onchainToken, SearchSchema, TopHoldersSchema } from "../coin";
+import {
+  CoinDetailSchema,
+  HoldersChartSchema,
+  InsightsSchema,
+  NewsSchema,
+  onchainToken,
+  SearchSchema,
+  SupplyBreakdownSchema,
+  TokenPoolsSchema,
+  TokenTradesSchema,
+  TopHoldersSchema,
+  TopTradersSchema,
+} from "../coin";
 
 const fixture = (name: string) => JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures", `${name}.json`), "utf8"));
 
@@ -26,5 +38,31 @@ describe("coin page schemas (recorded responses)", () => {
     expect(
       onchainToken({ asset_platform_id: "ethereum", detail_platforms: { ethereum: { contract_address: "0xabc", geckoterminal_url: "https://www.geckoterminal.com/eth/tokens/0xabc" } } }),
     ).toEqual({ network: "eth", address: "0xabc" });
+  });
+});
+
+describe("supply, traders, trades, pools schemas", () => {
+  it("parses a supply breakdown with labelled locked wallets, and one without", () => {
+    const hype = SupplyBreakdownSchema.parse(fixture("supply_breakdown"));
+    expect(hype.non_circulating_wallets.length).toBeGreaterThan(0);
+    expect(hype.non_circulating_wallets[0].label).toBeTruthy();
+    expect(SupplyBreakdownSchema.parse(fixture("supply_breakdown_empty")).non_circulating_wallets).toEqual([]);
+  });
+  it("parses top traders, turning long decimal strings into numbers", () => {
+    const t = TopTradersSchema.parse(fixture("top_traders")).data.attributes.traders;
+    expect(t.length).toBeGreaterThan(0);
+    expect(typeof t[0].realized_pnl_usd).toBe("number");
+    expect(t[0].realized_pnl_usd).toBeGreaterThan(0);
+  });
+  it("parses token trades", () => {
+    const d = TokenTradesSchema.parse(fixture("token_trades")).data;
+    expect(d.length).toBeGreaterThan(0);
+    expect(["buy", "sell"]).toContain(d[0].attributes.kind);
+    expect(d[0].attributes.volume_in_usd).toBeGreaterThan(10000);
+  });
+  it("parses token pools with their DEX and liquidity", () => {
+    const p = TokenPoolsSchema.parse(fixture("token_pools")).data;
+    expect(p[0].relationships?.dex?.data.id).toBeTruthy();
+    expect(p[0].attributes.reserve_in_usd).toBeGreaterThan(0);
   });
 });

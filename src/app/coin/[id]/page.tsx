@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LiquidityView, LockedSupplyView, TradersView, WhalesView } from "@/components/coin/ActivityViews";
 import { CoinBadge } from "@/components/coin/CoinBadge";
 import { HoldersView, StatsView, VsBtcView } from "@/components/coin/CoinViews";
 import { AssetView } from "@/components/today/AssetView";
@@ -167,6 +168,40 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
             )}
           </div>
         </div>
+
+        {(c.whaleThreshold !== null || c.traders) && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            {c.whaleThreshold !== null && (
+              <Section badge={badge} shareName={`${c.symbol} whale moves`} eyebrow="Whale moves · 24h" title={`Big ${c.symbol} trades`} takeaway="On-chain buys and sells above a size that counts as big for this coin.">
+                {c.whales ? (
+                  <WhalesView w={c.whales} now={now} />
+                ) : (
+                  <p className="text-sm text-text-2">No on-chain {c.symbol} trades over {formatUsd(c.whaleThreshold)} in the last 24 hours.</p>
+                )}
+              </Section>
+            )}
+            {c.traders && (
+              <Section badge={badge} shareName={`${c.symbol} smart money`} eyebrow="Smart money" title={`Who made the most trading ${c.symbol}`} takeaway="The wallets with the biggest realized profit on this token, all time.">
+                <TradersView t={c.traders} symbol={c.symbol} />
+              </Section>
+            )}
+          </div>
+        )}
+
+        {(c.liquidity || c.lockedSupply) && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            {c.liquidity && (
+              <Section badge={badge} shareName={`${c.symbol} liquidity`} eyebrow="Liquidity" title={`How easy ${c.symbol} is to trade`} takeaway="Money sitting in on-chain trading pools. Less of it means big trades move the price more.">
+                <LiquidityView l={c.liquidity} />
+              </Section>
+            )}
+            {c.lockedSupply && (
+              <Section badge={badge} shareName={`${c.symbol} locked supply`} eyebrow="Locked supply" title={`Who holds the ${c.symbol} not yet circulating`} takeaway="Team, investor and reserve wallets that CoinGecko has labelled. Coins released from them add to supply.">
+                <LockedSupplyView s={c.lockedSupply} symbol={c.symbol} />
+              </Section>
+            )}
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Section badge={badge} shareName={`${c.symbol} ai insights`} eyebrow="AI insights" title={`What's driving ${c.symbol}`} takeaway="CoinGecko's AI-written notes on this coin.">

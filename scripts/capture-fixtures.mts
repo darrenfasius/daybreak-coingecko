@@ -42,6 +42,11 @@ const endpoints: Record<string, string> = {
   coin_news: "/news?coin_id=solana",
   top_holders: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/top_holders?holders=5",
   holders_chart: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/holders_chart?days=7",
+  supply_breakdown: "/coins/hyperliquid/supply_breakdown",
+  supply_breakdown_empty: "/coins/jupiter-exchange-solana/supply_breakdown",
+  top_traders: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/top_traders?traders=5&sort=realized_pnl_usd_desc&include_address_label=true",
+  token_trades: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/trades?trade_volume_in_usd_greater_than=10000",
+  token_pools: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/pools?page=1",
 };
 
 for (const [name, p] of Object.entries(endpoints)) {

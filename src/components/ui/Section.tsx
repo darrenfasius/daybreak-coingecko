@@ -33,17 +33,20 @@ export function Section({
 }) {
   return (
     <section id={id} className={`card flex min-w-0 scroll-mt-28 flex-col p-5 sm:p-6 ${className}`}>
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          {badge && <div className="mb-3">{badge}</div>}
-          <p className="eyebrow">{eyebrow}</p>
-          <h2 className="mt-1.5 text-lg font-medium tracking-[-0.01em] text-text">{title}</h2>
-          {takeaway && <p className="mt-1 max-w-prose text-sm leading-relaxed text-text-2">{takeaway}</p>}
+      <header className="mb-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            {badge && <div className="mb-3">{badge}</div>}
+            <p className="eyebrow">{eyebrow}</p>
+            <h2 className="mt-1.5 text-lg font-medium tracking-[-0.01em] text-text">{title}</h2>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-start justify-end gap-2">
+            {actions}
+            <ShareButtons name={shareName ?? title} />
+          </div>
         </div>
-        <div className="flex items-start gap-2">
-          {actions}
-          <ShareButtons name={shareName ?? title} />
-        </div>
+        {/* Full width under the title, so it doesn't wrap into a narrow column beside the buttons on phones. */}
+        {takeaway && <p className="mt-1 max-w-prose text-sm leading-relaxed text-text-2">{takeaway}</p>}
       </header>
       <div className="flex-1">{children}</div>
       {source && (

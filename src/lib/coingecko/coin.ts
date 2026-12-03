@@ -116,3 +116,104 @@ export async function getCoinOpenInterest(id: string) {
   const rows = UnderlyingOneSchema.parse(await cgGet("/derivatives/underlyings", { coin_ids: id, underlying_type: "coin" }, 300));
   return rows.find((r) => r.id === id && (r.open_interest ?? 0) > 0) ?? null;
 }
+
+// ---------------------------------------------------------------- supply, traders, trades, pools
+
+/**
+ * GET /coins/{id}/supply_breakdown (Analyst+). Labelled non-circulating wallets exist only
+ * for some coins (e.g. Hyperliquid, LayerZero); for most the list is empty.
+ * `percentage_of_total_supply` is a percent (0–100).
+ */
+export const SupplyBreakdownSchema = z.object({
+  supply_data: z.object({
+    total_supply: z.number().nullish(),
+    circulating_supply: z.number().nullish(),
+    non_circulating_supply: z.number().nullish(),
+    last_updated: z.string().nullish(),
+  }),
+  non_circulating_wallets: z.array(
+    z.object({ address: z.string(), label: z.string().nullish(), balance: z.number(), percentage_of_total_supply: z.number(), anomaly: z.boolean().nullish() }),
+  ),
+});
+export async function getSupplyBreakdown(id: string) {
+  return SupplyBreakdownSchema.parse(await cgGet(`/coins/${encodeURIComponent(id)}/supply_breakdown`, {}, 3600));
+}
+
+const numOrNull = z.union([z.string(), z.number(), z.null()]).transform((v) => (v === null ? null : Number.isFinite(Number(v)) ? Number(v) : null));
+
+/** GET /onchain/networks/{network}/tokens/{address}/top_traders (Analyst+). Lifetime figures per wallet. */
+export const TopTradersSchema = z.object({
+  data: z.object({
+    attributes: z.object({
+      traders: z.array(
+        z.object({
+          address: z.string(),
+          name: z.string().nullish(),
+          label: z.string().nullish(),
+          type: z.string().nullish(),
+          realized_pnl_usd: numOrNull,
+          unrealized_pnl_usd: numOrNull,
+          token_balance: numOrNull,
+          average_buy_price_usd: numOrNull,
+          average_sell_price_usd: numOrNull,
+          total_buy_usd: numOrNull,
+          total_sell_usd: numOrNull,
+          explorer_url: z.string().nullish(),
+        }),
+      ),
+    }),
+  }),
+});
+export type TopTrader = z.infer<typeof TopTradersSchema>["data"]["attributes"]["traders"][number];
+export async function getTopTraders(network: string, token: string, count = 20) {
+  return TopTradersSchema.parse(
+    await cgGet(`/onchain/networks/${network}/tokens/${token}/top_traders`, { traders: count, sort: "realized_pnl_usd_desc", include_address_label: true }, 3600),
+  ).data.attributes.traders;
+}
+
+/** GET /onchain/networks/{network}/tokens/{address}/trades (Analyst+). Last 24 hours, up to 300 trades. */
+export const TokenTradesSchema = z.object({
+  data: z.array(
+    z.object({
+      attributes: z.object({
+        tx_hash: z.string(),
+        tx_from_address: z.string().nullish(),
+        block_timestamp: z.string(),
+        kind: z.enum(["buy", "sell"]),
+        volume_in_usd: num,
+        pool_dex: z.string().nullish(),
+        is_anomalous: z.boolean().nullish(),
+      }),
+    }),
+  ),
+});
+export type TokenTrade = z.infer<typeof TokenTradesSchema>["data"][number]["attributes"];
+export async function getTokenTrades(network: string, token: string, minUsd: number) {
+  return TokenTradesSchema.parse(await cgGet(`/onchain/networks/${network}/tokens/${token}/trades`, { trade_volume_in_usd_greater_than: minUsd }, 600)).data.map(
+    (t) => t.attributes,
+  );
+}
+
+/** GET /onchain/networks/{network}/tokens/{address}/pools. First page: up to 20 pools. */
+export const TokenPoolsSchema = z.object({
+  data: z.array(
+    z.object({
+      attributes: z.object({
+        address: z.string(),
+        name: z.string(),
+        reserve_in_usd: numOrNull,
+        volume_usd: z.object({ h24: numOrNull }).partial().nullish(),
+      }),
+      relationships: z.object({ dex: z.object({ data: z.object({ id: z.string() }) }) }).partial().nullish(),
+    }),
+  ),
+});
+export async function getTokenPools(network: string, token: string) {
+  return TokenPoolsSchema.parse(await cgGet(`/onchain/networks/${network}/tokens/${token}/pools`, { page: 1 }, 900)).data.map((p) => ({
+    address: p.attributes.address,
+    name: p.attributes.name,
+    dex: p.relationships?.dex?.data.id ?? null,
+    liquidityUsd: p.attributes.reserve_in_usd,
+    volume24hUsd: p.attributes.volume_usd?.h24 ?? null,
+  }));
+}
