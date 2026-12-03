@@ -11,7 +11,7 @@ import { CoinIcon } from "@/components/ui/CoinIcon";
 import { Section } from "@/components/ui/Section";
 import { ShareButtons } from "@/components/ui/ShareButtons";
 import { serverNow } from "@/lib/clock";
-import { formatPct, formatSignedUsd, formatUsd } from "@/lib/format";
+import { formatAgo, formatPct, formatSignedUsd, formatUsd } from "@/lib/format";
 import { readFunding } from "@/lib/market/leverage";
 import { CoinNotFound, getCoinPage, type CoinPage } from "@/lib/market/data/coin";
 
@@ -167,14 +167,28 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
           </div>
         </div>
 
-        {(c.whaleThreshold !== null || c.traders) && (
+        {(c.dexTrades || c.traders) && (
           <div className="grid gap-6 lg:grid-cols-2">
-            {c.whaleThreshold !== null && (
-              <Section badge={badge} shareName={`${c.symbol} whale moves`} eyebrow="Whale moves · 24h" title={`Big ${c.symbol} trades`} takeaway="On-chain buys and sells above a size that counts as big for this coin.">
+            {c.dexTrades && (
+              <Section
+                badge={badge}
+                shareName={`${c.symbol} big DEX trades`}
+                eyebrow="Whale moves · DEX · 24h"
+                title={`Big ${c.symbol} DEX trades`}
+                takeaway={`Swaps over ${formatUsd(c.dexTrades.threshold)} in ${c.symbol}'s on-chain pools. Trades on centralized exchanges aren't included.`}
+              >
                 {c.whales ? (
                   <WhalesView w={c.whales} now={now} />
                 ) : (
-                  <p className="text-sm text-text-2">No on-chain {c.symbol} trades over {formatUsd(c.whaleThreshold)} in the last 24 hours.</p>
+                  <p className="text-sm leading-relaxed text-text-2">
+                    No {c.symbol} DEX trades over {formatUsd(c.dexTrades.threshold)} in the last 24 hours.
+                    {c.dexTrades.largest && (
+                      <>
+                        {" "}
+                        The largest was a <span className={c.dexTrades.largest.kind === "buy" ? "text-up" : "text-down"}>{formatUsd(c.dexTrades.largest.usd)} {c.dexTrades.largest.kind}</span>, {formatAgo(c.dexTrades.largest.at, now)}.
+                      </>
+                    )}
+                  </p>
                 )}
               </Section>
             )}

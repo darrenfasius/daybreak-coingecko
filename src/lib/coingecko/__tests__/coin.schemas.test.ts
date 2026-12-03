@@ -7,6 +7,7 @@ import {
   InsightsSchema,
   NewsSchema,
   onchainToken,
+  OnchainTokensSchema,
   SearchSchema,
   SupplyBreakdownSchema,
   TokenPoolsSchema,
@@ -64,5 +65,14 @@ describe("supply, traders, trades, pools schemas", () => {
     const p = TokenPoolsSchema.parse(fixture("token_pools")).data;
     expect(p[0].relationships?.dex?.data.id).toBeTruthy();
     expect(p[0].attributes.reserve_in_usd).toBeGreaterThan(0);
+  });
+});
+
+describe("on-chain tokens schema", () => {
+  it("parses 24h DEX volume for several tokens in one response", () => {
+    const d = OnchainTokensSchema.parse(fixture("onchain_tokens")).data;
+    expect(d.length).toBe(2);
+    expect(typeof d[0].attributes.volume_usd?.h24).toBe("number");
+    expect(d[0].attributes.volume_usd!.h24!).toBeGreaterThan(0);
   });
 });

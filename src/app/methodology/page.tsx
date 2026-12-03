@@ -85,14 +85,18 @@ const METHODS: Method[] = [
   {
     id: "whales",
     title: "Whale watch",
-    shows: "Large on-chain buys and sells over the last 24 hours on the most traded Solana tokens, and which side won.",
-    endpoints: ["/coins/markets", "/coins/{id}", "/onchain/networks/solana/tokens/{address}/trades"],
+    shows: "Large swaps on Solana's decentralized exchanges (DEXs) over the last 24 hours, for the 8 tokens with the most DEX trading, and which side won.",
+    endpoints: ["/coins/markets", "/coins/{id}", "/onchain/networks/solana/tokens/multi/{addresses}", "/onchain/networks/solana/tokens/{address}/trades"],
     how: [
-      "Tokens are picked from data, not a fixed list: CoinGecko's Solana ecosystem sorted by 24 hour volume, keeping coins whose home chain is Solana and dropping stablecoins, staked SOL and wrapped or tokenized assets by their own CoinGecko categories. The top 8 are checked.",
-      "What counts as big scales with how much a token trades: $5,000 for tokens trading over $20 million a day, $2,500 over $2 million, $1,000 over $200,000, otherwise $250.",
+      "Tokens are picked from data, not a fixed list. Candidates are CoinGecko's Solana ecosystem, keeping coins whose home chain is Solana and dropping stablecoins, staked SOL and wrapped or tokenized assets by their own CoinGecko categories. They are then ranked by their 24 hour volume in Solana's on-chain pools, and the top 8 are checked.",
+      "A big trade is any single swap over $10,000, the same size for every token, so tokens can be compared directly. Tokens with no swap that size are listed as quiet rather than left out.",
       "Trades CoinGecko marks as anomalous are left out. A side wins when it beats the other by more than 10%; otherwise the day is called about even.",
     ],
-    limits: ["CoinGecko returns at most 300 trades per token. When that cap is reached the window is shorter than 24 hours, and Daybreak says how many hours it covers."],
+    limits: [
+      "Only on-chain DEX trades are visible. Trades on centralized exchanges such as Binance are not published trade by trade, so they are not included.",
+      "DEX aggregators split one large order across several pools, so a single big order can appear as several smaller swaps.",
+      "CoinGecko returns at most 300 trades per token. When that cap is reached the window is shorter than 24 hours, and Daybreak says how many hours it covers.",
+    ],
   },
   {
     id: "tradfi",
@@ -134,7 +138,7 @@ const METHODS: Method[] = [
   {
     id: "coin",
     title: "Coin pages",
-    shows: "Price, holders, ownership, comparison with Bitcoin, futures bets, big trades, smart money, liquidity, locked supply, AI insights and news for any coin.",
+    shows: "Price, holders, ownership, comparison with Bitcoin, futures bets, big DEX trades, smart money, liquidity, locked supply, AI insights and news for any coin.",
     endpoints: [
       "/search",
       "/coins/{id}",
@@ -152,6 +156,7 @@ const METHODS: Method[] = [
     how: [
       "The token's chain and contract come from its CoinGecko listing, so on-chain sections only appear for coins that exist as a token.",
       "Ownership reads the share held by the 10 largest wallets: 60% or more is very concentrated, 35% or more fairly concentrated, 20% or more moderately concentrated, below that widely spread.",
+      "Big DEX trades use the same rule as whale watch: single swaps over $10,000 in the token's on-chain pools. When there are none, the largest swap over $1,000 is shown instead.",
       "Liquidity adds up the money in the token's on-chain pools: under $50,000 is very thin, under $500,000 thin, under $5 million moderate, above that deep.",
       "Smart money lists the 20 wallets with the largest realized profit on the token. Whether they are taking profit or still adding compares what they sold with what they bought, with a 10% margin.",
       "Locked supply groups the non-circulating wallets CoinGecko has labelled (team, investors, emissions). Wallets CoinGecko flags as unusual are left out, and the section only appears when labelled wallets exist.",

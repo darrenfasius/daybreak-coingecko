@@ -43,6 +43,7 @@ const endpoints: Record<string, string> = {
   top_traders: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/top_traders?traders=5&sort=realized_pnl_usd_desc&include_address_label=true",
   token_trades: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/trades?trade_volume_in_usd_greater_than=10000",
   token_pools: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/pools?page=1",
+  onchain_tokens: "/onchain/networks/solana/tokens/multi/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN,EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
 };
 
 for (const [name, p] of Object.entries(endpoints)) {

@@ -12,7 +12,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 ## What it does
 
-**Today** reads the whole market in plain words: a written brief generated from the numbers, total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share by sector, where value moved, top movers, whale watch on Solana tokens, new listings, trending searches, crypto against stocks and gold, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X.
+**Today** reads the whole market in plain words: a written brief generated from the numbers, total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share by sector, where value moved, top movers, whale watch (big DEX trades on Solana), new listings, trending searches, crypto against stocks and gold, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X.
 
 **Coin pages** (search any coin with ⌘K) explain one coin: price, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
 
@@ -26,7 +26,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 ## How CoinGecko API is used
 
-CoinGecko is the only data source. Daybreak calls 29 endpoints of the Pro API, including the on-chain (GeckoTerminal) endpoints:
+CoinGecko is the only data source. Daybreak calls 30 endpoints of the Pro API, including the on-chain (GeckoTerminal) endpoints:
 
 | Feature | Endpoints |
 | --- | --- |
@@ -41,7 +41,7 @@ CoinGecko is the only data source. Daybreak calls 29 endpoints of the Pro API, i
 | AI insights and news | `/insights`, `/news` |
 | Coin search | `/search`, `/coins/markets` |
 | Coin pages | `/coins/{id}`, `/coins/{id}/supply_breakdown`, `/onchain/networks/{network}/tokens/{address}/holders_chart`, `/top_holders`, `/trades`, `/top_traders`, `/pools` |
-| Whale watch | `/coins/markets`, `/coins/{id}`, `/onchain/networks/solana/tokens/{address}/trades` |
+| Whale watch | `/coins/markets`, `/coins/{id}`, `/onchain/networks/solana/tokens/multi/{addresses}`, `/onchain/networks/solana/tokens/{address}/trades` |
 | Wallet lookup | `/onchain/wallets/{address}/balances`, `/onchain/wallets/{address}/pnl`, `/onchain/networks/{network}/tokens/{address}/info` |
 
 How the data is handled:
@@ -59,7 +59,7 @@ Daybreak reads Solana on-chain data through CoinGecko's on-chain API:
 
 - **Wallet lookup.** Paste a Solana address to see its SPL token holdings, profit and loss per token, and the 7-day holder trend of its largest tokens. Addresses are validated as base58 public keys that decode to 32 bytes.
 - **Unsellable token detection.** Solana wallets collect airdropped spam. Unlisted tokens are hidden from the total when CoinGecko flags a honeypot, when the token copies the ticker of a top 250 coin, when its pools hold less than twice the stake, or when its issuer still holds the **freeze authority** over transfers.
-- **Whale watch.** Big buys and sells over 24 hours on the most traded tokens issued on Solana, picked from CoinGecko's Solana ecosystem by volume.
+- **Whale watch.** Swaps over $10,000 on Solana's decentralized exchanges over 24 hours, for the 8 Solana-native tokens with the most on-chain trading, and which side won.
 - **Coin pages for Solana tokens.** Holder counts, top holders, on-chain trades, most profitable traders and liquidity pools on Solana.
 
 Daybreak is read-only: it never asks for keys or signatures.

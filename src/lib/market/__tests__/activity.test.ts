@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWhaleWatch, dexName, isTrackerToken, summarizeLiquidity, summarizeLockedSupply, summarizeTraders, summarizeWhales, whaleThreshold, type TradeInput } from "../activity";
+import { buildWhaleWatch, dexName, isTrackerToken, largestTrade, summarizeLiquidity, summarizeLockedSupply, summarizeTraders, summarizeWhales, WHALE_MIN_USD, type TradeInput } from "../activity";
 
 const NOW = Date.UTC(2026, 11, 3, 12);
 const at = (hoursAgo: number) => new Date(NOW - hoursAgo * 3_600_000).toISOString();
@@ -13,12 +13,9 @@ const trade = (kind: "buy" | "sell", usd: number, hoursAgo = 1, extra: Partial<T
   ...extra,
 });
 
-describe("whaleThreshold", () => {
-  it("scales with 24h volume", () => {
-    expect(whaleThreshold(50e6)).toBe(5_000);
-    expect(whaleThreshold(5e6)).toBe(2_500);
-    expect(whaleThreshold(300e3)).toBe(1_000);
-    expect(whaleThreshold(null)).toBe(250);
+describe("WHALE_MIN_USD", () => {
+  it("is one fixed, stated size for every token", () => {
+    expect(WHALE_MIN_USD).toBe(10_000);
   });
 });
 
@@ -29,14 +26,14 @@ describe("summarizeWhales", () => {
     expect(s.sells).toEqual({ count: 1, usd: 15_000 });
     expect(s.net).toBe(55_000);
     expect(s.tone).toBe("up");
-    expect(s.text).toBe("JUP trades over $10k in the last 24 hours: 2 buys ($70k) and 1 sell ($15k), $55k more bought than sold.");
+    expect(s.text).toBe("JUP DEX trades over $10k in the last 24 hours: 2 buys ($70k) and 1 sell ($15k), $55k more bought than sold.");
     expect(s.biggest[0]).toMatchObject({ kind: "buy", usd: 50_000, wallet: "HrT2…LU1W", dex: "Raydium CLMM" });
   });
 
   it("leaves out trades CoinGecko flags as anomalous", () => {
     const s = summarizeWhales([trade("buy", 20_000), trade("sell", 900_000, 1, { is_anomalous: true })], "JUP", 10_000, NOW)!;
     expect(s.sells.count).toBe(0);
-    expect(s.text).toBe("JUP trades over $10k in the last 24 hours: 1 buy ($20k) and no sells, $20k more bought than sold.");
+    expect(s.text).toBe("JUP DEX trades over $10k in the last 24 hours: 1 buy ($20k) and no sells, $20k more bought than sold.");
   });
 
   it("calls a near-even day even", () => {
@@ -137,22 +134,27 @@ describe("dexName", () => {
 });
 
 describe("buildWhaleWatch", () => {
-  const w = (net: number, biggest = 20_000) => summarizeWhales(net >= 0 ? [trade("buy", 10_000 + net), trade("sell", 10_000), trade("buy", biggest)] : [trade("sell", 10_000 - net), trade("buy", 10_000), trade("sell", biggest)], "X", 5_000, NOW);
-  it("ranks tokens by how one-sided big trading was and writes the headline", () => {
-    const ww = buildWhaleWatch([
-      { id: "jup", symbol: "JUP", name: "Jupiter", image: null, whales: w(120_000) },
-      { id: "bonk", symbol: "BONK", name: "Bonk", image: null, whales: w(-80_000, 200_000) },
-      { id: "wif", symbol: "WIF", name: "dogwifhat", image: null, whales: w(30_000) },
-      { id: "none", symbol: "NONE", name: "None", image: null, whales: null },
-    ])!;
-    expect(ww.rows.map((r) => r.symbol)).toEqual(["BONK", "JUP", "WIF"]);
-    expect(ww.checked).toBe(4);
-    expect([ww.buying, ww.selling]).toEqual([2, 1]);
+  const w = (net: number, biggest = 20_000) =>
+    summarizeWhales(net >= 0 ? [trade("buy", 10_000 + net), trade("sell", 10_000), trade("buy", biggest)] : [trade("sell", 10_000 - net), trade("buy", 10_000), trade("sell", biggest)], "X", 10_000, NOW);
+  const item = (id: string, symbol: string, whales: ReturnType<typeof w> | null, dexVolume24h = 1e6) => ({ id, symbol, name: symbol, image: null, dexVolume24h, whales });
+
+  it("ranks active tokens by how one-sided big trading was, then lists quiet tokens", () => {
+    const ww = buildWhaleWatch([item("jup", "JUP", w(120_000)), item("bonk", "BONK", w(-80_000, 200_000)), item("wif", "WIF", w(30_000)), item("quiet", "QUIET", null, 340_000)], 10_000)!;
+    expect(ww.rows.map((r) => r.symbol)).toEqual(["BONK", "JUP", "WIF", "QUIET"]);
+    expect(ww.rows[3]).toMatchObject({ active: false, net: 0, dexVolume24h: 340_000, buys: { count: 0, usd: 0 } });
+    expect([ww.buying, ww.selling, ww.quiet]).toEqual([2, 1, 1]);
     expect(ww.biggest).toMatchObject({ symbol: "BONK", kind: "sell", usd: 200_000 });
-    expect(ww.headline).toBe("Big traders were net buyers of 2 of 3 top Solana tokens; most bought: JUP (+$140k), most sold: BONK (−\u2060$280k).");
+    expect(ww.headline).toBe("Big DEX traders were net buyers of 2 of the 4 most traded Solana tokens; most bought: JUP (+$140k), most sold: BONK (−\u2060$280k).");
   });
-  it("returns null when no token had big trades", () => {
-    expect(buildWhaleWatch([{ id: "a", symbol: "A", name: "A", image: null, whales: null }])).toBeNull();
+
+  it("says so when no token had a big trade", () => {
+    const ww = buildWhaleWatch([item("a", "A", null), item("b", "B", null)], 10_000)!;
+    expect(ww.lead).toBe("No DEX trades over $10k on the 2 most traded Solana tokens");
+    expect(ww.biggest).toBeNull();
+  });
+
+  it("returns null with no tokens to check", () => {
+    expect(buildWhaleWatch([], 10_000)).toBeNull();
   });
 });
 
@@ -162,5 +164,14 @@ describe("isTrackerToken", () => {
     expect(isTrackerToken(["Liquid Staking Tokens"])).toBe(true);
     expect(isTrackerToken(["Wrapped-Tokens"])).toBe(true);
     expect(isTrackerToken(["Decentralized Exchange (DEX)", "Solana Ecosystem", null])).toBe(false);
+  });
+});
+
+describe("largestTrade", () => {
+  it("returns the biggest trade that CoinGecko doesn't flag as anomalous", () => {
+    expect(largestTrade([trade("buy", 2_000, 3), trade("sell", 6_900, 5), trade("buy", 50_000, 1, { is_anomalous: true })])).toEqual({ kind: "sell", usd: 6_900, at: NOW - 5 * 3_600_000 });
+  });
+  it("returns null with no trades", () => {
+    expect(largestTrade([])).toBeNull();
   });
 });

@@ -358,7 +358,7 @@ export function WhaleWatchScene({ d }: { d: NonNullable<BriefingData["whales"]> 
   const b = d.biggest;
   return (
     <Layout
-      eyebrow="Whale watch · Solana · 24h"
+      eyebrow="Whale watch · Solana DEXs · 24h"
       title={d.lead}
       stat={b ? <BigNumber value={formatUsd(b.usd)} sub={`Biggest single trade: a ${b.label} ${b.kind}`} /> : undefined}
       visual={(w, h) => (

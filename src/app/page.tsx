@@ -286,15 +286,14 @@ async function MoversSection() {
 
 async function WhaleWatchSection() {
   const [w, now] = [await safe("whales", getWhaleWatch), serverNow()];
-  if (w === undefined || w === null) {
-    return (
-      <Section id="whales" eyebrow="Whale watch · 24h" title="What big traders did on Solana" source={false}>
-        <p className="text-sm text-text-2">No big on-chain trades on the top Solana tokens in the last 24 hours, or the data is temporarily unavailable.</p>
-      </Section>
-    );
-  }
+  if (!w) return <SectionError title="Whale watch" />;
   return (
-    <Section id="whales" eyebrow="Whale watch · 24h" title="What big traders did on Solana" takeaway="Large on-chain buys and sells on the most-traded Solana tokens, and which side won.">
+    <Section
+      id="whales"
+      eyebrow="Whale watch · Solana DEXs · 24h"
+      title="Big DEX trades on Solana"
+      takeaway="Swaps over $10,000 in Solana's on-chain pools for the 8 tokens with the most DEX trading, and which side won."
+    >
       <WhaleWatchView w={w} now={now} />
     </Section>
   );

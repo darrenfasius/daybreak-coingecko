@@ -138,10 +138,10 @@ export function buildBriefing(i: BriefingInputs): BriefingData {
               .map((a) => ({ id: a.id, label: a.label, value: a.change["1D"]!, kind: a.kind, sub: formatPct(a.change["1D"]!) })),
           }
         : null,
-    whales: i.whales
+    whales: i.whales && i.whales.rows.some((r) => r.active)
       ? {
           lead: i.whales.lead,
-          rows: i.whales.rows.slice(0, 6).map((r) => ({ id: r.id, label: r.symbol, image: proxiedImage(r.image), net: r.net, buys: r.buys.count, sells: r.sells.count })),
+          rows: i.whales.rows.filter((r) => r.active).slice(0, 6).map((r) => ({ id: r.id, label: r.symbol, image: proxiedImage(r.image), net: r.net, buys: r.buys.count, sells: r.sells.count })),
           biggest: i.whales.biggest ? { label: i.whales.biggest.symbol, kind: i.whales.biggest.kind, usd: i.whales.biggest.usd } : null,
         }
       : null,

@@ -199,3 +199,22 @@ export async function getTokenPools(network: string, token: string) {
     volume24hUsd: p.attributes.volume_usd?.h24 ?? null,
   }));
 }
+
+export const OnchainTokensSchema = z.object({
+  data: z.array(
+    z.object({
+      attributes: z.object({
+        address: z.string(),
+        symbol: z.string().nullish(),
+        volume_usd: z.object({ h24: numOrNull }).partial().nullish(),
+        total_reserve_in_usd: numOrNull.optional(),
+      }),
+    }),
+  ),
+});
+
+export async function getOnchainTokens(network: string, addresses: readonly string[]) {
+  if (addresses.length === 0) return [];
+  const parsed = OnchainTokensSchema.parse(await cgGet(`/onchain/networks/${network}/tokens/multi/${addresses.slice(0, 30).join(",")}`, {}, 900));
+  return parsed.data.map((t) => ({ address: t.attributes.address, dexVolume24h: t.attributes.volume_usd?.h24 ?? null, liquidityUsd: t.attributes.total_reserve_in_usd ?? null }));
+}

@@ -5,13 +5,7 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const side = (x: { count: number; usd: number }, w: string) => (x.count ? `${plural(x.count, w)} (${formatUsd(x.usd)})` : `no ${w}s`);
 
-export function whaleThreshold(volume24hUsd: number | null): number {
-  const v = volume24hUsd ?? 0;
-  if (v >= 20e6) return 5_000;
-  if (v >= 2e6) return 2_500;
-  if (v >= 200e3) return 1_000;
-  return 250;
-}
+export const WHALE_MIN_USD = 10_000;
 
 export interface TradeInput {
   kind: "buy" | "sell";
@@ -61,9 +55,16 @@ export function summarizeWhales(trades: readonly TradeInput[], symbol: string, t
       .sort((a, b) => b.volume_in_usd - a.volume_in_usd)
       .slice(0, 6)
       .map((t) => ({ kind: t.kind, usd: t.volume_in_usd, at: Date.parse(t.block_timestamp), wallet: t.tx_from_address ? short(t.tx_from_address) : null, dex: t.pool_dex ? dexName(t.pool_dex) : null, tx: t.tx_hash })),
-    text: `${symbol} trades over ${formatUsd(threshold)} ${window}: ${side(buys, "buy")} and ${side(sells, "sell")}, ${lean}.`,
+    text: `${symbol} DEX trades over ${formatUsd(threshold)} ${window}: ${side(buys, "buy")} and ${side(sells, "sell")}, ${lean}.`,
     tone: Math.abs(net) < total * 0.1 ? "neutral" : net > 0 ? "up" : "down",
   };
+}
+
+export function largestTrade(trades: readonly TradeInput[]): { kind: "buy" | "sell"; usd: number; at: number } | null {
+  const ok = trades.filter((t) => !t.is_anomalous && Number.isFinite(t.volume_in_usd));
+  if (ok.length === 0) return null;
+  const top = ok.reduce((a, b) => (b.volume_in_usd > a.volume_in_usd ? b : a));
+  return { kind: top.kind, usd: top.volume_in_usd, at: Date.parse(top.block_timestamp) };
 }
 
 export interface TraderInput {
@@ -226,7 +227,8 @@ export interface WhaleWatchRow {
   symbol: string;
   name: string;
   image: string | null;
-  threshold: number;
+  dexVolume24h: number | null;
+  active: boolean;
   buys: { count: number; usd: number };
   sells: { count: number; usd: number };
   net: number;
@@ -235,43 +237,69 @@ export interface WhaleWatchRow {
 }
 
 export interface WhaleWatch {
+  threshold: number;
   rows: WhaleWatchRow[];
-  checked: number;
   buying: number;
   selling: number;
+  quiet: number;
   biggest: { symbol: string; kind: "buy" | "sell"; usd: number; at: number } | null;
   lead: string;
   headline: string;
 }
 
-export function buildWhaleWatch(items: readonly { id: string; symbol: string; name: string; image: string | null; whales: WhaleSummary | null }[]): WhaleWatch | null {
+export interface WhaleWatchItem {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string | null;
+  dexVolume24h: number | null;
+  whales: WhaleSummary | null;
+}
+
+export function buildWhaleWatch(items: readonly WhaleWatchItem[], threshold: number): WhaleWatch | null {
+  if (items.length === 0) return null;
   const rows: WhaleWatchRow[] = items
-    .filter((i) => i.whales)
     .map((i) => {
-      const w = i.whales!;
-      const b = w.biggest[0];
-      return { id: i.id, symbol: i.symbol, name: i.name, image: i.image, threshold: w.threshold, buys: w.buys, sells: w.sells, net: w.net, tone: w.tone, biggest: b ? { kind: b.kind, usd: b.usd, at: b.at } : null };
+      const w = i.whales;
+      const b = w?.biggest[0];
+      return {
+        id: i.id,
+        symbol: i.symbol,
+        name: i.name,
+        image: i.image,
+        dexVolume24h: i.dexVolume24h,
+        active: !!w,
+        buys: w?.buys ?? { count: 0, usd: 0 },
+        sells: w?.sells ?? { count: 0, usd: 0 },
+        net: w?.net ?? 0,
+        tone: w?.tone ?? "neutral",
+        biggest: b ? { kind: b.kind, usd: b.usd, at: b.at } : null,
+      };
     })
-    .sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
-  if (rows.length === 0) return null;
-  const buying = rows.filter((r) => r.tone === "up").length;
-  const selling = rows.filter((r) => r.tone === "down").length;
+    .sort((a, b) => Number(b.active) - Number(a.active) || Math.abs(b.net) - Math.abs(a.net) || (b.dexVolume24h ?? 0) - (a.dexVolume24h ?? 0));
+  const n = rows.length;
+  const buying = rows.filter((r) => r.active && r.tone === "up").length;
+  const selling = rows.filter((r) => r.active && r.tone === "down").length;
+  const quiet = rows.filter((r) => !r.active).length;
   const top = rows.filter((r) => r.biggest).sort((a, b) => b.biggest!.usd - a.biggest!.usd)[0];
-  const most = (tone: "up" | "down") => rows.filter((r) => r.tone === tone).sort((a, b) => (tone === "up" ? b.net - a.net : a.net - b.net))[0];
+  const most = (tone: "up" | "down") => rows.filter((r) => r.active && r.tone === tone).sort((a, b) => (tone === "up" ? b.net - a.net : a.net - b.net))[0];
   const mb = most("up");
   const ms = most("down");
   const lead =
-    buying > selling
-      ? `Big traders were net buyers of ${buying} of ${rows.length} top Solana tokens`
-      : selling > buying
-        ? `Big traders were net sellers of ${selling} of ${rows.length} top Solana tokens`
-        : `Big traders were split across ${rows.length} top Solana tokens`;
+    quiet === n
+      ? `No DEX trades over ${formatUsd(threshold)} on the ${n} most traded Solana tokens`
+      : buying > selling
+        ? `Big DEX traders were net buyers of ${buying} of the ${n} most traded Solana tokens`
+        : selling > buying
+          ? `Big DEX traders were net sellers of ${selling} of the ${n} most traded Solana tokens`
+          : `Big DEX traders were split across the ${n} most traded Solana tokens`;
   const detail = [mb && `most bought: ${mb.symbol} (+${formatUsd(mb.net)})`, ms && `most sold: ${ms.symbol} (−\u2060${formatUsd(-ms.net)})`].filter(Boolean).join(", ");
   return {
+    threshold,
     rows,
-    checked: items.length,
     buying,
     selling,
+    quiet,
     biggest: top ? { symbol: top.symbol, ...top.biggest! } : null,
     lead,
     headline: `${lead}${detail ? `; ${detail}` : ""}.`,

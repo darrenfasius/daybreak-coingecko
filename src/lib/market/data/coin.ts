@@ -13,7 +13,7 @@ import {
   onchainToken,
 } from "../../coingecko/coin";
 import { serverNow } from "../../clock";
-import { summarizeLiquidity, summarizeLockedSupply, summarizeTraders, summarizeWhales, whaleThreshold, type LiquiditySummary, type LockedSupplySummary, type TraderSummary, type WhaleSummary } from "../activity";
+import { largestTrade, summarizeLiquidity, summarizeLockedSupply, summarizeTraders, summarizeWhales, WHALE_MIN_USD, type LiquiditySummary, type LockedSupplySummary, type TraderSummary, type WhaleSummary } from "../activity";
 import { CoinGeckoError } from "../../coingecko/client";
 import { coinTakeaways, topShare, type Takeaway } from "../coin";
 import { holdersChange } from "../wallet";
@@ -58,11 +58,13 @@ export interface CoinPage {
   news: { title: string; url: string; image: string | null; source: string | null; postedAt: number }[];
   takeaways: Takeaway[];
   whales: WhaleSummary | null;
-  whaleThreshold: number | null;
+  dexTrades: { threshold: number; largest: { kind: "buy" | "sell"; usd: number; at: number } | null } | null;
   traders: TraderSummary | null;
   liquidity: LiquiditySummary | null;
   lockedSupply: LockedSupplySummary | null;
 }
+
+const SMALL_TRADE_USD = 1_000;
 
 export class CoinNotFound extends Error {}
 
@@ -87,7 +89,6 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
   const md = detail.market_data;
   const token = onchainToken(detail);
 
-  const threshold = whaleThreshold(n(md.total_volume?.usd));
   const [asset, btc, insights, news, oi, holders7, holders30, top, trades, traders, pools, supply] = await Promise.all([
     getAssetDetail(id),
     id === "bitcoin" ? Promise.resolve(null) : opt(() => getAssetDetail("bitcoin")),
@@ -97,7 +98,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
     token ? opt(() => getHoldersChart(token.network, token.address, 7)) : Promise.resolve(null),
     token ? opt(() => getHoldersChart(token.network, token.address, 30)) : Promise.resolve(null),
     token ? opt(() => getTopHolders(token.network, token.address, 10)) : Promise.resolve(null),
-    token ? opt(() => getTokenTrades(token.network, token.address, threshold)) : Promise.resolve(null),
+    token ? opt(() => getTokenTrades(token.network, token.address, WHALE_MIN_USD)) : Promise.resolve(null),
     token ? opt(() => getTopTraders(token.network, token.address, 20)) : Promise.resolve(null),
     token ? opt(() => getTokenPools(token.network, token.address)) : Promise.resolve(null),
     opt(() => getSupplyBreakdown(id)),
@@ -139,6 +140,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
 
   const symbol = detail.symbol.toUpperCase();
   const now = serverNow();
+  const whales = trades ? summarizeWhales(trades, symbol, WHALE_MIN_USD, now) : null;
   const takeaways = coinTakeaways({
     symbol,
     change24hPct: asset.change["1D"]?.pct ?? n(md.price_change_percentage_24h),
@@ -174,8 +176,8 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
       .filter((x, i, all) => (!x.related_coin_ids || x.related_coin_ids.includes(id)) && all.findIndex((y) => y.url === x.url) === i)
       .map((x) => ({ title: x.title, url: x.url, image: x.image ?? null, source: x.source_name ?? null, postedAt: Date.parse(x.posted_at) })),
     takeaways,
-    whales: trades ? summarizeWhales(trades, symbol, threshold, now) : null,
-    whaleThreshold: token ? threshold : null,
+    whales,
+    dexTrades: token && trades ? { threshold: WHALE_MIN_USD, largest: whales ? null : largestTrade((await opt(() => getTokenTrades(token.network, token.address, SMALL_TRADE_USD))) ?? []) } : null,
     traders: traders ? summarizeTraders(traders, symbol) : null,
     liquidity: pools ? summarizeLiquidity(pools, symbol, stats.marketCap) : null,
     lockedSupply: supply ? summarizeLockedSupply(supply, symbol) : null,

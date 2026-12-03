@@ -45,7 +45,7 @@ const page: CoinPage = {
   news: [],
   takeaways: [{ topic: "price", text: "JUP is down 8.1% today.", tone: "down" }],
   whales: null,
-  whaleThreshold: null,
+  dexTrades: null,
   traders: null,
   liquidity: null,
   lockedSupply: null,

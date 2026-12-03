@@ -11,7 +11,6 @@ import { CoinLink } from "../ui/CoinLink";
 export function WhaleWatchView({ w, now }: { w: WhaleWatch; now: number }) {
   const reduce = useReducedMotion();
   const max = Math.max(...w.rows.map((r) => Math.abs(r.net)), 1);
-  const quiet = w.checked - w.rows.length;
   return (
     <div className="space-y-5">
       <p className="text-[15px] leading-relaxed text-text">{w.headline}</p>
@@ -38,16 +37,16 @@ export function WhaleWatchView({ w, now }: { w: WhaleWatch; now: number }) {
                       {r.symbol}
                     </CoinLink>
                     <span className="num block text-[10px] text-text-3">
-                      {r.buys.count} buy{r.buys.count === 1 ? "" : "s"} · {r.sells.count} sell{r.sells.count === 1 ? "" : "s"}
+                      {r.active ? `${r.buys.count} buy${r.buys.count === 1 ? "" : "s"} · ${r.sells.count} sell${r.sells.count === 1 ? "" : "s"}` : `no trades over ${formatUsd(w.threshold)}`}
+                      {r.dexVolume24h !== null && ` · ${formatUsd(r.dexVolume24h)} DEX volume`}
                     </span>
                   </span>
                 </span>
                 <span className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
-                  <NetBar width={width} up={up} delay={i * 0.05} reduce={!!reduce} />
+                  {r.active ? <NetBar width={width} up={up} delay={i * 0.05} reduce={!!reduce} /> : <span className="relative block h-3" aria-hidden><span className="absolute inset-y-[-3px] left-1/2 w-px bg-line" /></span>}
                 </span>
-                <span className={`num text-right ${r.tone === "neutral" ? "text-text-2" : up ? "text-up" : "text-down"}`}>
-                  {up ? "+" : "−"}
-                  {formatUsd(Math.abs(r.net))}
+                <span className={`num text-right ${!r.active ? "text-text-3" : r.tone === "neutral" ? "text-text-2" : up ? "text-up" : "text-down"}`}>
+                  {r.active ? `${up ? "+" : "\u2212"}${formatUsd(Math.abs(r.net))}` : "quiet"}
                 </span>
               </li>
             );
@@ -65,11 +64,7 @@ export function WhaleWatchView({ w, now }: { w: WhaleWatch; now: number }) {
             , {formatAgo(w.biggest.at, now)}
           </span>
         )}
-        <span>
-          Counts trades over {formatUsd(Math.min(...w.rows.map((r) => r.threshold)))}
-          {new Set(w.rows.map((r) => r.threshold)).size > 1 ? " (higher for the busiest tokens)" : ""}.
-          {quiet > 0 && ` ${quiet} more token${quiet === 1 ? "" : "s"} had no big trades.`}
-        </span>
+        <span>Counts swaps over {formatUsd(w.threshold)} in Solana DEX pools. Trades on centralized exchanges aren&apos;t included.</span>
       </div>
     </div>
   );
