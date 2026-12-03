@@ -2,7 +2,7 @@ import "server-only";
 import { serverNow } from "../../clock";
 import { getCoinDetail, getTokenTrades, onchainToken } from "../../coingecko/coin";
 import { getCoinMarkets } from "../../coingecko/market";
-import { mapLimit } from "../../ingest/util";
+import { mapLimit } from "../../concurrency";
 import { buildWhaleWatch, isTrackerToken, summarizeWhales, whaleThreshold, type WhaleWatch } from "../activity";
 import { cachedJson } from "../cache";
 

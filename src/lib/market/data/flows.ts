@@ -1,6 +1,6 @@
 import "server-only";
 import { getCoinChart, getCoinMarkets, type CoinMarket } from "../../coingecko/market";
-import { mapLimit } from "../../ingest/util";
+import { mapLimit } from "../../concurrency";
 import { cachedJson } from "../cache";
 import { assignMembers, BUCKETS, computeFlows, EXCLUDED_CATEGORIES, type BucketInput, type FlowsResult } from "../flows";
 import { clean } from "../series";

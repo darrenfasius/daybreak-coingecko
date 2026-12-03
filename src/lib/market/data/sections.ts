@@ -16,7 +16,7 @@ import {
   getTrending,
   type MoverRow,
 } from "../../coingecko/market";
-import { mapLimit } from "../../ingest/util";
+import { mapLimit } from "../../concurrency";
 import { cachedJson } from "../cache";
 import { downsample } from "../flows";
 import { aggregateOi, readFunding, readLeverage, type LeverageReading } from "../leverage";

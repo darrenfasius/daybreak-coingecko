@@ -1,0 +1,37 @@
+import { stats } from "./coingecko/client";
+import { getFlows } from "./market/data/flows";
+import { getTradfi } from "./market/data/sections";
+import { getWhaleWatch } from "./market/data/whales";
+
+type Outcome = { ok: true; ms: number; detail: Record<string, unknown> } | { ok: false; ms: number; error: string };
+
+async function timed(fn: () => Promise<Record<string, unknown>>): Promise<Outcome> {
+  const t = Date.now();
+  try {
+    const detail = await fn();
+    return { ok: true, ms: Date.now() - t, detail };
+  } catch (e) {
+    return { ok: false, ms: Date.now() - t, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export async function refreshCaches() {
+  const started = Date.now();
+  const calls0 = stats.calls;
+  const hits0 = stats.cacheHits;
+  const [flows, tradfi, whales] = await Promise.all([
+    timed(async () => {
+      const f = await getFlows();
+      return { generatedAt: new Date(f.generatedAt).toISOString(), groups: f.buckets.length };
+    }),
+    timed(async () => ({ assets: (await getTradfi()).length })),
+    timed(async () => ({ tokens: (await getWhaleWatch())?.rows.length ?? 0 })),
+  ]);
+  return {
+    startedAt: new Date(started).toISOString(),
+    ms: Date.now() - started,
+    apiCalls: stats.calls - calls0,
+    cacheHits: stats.cacheHits - hits0,
+    views: { flows, tradfi, whales },
+  };
+}

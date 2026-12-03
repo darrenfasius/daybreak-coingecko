@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 /** Coin/token logo with a lettered fallback when there is no image or it fails to load. */
@@ -17,13 +18,12 @@ export function CoinIcon({ src, symbol, size = 24 }: { src: string | null | unde
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- remote logos from many CoinGecko hosts
-    <img
+    <Image
       src={src}
       alt=""
       width={size}
       height={size}
-      loading="lazy"
+      unoptimized
       onError={() => setFailed(true)}
       className="shrink-0 rounded-full bg-surface-3 object-cover"
       style={{ width: size, height: size }}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { formatAgo, formatPrice, formatUsd } from "@/lib/format";
 import type { InsightItem, NewCoin, NewsItem } from "@/lib/market/data/sections";
@@ -61,8 +62,7 @@ function NewsThumb({ src }: { src: string | null }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <div className="h-12 w-16 shrink-0 rounded-md bg-surface-3" aria-hidden />;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- remote news thumbnails
-    <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="h-12 w-16 shrink-0 rounded-md bg-surface-3 object-cover" />
+    <Image src={src} alt="" width={64} height={48} unoptimized onError={() => setFailed(true)} className="h-12 w-16 shrink-0 rounded-md bg-surface-3 object-cover" />
   );
 }
 

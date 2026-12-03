@@ -15,6 +15,8 @@ const GAP = 2;
 
 export type SizeBy = "volume" | "cap";
 
+const sizeOf = (m: MemberResult, by: SizeBy) => (by === "volume" ? m.volume24h : m.marketCap);
+
 interface Tile extends Rect {
   sector: BucketResult;
   member: MemberResult;
@@ -42,17 +44,15 @@ export function HeatmapView({
   const height = width < 640 ? 520 : 460;
   const sat = HEAT_SATURATION[period];
 
-  const sizeOf = (m: MemberResult) => (sizeBy === "volume" ? m.volume24h : m.marketCap);
   const sectors = useMemo(
-    () => flows.buckets.filter((b) => !b.excludeFromVolumeShare && include(b.id) && b.members.some((m) => sizeOf(m) > 0)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sizeOf depends only on sizeBy
+    () => flows.buckets.filter((b) => !b.excludeFromVolumeShare && include(b.id) && b.members.some((m) => sizeOf(m, sizeBy) > 0)),
     [flows, sizeBy, include],
   );
 
   const layout = useMemo(() => {
     if (width <= 0) return { blocks: [], tiles: [] as Tile[] };
     const blocks = squarify(
-      sectors.map((s) => ({ value: s.members.reduce((a, m) => a + sizeOf(m), 0), data: s })),
+      sectors.map((s) => ({ value: s.members.reduce((a, m) => a + sizeOf(m, sizeBy), 0), data: s })),
       { x: 0, y: 0, w: width, h: height },
     );
     const tiles: Tile[] = [];
@@ -60,16 +60,15 @@ export function HeatmapView({
       const inner = inset(b, GAP);
       const body = { x: inner.x, y: inner.y + HEADER, w: inner.w, h: Math.max(0, inner.h - HEADER) };
       for (const t of squarify(
-        b.data.members.map((m) => ({ value: sizeOf(m), data: m })),
+        b.data.members.map((m) => ({ value: sizeOf(m, sizeBy), data: m })),
         body,
       ))
         tiles.push({ ...inset(t, GAP / 2), sector: b.data, member: t.data });
     }
     return { blocks, tiles };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sizeOf depends only on sizeBy
   }, [sectors, width, height, sizeBy]);
 
-  const total = sectors.reduce((a, s) => a + s.members.reduce((x, m) => x + sizeOf(m), 0), 0);
+  const total = sectors.reduce((a, s) => a + s.members.reduce((x, m) => x + sizeOf(m, sizeBy), 0), 0);
 
   return (
     <div className="space-y-4">

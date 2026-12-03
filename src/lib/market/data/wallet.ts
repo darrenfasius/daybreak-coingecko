@@ -2,7 +2,7 @@ import "server-only";
 import { getHoldersChart } from "../../coingecko/coin";
 import { getCoinMarkets } from "../../coingecko/market";
 import { getTokenInfo, getWalletBalances, getWalletPnl, type WalletKind } from "../../coingecko/wallet";
-import { mapLimit } from "../../ingest/util";
+import { mapLimit } from "../../concurrency";
 import { isEvmAddress, isSolanaAddress } from "../../wallet/address";
 import { buildWalletView, holdersChange, holdingKey, unsellableReason, type Enrichment, type TokenSafety, type WalletView } from "../wallet";
 

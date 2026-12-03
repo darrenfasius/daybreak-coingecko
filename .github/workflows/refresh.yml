@@ -1,0 +1,17 @@
+name: refresh
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    if: ${{ vars.DAYBREAK_URL != '' }}
+    steps:
+      - name: Refresh cached views
+        run: |
+          curl -fsS --max-time 300 \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ vars.DAYBREAK_URL }}/api/refresh"
