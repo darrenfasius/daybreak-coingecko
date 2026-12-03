@@ -242,3 +242,69 @@ export function summarizeLockedSupply(s: SupplyInput, symbol: string): LockedSup
     text: `Labelled ${plural(ok.length, "wallet").replace(/^\d+ /, "")} that aren't circulating yet hold ${lockedPct.toFixed(0)}% of all ${symbol}. The largest: ${lead.label} (${lead.pct.toFixed(1)}%).`,
   };
 }
+
+// ---------------------------------------------------------------- whale watch (Today)
+
+/** Coins that only track another asset (stablecoins, staked or wrapped tokens, fund shares). */
+const TRACKER_CATEGORY = /stablecoin|liquid stak|liquid restak|wrapped|bridged|tokenized|real world assets|yield-bearing/i;
+
+export function isTrackerToken(categories: readonly (string | null)[]): boolean {
+  return categories.some((c) => !!c && TRACKER_CATEGORY.test(c));
+}
+
+export interface WhaleWatchRow {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string | null;
+  threshold: number;
+  buys: { count: number; usd: number };
+  sells: { count: number; usd: number };
+  net: number;
+  tone: "up" | "down" | "neutral";
+  biggest: { kind: "buy" | "sell"; usd: number; at: number } | null;
+}
+
+export interface WhaleWatch {
+  rows: WhaleWatchRow[];
+  /** Tokens checked, including those with no big trades. */
+  checked: number;
+  buying: number;
+  selling: number;
+  biggest: { symbol: string; kind: "buy" | "sell"; usd: number; at: number } | null;
+  headline: string;
+}
+
+/** Combines per-token whale summaries into the Today view, most one-sided first. */
+export function buildWhaleWatch(items: readonly { id: string; symbol: string; name: string; image: string | null; whales: WhaleSummary | null }[]): WhaleWatch | null {
+  const rows: WhaleWatchRow[] = items
+    .filter((i) => i.whales)
+    .map((i) => {
+      const w = i.whales!;
+      const b = w.biggest[0];
+      return { id: i.id, symbol: i.symbol, name: i.name, image: i.image, threshold: w.threshold, buys: w.buys, sells: w.sells, net: w.net, tone: w.tone, biggest: b ? { kind: b.kind, usd: b.usd, at: b.at } : null };
+    })
+    .sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+  if (rows.length === 0) return null;
+  const buying = rows.filter((r) => r.tone === "up").length;
+  const selling = rows.filter((r) => r.tone === "down").length;
+  const top = rows.filter((r) => r.biggest).sort((a, b) => b.biggest!.usd - a.biggest!.usd)[0];
+  const most = (tone: "up" | "down") => rows.filter((r) => r.tone === tone).sort((a, b) => (tone === "up" ? b.net - a.net : a.net - b.net))[0];
+  const mb = most("up");
+  const ms = most("down");
+  const lead =
+    buying > selling
+      ? `Big traders were net buyers of ${buying} of ${rows.length} top Solana tokens`
+      : selling > buying
+        ? `Big traders were net sellers of ${selling} of ${rows.length} top Solana tokens`
+        : `Big traders were split across ${rows.length} top Solana tokens`;
+  const detail = [mb && `most bought: ${mb.symbol} (+${formatUsd(mb.net)})`, ms && `most sold: ${ms.symbol} (−\u2060${formatUsd(-ms.net)})`].filter(Boolean).join(", ");
+  return {
+    rows,
+    checked: items.length,
+    buying,
+    selling,
+    biggest: top ? { symbol: top.symbol, ...top.biggest! } : null,
+    headline: `${lead}${detail ? `; ${detail}` : ""}.`,
+  };
+}

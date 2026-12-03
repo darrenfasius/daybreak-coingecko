@@ -12,7 +12,8 @@
     "fixtures": "tsx --env-file=.env.local scripts/capture-fixtures.mts",
     "check:market": "tsx --conditions=react-server --env-file=.env.local scripts/check-market.mts",
     "check:wallet": "tsx --conditions=react-server --env-file=.env.local scripts/check-wallet.mts",
-    "check:coin": "tsx --conditions=react-server --env-file=.env.local scripts/check-coin.mts"
+    "check:coin": "tsx --conditions=react-server --env-file=.env.local scripts/check-coin.mts",
+    "check:whales": "tsx --conditions=react-server --env-file=.env.local scripts/check-whales.mts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

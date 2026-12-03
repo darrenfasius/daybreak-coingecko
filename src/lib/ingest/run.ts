@@ -6,6 +6,7 @@ import { ingestNarratives } from "./narratives";
 import { ingestNewPools } from "./newPools";
 import { getFlows } from "../market/data/flows";
 import { getTradfi } from "../market/data/sections";
+import { getWhaleWatch } from "../market/data/whales";
 
 export type IngestJob = "market" | "movers" | "new_pools" | "narratives";
 export const ALL_JOBS: IngestJob[] = ["market", "movers", "new_pools", "narratives"];
@@ -25,8 +26,8 @@ export async function runIngest(jobs: IngestJob[] = ALL_JOBS) {
     // Keeps the expensive Today views (money flows ~120 calls, TradFi comparison) warm,
     // so no visitor waits for a cold computation. Each refreshes only once its cache expires.
     market: async () => {
-      const [flows, tradfi] = await Promise.all([getFlows(), getTradfi()]);
-      return { flowsGeneratedAt: new Date(flows.generatedAt).toISOString(), buckets: flows.buckets.length, tradfiAssets: tradfi.length };
+      const [flows, tradfi, whales] = await Promise.all([getFlows(), getTradfi(), getWhaleWatch()]);
+      return { flowsGeneratedAt: new Date(flows.generatedAt).toISOString(), buckets: flows.buckets.length, tradfiAssets: tradfi.length, whaleTokens: whales?.rows.length ?? 0 };
     },
   };
   try {

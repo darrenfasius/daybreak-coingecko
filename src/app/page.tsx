@@ -10,6 +10,7 @@ import { MoversView } from "@/components/today/MoversView";
 import { SentimentView } from "@/components/today/SentimentView";
 import { TickerView } from "@/components/today/TickerView";
 import { PulseView } from "@/components/today/PulseView";
+import { WhaleWatchView } from "@/components/today/WhaleWatchView";
 import { JumpNav } from "@/components/shell/JumpNav";
 import { CoinLookup } from "@/components/search/CoinLookup";
 import { TradfiView } from "@/components/today/TradfiView";
@@ -29,6 +30,7 @@ import {
   getTrendingSearches,
 } from "@/lib/market/data/sections";
 import { buildDigest } from "@/lib/market/digest";
+import { getWhaleWatch } from "@/lib/market/data/whales";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +53,7 @@ const JUMP = [
   { id: "flows", label: "Money flows" },
   { id: "tradfi", label: "Crypto vs TradFi" },
   { id: "movers", label: "Movers" },
+  { id: "whales", label: "Whale watch" },
   { id: "treasuries", label: "Treasuries" },
   { id: "news", label: "News" },
 ];
@@ -114,6 +117,10 @@ export default function TodayPage() {
               <NewListings />
             </Slot>
           </div>
+
+          <Slot height={420}>
+            <WhaleWatchSection />
+          </Slot>
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Slot className="lg:col-span-2" height={460}>
@@ -276,6 +283,23 @@ async function MoversSection() {
   return (
     <Section id="movers" eyebrow="Movers" title="Biggest moves" takeaway="Largest gains and drops among the top 1,000 coins.">
       <MoversView movers={movers} />
+    </Section>
+  );
+}
+
+async function WhaleWatchSection() {
+  const [w, now] = [await safe("whales", getWhaleWatch), serverNow()];
+  if (w === undefined || w === null) {
+    // null from the loader means no tracked token had a big trade; a failure is logged by safe().
+    return (
+      <Section id="whales" eyebrow="Whale watch · 24h" title="What big traders did on Solana" source={false}>
+        <p className="text-sm text-text-2">No big on-chain trades on the top Solana tokens in the last 24 hours, or the data is temporarily unavailable.</p>
+      </Section>
+    );
+  }
+  return (
+    <Section id="whales" eyebrow="Whale watch · 24h" title="What big traders did on Solana" takeaway="Large on-chain buys and sells on the most-traded Solana tokens, and which side won.">
+      <WhaleWatchView w={w} now={now} />
     </Section>
   );
 }

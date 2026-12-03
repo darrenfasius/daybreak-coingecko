@@ -77,6 +77,7 @@ export async function getCoinMarkets(opts: {
   page?: number;
   sparkline?: boolean;
   ttl?: number;
+  order?: "market_cap_desc" | "volume_desc";
 }): Promise<CoinMarket[]> {
   const raw = await cgGet(
     "/coins/markets",
@@ -84,7 +85,7 @@ export async function getCoinMarkets(opts: {
       vs_currency: "usd",
       ids: opts.ids?.join(","),
       category: opts.category,
-      order: "market_cap_desc",
+      order: opts.order ?? "market_cap_desc",
       per_page: opts.perPage ?? 100,
       page: opts.page ?? 1,
       sparkline: opts.sparkline ?? false,

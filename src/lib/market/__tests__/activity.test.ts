@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dexName, summarizeLiquidity, summarizeLockedSupply, summarizeTraders, summarizeWhales, whaleThreshold, type TradeInput } from "../activity";
+import { buildWhaleWatch, dexName, isTrackerToken, summarizeLiquidity, summarizeLockedSupply, summarizeTraders, summarizeWhales, whaleThreshold, type TradeInput } from "../activity";
 
 const NOW = Date.UTC(2026, 11, 3, 12);
 const at = (hoursAgo: number) => new Date(NOW - hoursAgo * 3_600_000).toISOString();
@@ -134,5 +134,35 @@ describe("dexName", () => {
     expect(dexName("raydium-clmm")).toBe("Raydium CLMM");
     expect(dexName("uniswap_v3")).toBe("Uniswap V3");
     expect(dexName("meteora")).toBe("Meteora");
+  });
+});
+
+describe("buildWhaleWatch", () => {
+  const w = (net: number, biggest = 20_000) => summarizeWhales(net >= 0 ? [trade("buy", 10_000 + net), trade("sell", 10_000), trade("buy", biggest)] : [trade("sell", 10_000 - net), trade("buy", 10_000), trade("sell", biggest)], "X", 5_000, NOW);
+  it("ranks tokens by how one-sided big trading was and writes the headline", () => {
+    const ww = buildWhaleWatch([
+      { id: "jup", symbol: "JUP", name: "Jupiter", image: null, whales: w(120_000) },
+      { id: "bonk", symbol: "BONK", name: "Bonk", image: null, whales: w(-80_000, 200_000) },
+      { id: "wif", symbol: "WIF", name: "dogwifhat", image: null, whales: w(30_000) },
+      { id: "none", symbol: "NONE", name: "None", image: null, whales: null },
+    ])!;
+    // BONK: sells of $90k + $200k, one $10k buy → net −$280k, the most one-sided.
+    expect(ww.rows.map((r) => r.symbol)).toEqual(["BONK", "JUP", "WIF"]);
+    expect(ww.checked).toBe(4);
+    expect([ww.buying, ww.selling]).toEqual([2, 1]);
+    expect(ww.biggest).toMatchObject({ symbol: "BONK", kind: "sell", usd: 200_000 });
+    expect(ww.headline).toBe("Big traders were net buyers of 2 of 3 top Solana tokens; most bought: JUP (+$140k), most sold: BONK (−\u2060$280k).");
+  });
+  it("returns null when no token had big trades", () => {
+    expect(buildWhaleWatch([{ id: "a", symbol: "A", name: "A", image: null, whales: null }])).toBeNull();
+  });
+});
+
+describe("isTrackerToken", () => {
+  it("spots stablecoins, staked and wrapped tokens by category", () => {
+    expect(isTrackerToken(["Stablecoins", "Solana Ecosystem"])).toBe(true);
+    expect(isTrackerToken(["Liquid Staking Tokens"])).toBe(true);
+    expect(isTrackerToken(["Wrapped-Tokens"])).toBe(true);
+    expect(isTrackerToken(["Decentralized Exchange (DEX)", "Solana Ecosystem", null])).toBe(false);
   });
 });

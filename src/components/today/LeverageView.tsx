@@ -47,7 +47,7 @@ export function LeverageView({ data }: { data: Leverage }) {
             <span className="text-text">
               {top.count} of {rows.length} top coins
             </span>{" "}
-            show the same thing: <span className={`rounded px-1.5 py-0.5 text-xs ${TONE_CLASS[STATE_TONE[top.state]]}`}>{STATE_TAG[top.state]}</span>
+            show the same thing: <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${TONE_CLASS[STATE_TONE[top.state]]}`}>{STATE_TAG[top.state]}</span>
           </p>
           <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-3" aria-hidden>
             {tally.map((t) => (
@@ -58,11 +58,11 @@ export function LeverageView({ data }: { data: Leverage }) {
       )}
 
       <div>
-        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-2 pb-1.5 text-[11px] text-text-3">
+        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_6.75rem] sm:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_7.5rem] gap-x-2 pb-1.5 text-[11px] text-text-3">
           <span>Coin</span>
           <span>Price 24h</span>
           <span>Futures bets 24h</span>
-          <span className="text-right">What it means</span>
+          <span>What it means</span>
         </div>
         <ul className="divide-y divide-line">
           {rows.map((r) => (
@@ -86,11 +86,12 @@ export function LeverageView({ data }: { data: Leverage }) {
 function Row({ r, maxPrice, maxOi }: { r: LeverageRow; maxPrice: number; maxOi: number }) {
   const tone = STATE_TONE[r.reading.state];
   return (
-    <li className="grid grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-2 py-2 text-sm" title={r.reading.detail}>
+    <li className="grid grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_6.75rem] sm:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_7.5rem] items-center gap-x-2 py-2 text-sm" title={r.reading.detail}>
       <span className="font-medium text-text">{r.symbol}</span>
       <MiniBar pct={r.priceChange24hPct} max={maxPrice} />
       <MiniBar pct={r.oiChange24hPct} max={maxOi} />
-      <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] ${TONE_CLASS[tone]}`}>{STATE_TAG[r.reading.state]}</span>
+      {/* Fixed-width column, tags left-aligned: one clean edge under the header whatever the label length. */}
+      <span className={`justify-self-start whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] leading-5 ${TONE_CLASS[tone]}`}>{STATE_TAG[r.reading.state]}</span>
     </li>
   );
 }

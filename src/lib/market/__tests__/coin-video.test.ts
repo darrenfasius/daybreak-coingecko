@@ -78,6 +78,8 @@ describe("buildCoinVideo", () => {
   it("skips scenes with no data", () => {
     expect(d.futures).toBeNull();
     expect(d.news).toBeNull();
+    expect(d.whales).toBeNull();
+    expect(d.traders).toBeNull();
     expect(playableCoinTopics(d, [...COIN_TOPICS])).toEqual(["price", "holders", "owners", "vsbtc", "insight"]);
   });
 
@@ -85,5 +87,38 @@ describe("buildCoinVideo", () => {
     const t = coinVideoTimeline(d, ["price", "futures", "insight"]);
     expect(t.map((x) => x.key)).toEqual(["intro", "price", "insight", "outro"]);
     expect(coinVideoDuration(d, ["price", "futures", "insight"])).toBe(INTRO_FRAMES + 2 * SCENE_FRAMES + OUTRO_FRAMES - 3 * CROSSFADE);
+  });
+});
+
+describe("buildCoinVideo: whale moves and smart money", () => {
+  const d = buildCoinVideo(
+    {
+      ...page,
+      whales: {
+        threshold: 5000,
+        hours: 24,
+        buys: { count: 21, usd: 270e3 },
+        sells: { count: 24, usd: 326e3 },
+        net: -56e3,
+        biggest: [{ kind: "buy", usd: 27.9e3, at: NOW, wallet: null, dex: null, tx: "a" }],
+        text: "",
+        tone: "neutral",
+      },
+      traders: {
+        count: 20,
+        totalProfit: 617e6,
+        bought: 833e6,
+        sold: 1.41e9,
+        rows: [{ who: "BTRm…Civf", profit: 183e6, bought: 91.9e6, sold: 275e6, holding: null, url: null }],
+        text: "",
+        tone: "down",
+      },
+    },
+    NOW,
+  );
+  it("maps the summaries' tone to plain leans", () => {
+    expect(d.whales).toMatchObject({ lean: "even", net: -56e3, biggest: [{ kind: "buy", usd: 27.9e3 }] });
+    expect(d.traders).toMatchObject({ habit: "selling", totalProfit: 617e6, top: [{ who: "BTRm…Civf", profit: 183e6 }] });
+    expect(playableCoinTopics(d, ["whales", "traders"])).toEqual(["whales", "traders"]);
   });
 });

@@ -113,6 +113,83 @@ function OwnersScene({ d, o }: { d: D; o: NonNullable<D["owners"]> }) {
   );
 }
 
+function WhalesScene({ d, w }: { d: D; w: NonNullable<D["whales"]> }) {
+  const frame = useCurrentFrame();
+  const { u } = useUnit();
+  const title =
+    w.lean === "buying" ? `Big traders bought more ${d.symbol} than they sold` : w.lean === "selling" ? `Big traders sold more ${d.symbol} than they bought` : `Big ${d.symbol} buys and sells were about even`;
+  const window = w.hours >= 24 ? "last 24 hours" : `last ${w.hours} hours`;
+  const total = w.buys.usd + w.sells.usd;
+  const buyShare = total > 0 ? w.buys.usd / total : 0.5;
+  const grow = progress(frame, 24, 30);
+  return (
+    <Layout
+      eyebrow={`Whale moves · ${window}`}
+      title={title}
+      stat={<BigNumber value={`${w.net >= 0 ? "+" : "−"}${formatUsd(Math.abs(w.net))}`} sub={`net, from trades over ${formatUsd(w.threshold)}`} />}
+      visual={(width, h) => {
+        const s = Math.min(1, h / ((140 + w.biggest.length * 70) * u));
+        return (
+          <div style={{ width, display: "flex", flexDirection: "column", gap: 34 * u * s, fontFamily: FONT }}>
+            <div style={riseStyle(frame, 20, u)}>
+              <div style={{ display: "flex", height: 34 * u * s, borderRadius: 10 * u, overflow: "hidden", background: tokens.surface3 }}>
+                <div style={{ width: `${buyShare * 100 * grow}%`, background: tokens.up }} />
+                <div style={{ flex: 1 }} />
+                <div style={{ width: `${(1 - buyShare) * 100 * grow}%`, background: tokens.down }} />
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 * u * s, fontSize: 30 * u * s }}>
+                <span style={{ color: tokens.up }}>
+                  Bought <span style={{ fontFamily: MONO }}>{formatUsd(w.buys.usd)}</span> <span style={{ color: tokens.text3 }}>· {w.buys.count} trades</span>
+                </span>
+                <span style={{ color: tokens.down }}>
+                  Sold <span style={{ fontFamily: MONO }}>{formatUsd(w.sells.usd)}</span> <span style={{ color: tokens.text3 }}>· {w.sells.count} trades</span>
+                </span>
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 * u * s }}>
+              <div style={{ fontSize: 22 * u * s, letterSpacing: "0.12em", textTransform: "uppercase", color: tokens.text3, ...riseStyle(frame, 30, u) }}>Largest trades</div>
+              {w.biggest.map((b, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 20 * u * s, ...riseStyle(frame, 36 + i * 6, u) }}>
+                  <span
+                    style={{
+                      width: 96 * u * s,
+                      textAlign: "center",
+                      fontSize: 22 * u * s,
+                      fontWeight: 600,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                      padding: `${6 * u * s}px 0`,
+                      borderRadius: 8 * u,
+                      background: b.kind === "buy" ? tokens.upSoft : tokens.downSoft,
+                      color: b.kind === "buy" ? tokens.up : tokens.down,
+                    }}
+                  >
+                    {b.kind}
+                  </span>
+                  <span style={{ fontFamily: MONO, fontSize: 36 * u * s, color: tokens.text }}>{formatUsd(b.usd)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }}
+    />
+  );
+}
+
+function TradersScene({ d, t }: { d: D; t: NonNullable<D["traders"]> }) {
+  const title =
+    t.habit === "selling" ? `${d.symbol}'s most profitable traders are taking profit` : t.habit === "adding" ? `${d.symbol}'s most profitable traders are still buying` : `${d.symbol}'s top traders are buying and selling evenly`;
+  return (
+    <Layout
+      eyebrow="Smart money · all time"
+      title={title}
+      stat={<BigNumber value={formatUsd(t.totalProfit)} sub={`profit made by its ${t.count} most profitable wallets`} />}
+      visual={(w, h) => <BarRows rows={t.top.map((r, i) => ({ id: `${i}`, label: r.who, value: r.profit }))} start={22} mode="share" format={(v) => `+${formatUsd(v)}`} width={w} height={h} />}
+    />
+  );
+}
+
 function VsBtcScene({ d, v }: { d: D; v: NonNullable<D["vsbtc"]> }) {
   const frame = useCurrentFrame();
   const { u } = useUnit();
@@ -240,6 +317,10 @@ function topicScene(t: CoinTopic, d: D): ReactNode {
       return d.holders && <HoldersScene d={d} h={d.holders} />;
     case "owners":
       return d.owners && <OwnersScene d={d} o={d.owners} />;
+    case "whales":
+      return d.whales && <WhalesScene d={d} w={d.whales} />;
+    case "traders":
+      return d.traders && <TradersScene d={d} t={d.traders} />;
     case "vsbtc":
       return d.vsbtc && <VsBtcScene d={d} v={d.vsbtc} />;
     case "futures":
