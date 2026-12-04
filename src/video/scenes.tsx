@@ -142,6 +142,80 @@ export function MarketScene({ d }: { d: NonNullable<BriefingData["market"]> }) {
   );
 }
 
+const UNUSUAL_KIND: Record<NonNullable<BriefingData["unusual"]>["items"][number]["kind"], string> = {
+  narrative: "Narrative",
+  stablecoins: "Stablecoins",
+  attention: "Attention",
+  sentiment: "Sentiment",
+};
+
+const UNUSUAL_SIZE = {
+  list: { badge: 56, gap: 24, kind: 22, headline: 38, detail: 28, between: 40 },
+  single: { badge: 84, gap: 32, kind: 26, headline: 0, detail: 42, between: 0 },
+};
+const UNUSUAL_GROWTH = 1.25;
+
+export function UnusualScene({ d }: { d: NonNullable<BriefingData["unusual"]> }) {
+  const frame = useCurrentFrame();
+  const { u } = useUnit();
+  const countLines = useLineCounter();
+  const single = d.items.length === 1;
+  return (
+    <Layout
+      eyebrow="What's unusual today"
+      title={single ? d.items[0].headline : `${d.items.length} moves stand out today`}
+      visual={(w, h) => {
+        const z = single ? UNUSUAL_SIZE.single : UNUSUAL_SIZE.list;
+        const heightAt = (k: number) => {
+          const textW = w - (z.badge + z.gap) * k;
+          return (
+            d.items.reduce((a, item) => {
+              const head = single ? 0 : countLines(item.headline, { fontFamily: FONT, fontSize: z.headline * k, fontWeight: 500 }, textW) * z.headline * 1.2 + 10;
+              const detail = countLines(item.detail, { fontFamily: FONT, fontSize: z.detail * k }, textW) * z.detail * 1.35;
+              return a + Math.max(z.badge, z.kind * 1.3 + 10 + head + detail) * k;
+            }, 0) +
+            (d.items.length - 1) * z.between * k
+          );
+        };
+        let k = u * Math.min(UNUSUAL_GROWTH, h / heightAt(u));
+        for (let i = 0; i < 6 && heightAt(k) > h; i++) k *= (h / heightAt(k)) * 0.97;
+        return (
+          <div style={{ width: w, display: "flex", flexDirection: "column", gap: z.between * k, fontFamily: FONT }}>
+            {d.items.map((item, i) => {
+              const up = item.tone === "up";
+              return (
+                <div key={item.id} style={{ display: "flex", gap: z.gap * k, alignItems: "flex-start", ...riseStyle(frame, 26 + i * 10, u) }}>
+                  <span
+                    style={{
+                      width: z.badge * k,
+                      height: z.badge * k,
+                      flexShrink: 0,
+                      borderRadius: "50%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: z.badge * 0.42 * k,
+                      background: up ? tokens.upSoft : tokens.downSoft,
+                      color: up ? tokens.up : tokens.down,
+                    }}
+                  >
+                    {up ? "\u25B2" : "\u25BC"}
+                  </span>
+                  <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 10 * k }}>
+                    <div style={{ fontSize: z.kind * k, lineHeight: 1.3, letterSpacing: "0.14em", textTransform: "uppercase", color: tokens.text3 }}>{UNUSUAL_KIND[item.kind]}</div>
+                    {!single && <div style={{ fontSize: z.headline * k, lineHeight: 1.2, fontWeight: 500, color: tokens.text }}>{item.headline}</div>}
+                    <div style={{ fontSize: z.detail * k, lineHeight: 1.35, color: tokens.text2 }}>{item.detail}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      }}
+    />
+  );
+}
+
 export function BitcoinScene({ d }: { d: NonNullable<BriefingData["bitcoin"]> }) {
   return (
     <Layout

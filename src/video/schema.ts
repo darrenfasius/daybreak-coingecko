@@ -1,10 +1,11 @@
 import { z } from "zod";
 
-export const TOPICS = ["market", "bitcoin", "sentiment", "leverage", "flows", "mindshare", "movers", "whales", "trending", "newcoins", "tradfi", "treasuries", "insights"] as const;
+export const TOPICS = ["market", "unusual", "bitcoin", "sentiment", "leverage", "flows", "mindshare", "movers", "whales", "trending", "newcoins", "tradfi", "treasuries", "insights"] as const;
 export type Topic = (typeof TOPICS)[number];
 
 export const TOPIC_LABEL: Record<Topic, string> = {
   market: "Market overview",
+  unusual: "What's unusual today",
   bitcoin: "Bitcoin",
   sentiment: "Fear & Greed",
   leverage: "Leverage",
@@ -17,6 +18,10 @@ export const TOPIC_LABEL: Record<Topic, string> = {
   tradfi: "Crypto vs TradFi",
   treasuries: "Company treasuries",
   insights: "AI insights & news",
+};
+
+export const TOPIC_EMPTY: Partial<Record<Topic, string>> = {
+  unusual: "Nothing unusual today",
 };
 
 export const FORMATS = {
@@ -35,6 +40,11 @@ export const BriefingDataSchema = z.object({
   headline: z.string(),
   market: z
     .object({ totalMarketCap: z.number(), changePct: z.number(), changeAbs: z.number(), chart: z.array(point), btcDominance: z.number(), volume24h: z.number() })
+    .nullable(),
+  unusual: z
+    .object({
+      items: z.array(z.object({ id: z.string(), kind: z.enum(["narrative", "stablecoins", "attention", "sentiment"]), tone: z.enum(["up", "down"]), headline: z.string(), detail: z.string() })),
+    })
     .nullable(),
   bitcoin: z.object({ price: z.number(), changePct: z.number(), chart: z.array(point), rangeLow: z.number(), rangeHigh: z.number() }).nullable(),
   sentiment: z.object({ value: z.number(), label: z.string(), weekAgo: z.number().nullable(), weekAgoLabel: z.string().nullable() }).nullable(),

@@ -7,6 +7,7 @@ import type { InsightItem, Leverage, Movers, NewCoin, NewsItem, TradfiAsset, Tre
 import type { DigestLine } from "./digest";
 import { attentionShares, type FlowsResult } from "./flows";
 import type { FearGreed } from "./sentiment";
+import type { UnusualToday } from "./unusual";
 
 export interface BriefingInputs {
   now: number;
@@ -22,10 +23,12 @@ export interface BriefingInputs {
   newcoins?: NewCoin[] | null;
   treasuries?: Treasury[] | null;
   insights?: { insights: InsightItem[]; news: NewsItem[] } | null;
+  unusual?: UnusualToday | null;
   digest: DigestLine[];
 }
 
 const HOUR = 3_600_000;
+const VIDEO_UNUSUAL_ITEMS = 3;
 
 const NOT_NARRATIVES = new Set(["bitcoin", "ethereum", "layer-1"]);
 
@@ -72,6 +75,9 @@ export function buildBriefing(i: BriefingInputs): BriefingData {
     date,
     generatedAt: i.now,
     headline: i.digest[0]?.text ?? "Today in crypto",
+    unusual: i.unusual?.items.length
+      ? { items: i.unusual.items.slice(0, VIDEO_UNUSUAL_ITEMS).map((x) => ({ id: x.id, kind: x.kind, tone: x.tone, headline: x.headline, detail: x.detail })) }
+      : null,
     market:
       o && o.change["1D"]
         ? {

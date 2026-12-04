@@ -156,6 +156,22 @@ describe("buildBriefing: trending, new listings, treasuries, insights", () => {
   });
 });
 
+describe("buildBriefing: what's unusual today", () => {
+  const item = (n: number) => ({ id: `narrative-${n}`, kind: "narrative" as const, tone: "up" as const, headline: `Headline ${n}`, detail: `Detail ${n}`, score: 10 - n });
+
+  it("keeps up to three unusual items for the video", () => {
+    const d = buildBriefing({ ...base, unusual: { items: [item(1), item(2), item(3), item(4)], checked: 20 } });
+    expect(d.unusual?.items.map((x) => x.id)).toEqual(["narrative-1", "narrative-2", "narrative-3"]);
+    expect(d.unusual?.items[0]).toEqual({ id: "narrative-1", kind: "narrative", tone: "up", headline: "Headline 1", detail: "Detail 1" });
+  });
+
+  it("skips the scene on a calm day", () => {
+    expect(buildBriefing({ ...base, unusual: { items: [], checked: 20 } }).unusual).toBeNull();
+    expect(buildBriefing(base).unusual).toBeNull();
+    expect(playableTopics(buildBriefing(base), ["market", "unusual"])).toEqual(["market"]);
+  });
+});
+
 describe("briefingDuration", () => {
   it("adds scenes and subtracts one crossfade per join", () => {
     const d = buildBriefing(base);

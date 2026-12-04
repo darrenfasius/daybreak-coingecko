@@ -17,6 +17,7 @@ export interface TopicOption<K extends string> {
   label: string;
   on: boolean;
   missing: boolean;
+  emptyNote?: string;
 }
 
 export function VideoStudio<P extends Record<string, unknown>, K extends string>({
@@ -107,7 +108,7 @@ export function VideoStudio<P extends Record<string, unknown>, K extends string>
     }
   }
 
-  const missing = topics.some((t) => t.missing);
+  const missing = topics.some((t) => t.missing && !t.emptyNote);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[20rem_1fr]">
@@ -130,8 +131,11 @@ export function VideoStudio<P extends Record<string, unknown>, K extends string>
                     t.on && !t.missing ? "border-accent/50 bg-accent-soft text-text" : "border-line text-text-2 hover:border-line-strong"
                   }`}
                 >
-                  {t.label}
-                  <span className={`flex size-4 items-center justify-center rounded border ${t.on && !t.missing ? "border-accent bg-accent text-bg" : "border-line-strong"}`}>
+                  <span className="min-w-0">
+                    {t.label}
+                    {t.missing && t.emptyNote && <span className="block text-[11px] text-text-3">{t.emptyNote}</span>}
+                  </span>
+                  <span className={`flex size-4 shrink-0 items-center justify-center rounded border ${t.on && !t.missing ? "border-accent bg-accent text-bg" : "border-line-strong"}`}>
                     {t.on && !t.missing && (
                       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
                         <path d="M2 5.2 4.2 7.4 8 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

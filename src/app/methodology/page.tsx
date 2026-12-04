@@ -213,6 +213,7 @@ const METHODS: Method[] = [
     endpoints: ["The same data as the pages above"],
     how: [
       "Every scene is built from the same loaders as the pages, so a number in the video matches the number on the site.",
+      "The What's unusual today scene shows up to three of the section's items and is left out of the video on a calm day.",
       "Videos are rendered to MP4 in your own browser with Remotion; nothing is uploaded. The music and sound effects are synthesized by Daybreak's own code.",
     ],
   },

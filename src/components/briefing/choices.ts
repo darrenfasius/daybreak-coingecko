@@ -10,7 +10,7 @@ export interface Choices {
 }
 
 const KEY = "daybreak.briefing.v1";
-export const DEFAULT_CHOICES: Choices = { topics: ["market", "bitcoin", "sentiment", "flows", "movers"], format: "landscape", sound: { music: true, effects: true } };
+export const DEFAULT_CHOICES: Choices = { topics: ["market", "unusual", "bitcoin", "sentiment", "flows", "movers"], format: "landscape", sound: { music: true, effects: true } };
 
 const listeners = new Set<() => void>();
 let memory: string | null = null;

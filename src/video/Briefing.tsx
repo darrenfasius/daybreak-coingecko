@@ -18,6 +18,7 @@ import {
   TradfiScene,
   TreasuriesScene,
   TrendingScene,
+  UnusualScene,
   WhaleWatchScene,
 } from "./scenes";
 import { CROSSFADE, PREMOUNT_FRAMES, sceneTimeline, type BriefingProps, type TimelineEntry, type Topic } from "./schema";
@@ -26,6 +27,8 @@ function topicScene(topic: Topic, d: BriefingProps["data"]): ReactNode {
   switch (topic) {
     case "market":
       return d.market && <MarketScene d={d.market} />;
+    case "unusual":
+      return d.unusual && <UnusualScene d={d.unusual} />;
     case "bitcoin":
       return d.bitcoin && <BitcoinScene d={d.bitcoin} />;
     case "sentiment":
