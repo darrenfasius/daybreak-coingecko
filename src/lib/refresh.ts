@@ -20,9 +20,13 @@ export async function refreshCaches() {
   const started = Date.now();
   const calls0 = stats.calls;
   const hits0 = stats.cacheHits;
-  const [flows, tradfi, whales] = await Promise.all([
+  const [flows, narratives, tradfi, whales] = await Promise.all([
     timed(async () => {
-      const f = await getFlows();
+      const f = await getFlows("main");
+      return { generatedAt: new Date(f.generatedAt).toISOString(), groups: f.buckets.length };
+    }),
+    timed(async () => {
+      const f = await getFlows("top20");
       return { generatedAt: new Date(f.generatedAt).toISOString(), groups: f.buckets.length };
     }),
     timed(async () => ({ assets: (await getTradfi()).length })),
@@ -34,6 +38,6 @@ export async function refreshCaches() {
     ms: Date.now() - started,
     apiCalls: stats.calls - calls0,
     cacheHits: stats.cacheHits - hits0,
-    views: { flows, tradfi, whales },
+    views: { flows, narratives, tradfi, whales },
   };
 }

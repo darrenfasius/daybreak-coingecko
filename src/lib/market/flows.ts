@@ -24,6 +24,36 @@ export const BUCKETS: BucketDef[] = [
   { id: "depin", label: "DePIN", category: "depin", size: 8 },
 ];
 
+export const TOP_NARRATIVES: BucketDef[] = [
+  { id: "stablecoins", label: "Stablecoins", category: "stablecoins", size: 10, excludeFromVolumeShare: true },
+  { id: "bitcoin", label: "Bitcoin", ids: ["bitcoin"] },
+  { id: "ethereum", label: "Ethereum", ids: ["ethereum"] },
+  { id: "quantum-resistant", label: "Quantum-Resistant", category: "quantum-resistant", size: 8 },
+  { id: "privacy", label: "Privacy", category: "privacy", size: 8 },
+  { id: "zk", label: "Zero Knowledge", category: "zero-knowledge-zk", size: 8 },
+  { id: "oracles", label: "Oracles", category: "oracle", size: 6 },
+  { id: "perps", label: "Perpetuals", category: "decentralized-perpetuals", size: 8 },
+  { id: "dex", label: "DEXs", category: "decentralized-exchange", size: 8 },
+  { id: "lending", label: "Lending", category: "lending-borrowing", size: 8 },
+  { id: "payments", label: "Payments", category: "payment-solutions", size: 6 },
+  { id: "ai-agents", label: "AI Agents", category: "ai-agents", size: 8 },
+  { id: "ai", label: "AI", category: "artificial-intelligence", size: 8 },
+  { id: "prediction", label: "Prediction Markets", category: "prediction-markets", size: 6 },
+  { id: "rwa", label: "Real-world assets", category: "real-world-assets-rwa", size: 8 },
+  { id: "pump-fun", label: "Pump.fun", category: "pump-fun", size: 8 },
+  { id: "meme", label: "Memes", category: "meme-token", size: 8 },
+  { id: "depin", label: "DePIN", category: "depin", size: 8 },
+  { id: "layer-2", label: "Layer 2s", category: "layer-2", size: 8 },
+  { id: "layer-1", label: "Other Layer 1s", category: "layer-1", size: 10 },
+];
+
+export type NarrativeSet = "main" | "top20";
+
+export const NARRATIVE_SETS: Record<NarrativeSet, { label: string; buckets: BucketDef[] }> = {
+  main: { label: "Main narratives", buckets: BUCKETS },
+  top20: { label: "Top 20 narratives", buckets: TOP_NARRATIVES },
+};
+
 export const EXCLUDED_CATEGORIES = [
   "wrapped-tokens",
   "bridged-tokens",
@@ -99,15 +129,25 @@ export interface FlowsResult {
 }
 
 const TOLERANCE = 90 * 60_000;
+const LONGEST_PERIOD_MS = Math.max(...PERIODS.map((p) => PERIOD_MS[p]));
+
+export function historyProblem(caps: Series, reference: Series): string | null {
+  if (caps.length === 0) return "no market cap history";
+  const refEnd = last(reference)?.[0];
+  if (refEnd === undefined) return null;
+  const lagHours = (refEnd - last(caps)![0]) / 3_600_000;
+  if (valueAt(caps, refEnd, TOLERANCE) === undefined) return `no price update in the last ${Math.round(lagHours)}h`;
+  if (valueAt(caps, refEnd - LONGEST_PERIOD_MS, TOLERANCE) === undefined) return "listed too recently for a 30-day comparison";
+  return null;
+}
 
 export function computeFlows(inputs: BucketInput[], reference: Series, now = Date.now()): FlowsResult {
   const prepared = inputs.map(({ def, members }) => {
     const excluded: Exclusion[] = [];
     const kept: MemberInput[] = [];
     for (const m of members) {
-      const glitch = detectGlitch(m.marketCaps);
-      if (glitch) excluded.push({ id: m.id, symbol: m.symbol, reason: glitch });
-      else if (m.marketCaps.length === 0) excluded.push({ id: m.id, symbol: m.symbol, reason: "no market cap history" });
+      const reason = detectGlitch(m.marketCaps) ?? historyProblem(m.marketCaps, reference);
+      if (reason) excluded.push({ id: m.id, symbol: m.symbol, reason });
       else kept.push(m);
     }
     const series = kept.length ? sumAligned(reference, kept.map((m) => m.marketCaps), TOLERANCE) : [];
@@ -221,18 +261,20 @@ export function assignMembers(
   candidates: Map<string, { id: string }[]>,
   excludedIds: Set<string>,
 ): Map<string, string[]> {
-  const taken = new Set<string>();
+  const fixed = new Set(defs.flatMap((d) => d.ids ?? []));
+  const pools = defs.map((def) => (def.ids ? def.ids : (candidates.get(def.id) ?? []).map((c) => c.id).filter((id) => !fixed.has(id) && !excludedIds.has(id))));
+  const home = new Map<string, { rank: number; group: number }>();
+  pools.forEach((pool, group) => {
+    if (defs[group].ids) return;
+    pool.forEach((id, rank) => {
+      const best = home.get(id);
+      if (!best || rank < best.rank) home.set(id, { rank, group });
+    });
+  });
   const out = new Map<string, string[]>();
-  for (const def of defs) {
-    const pool = def.ids ? def.ids.map((id) => ({ id })) : (candidates.get(def.id) ?? []);
-    const chosen: string[] = [];
-    for (const c of pool) {
-      if (chosen.length >= (def.size ?? pool.length)) break;
-      if (taken.has(c.id) || excludedIds.has(c.id)) continue;
-      chosen.push(c.id);
-      taken.add(c.id);
-    }
-    out.set(def.id, chosen);
-  }
+  defs.forEach((def, group) => {
+    const pool = def.ids ? pools[group] : pools[group].filter((id) => home.get(id)?.group === group);
+    out.set(def.id, [...new Set(pool)].slice(0, def.size ?? pool.length));
+  });
   return out;
 }

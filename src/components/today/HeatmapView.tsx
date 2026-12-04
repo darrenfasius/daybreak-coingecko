@@ -12,6 +12,7 @@ import { useWidth } from "../charts/useWidth";
 
 const HEADER = 20;
 const GAP = 2;
+const BASE_SECTORS = 11;
 
 export type SizeBy = "volume" | "cap";
 
@@ -36,13 +37,13 @@ export function HeatmapView({
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<Tile | null>(null);
   const reduce = useReducedMotion();
-  const height = width < 640 ? 520 : 460;
   const sat = HEAT_SATURATION[period];
 
   const sectors = useMemo(
     () => flows.buckets.filter((b) => !b.excludeFromVolumeShare && include(b.id) && b.members.some((m) => sizeOf(m, sizeBy) > 0)),
     [flows, sizeBy, include],
   );
+  const height = (width < 640 ? 520 : 460) + Math.max(0, sectors.length - BASE_SECTORS) * (width < 640 ? 40 : 28);
 
   const layout = useMemo(() => {
     if (width <= 0) return { blocks: [], tiles: [] as Tile[] };

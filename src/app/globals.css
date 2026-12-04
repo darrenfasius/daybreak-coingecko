@@ -114,8 +114,12 @@ body {
     color 200ms var(--ease-out),
     background 200ms var(--ease-out);
 }
-.segmented button:hover {
+.segmented button:hover:not(:disabled) {
   color: var(--text);
+}
+.segmented button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .segmented button[aria-pressed="true"] {
   background: var(--surface-3);

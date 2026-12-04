@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
 import { tokens } from "@/lib/design/tokens";
-import { attentionShares, type FlowsResult } from "@/lib/market/flows";
+import { attentionShares, NARRATIVE_SETS, type FlowsResult, type NarrativeSet } from "@/lib/market/flows";
 import { PERIOD_LABEL, type Period } from "@/lib/market/series";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
 import { HeatmapView, type SizeBy } from "./HeatmapView";
@@ -14,7 +14,11 @@ const OPTIONAL = [
   { id: "layer-1", label: "Other L1s" },
 ] as const;
 
-export function MindshareView({ flows }: { flows: FlowsResult }) {
+const SET_ORDER: NarrativeSet[] = ["main", "top20"];
+
+export function MindshareView({ sets }: { sets: Record<NarrativeSet, FlowsResult | null> }) {
+  const [chosen, setChosen] = useState<NarrativeSet>(sets.main ? "main" : "top20");
+  const flows = (sets[chosen] ?? sets.main ?? sets.top20)!;
   const [period, setPeriod] = useState<Period>("1D");
   const [sizeBy, setSizeBy] = useState<SizeBy>("volume");
   const [on, setOn] = useState<Record<string, boolean>>({ bitcoin: false, ethereum: false, "layer-1": true });
@@ -28,6 +32,14 @@ export function MindshareView({ flows }: { flows: FlowsResult }) {
 
   return (
     <div className="space-y-5">
+      <div className="segmented" role="group" aria-label="Narrative list">
+        {SET_ORDER.map((id) => (
+          <button key={id} type="button" aria-pressed={chosen === id} disabled={!sets[id]} onClick={() => setChosen(id)}>
+            {NARRATIVE_SETS[id].label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Include sectors">
           <span className="mr-1 text-[11px] text-text-3">Include</span>
@@ -104,7 +116,8 @@ export function MindshareView({ flows }: { flows: FlowsResult }) {
       </div>
 
       <p className="text-[11px] leading-relaxed text-text-3">
-        Attention = 24h trading volume of each sector&apos;s top coins (each coin counted once), as a share of the sectors shown.
+        Attention = 24h trading volume of each sector&apos;s top coins, as a share of the sectors shown. Each coin is counted once, in the first
+        sector on the list that claims it.
         Stablecoins are always left out: they sit on one side of almost every trade. Tile color = price change {PERIOD_LABEL[period]}.
       </p>
     </div>

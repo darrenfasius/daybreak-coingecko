@@ -249,8 +249,8 @@ async function Stablecoins() {
 }
 
 async function Mindshare() {
-  const flows = await safe("flows", getFlows);
-  if (!flows) return <SectionError title="Narrative mindshare" />;
+  const [main, top20] = await Promise.all([safe("flows", () => getFlows("main")), safe("narratives", () => getFlows("top20"))]);
+  if (!main && !top20) return <SectionError title="Narrative mindshare" />;
   return (
     <Section
       id="mindshare"
@@ -258,7 +258,7 @@ async function Mindshare() {
       title="Which narratives have the market's attention"
       takeaway="Every sector and its top coins, sized by how much they're traded and colored by how they moved."
     >
-      <MindshareView flows={flows} />
+      <MindshareView sets={{ main, top20 }} />
     </Section>
   );
 }

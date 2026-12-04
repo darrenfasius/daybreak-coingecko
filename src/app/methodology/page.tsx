@@ -55,6 +55,7 @@ const METHODS: Method[] = [
     shows: "Which sectors take the largest share of the market's trading attention, and how that share moved since yesterday.",
     endpoints: ["/coins/categories", "/coins/markets", "/coins/{id}/market_chart"],
     how: [
+      "Two lists are available. Main narratives uses the same twelve groups as Money flows. Top 20 narratives covers Stablecoins, Bitcoin, Ethereum, Quantum-Resistant, Privacy, Zero Knowledge, Oracles, Perpetuals, DEXs, Lending, Payments, AI Agents, AI, Prediction Markets, Real-world assets, Pump.fun, Memes, DePIN, Layer 2s and other Layer 1s, each mapped to its CoinGecko category.",
       "Attention share is each sector's share of 24 hour trading volume. Stablecoins are left out because they sit on one side of almost every trade.",
       "Bitcoin, Ethereum and other Layer 1s can be switched off to see the smaller narratives underneath; shares are recalculated over what remains.",
       "In the heatmap, each tile is a coin, grouped by sector, sized by 24 hour volume or market value (your choice) and coloured by its 24 hour price change.",
@@ -67,7 +68,8 @@ const METHODS: Method[] = [
     endpoints: ["/coins/categories", "/coins/markets", "/coins/{id}/market_chart"],
     how: [
       "The market is split into twelve groups: Stablecoins, Bitcoin, Ethereum, other Layer 1s, Layer 2s, real-world assets, AI, DeFi, memes, exchange tokens, gaming and DePIN. Each group takes the top coins of its CoinGecko category.",
-      "Every coin belongs to exactly one group, so nothing is counted twice. Wrapped, bridged and liquid staking copies of other coins are excluded.",
+      "Every coin belongs to exactly one group, so nothing is counted twice. A coin tagged with several categories joins the one where it ranks highest by market value; ties go to the group earlier in the list. Wrapped, bridged and liquid staking copies of other coins are excluded.",
+      "A coin is left out of a group when its history has a sudden jump that looks like a data error, when its price has stopped updating, or when it was listed too recently for a 30 day comparison. Otherwise one bad history would shift every group's numbers.",
       "For each group the market values of its members are added up hour by hour, then compared across a day, a week and a month. For stablecoins this change is new money minted or redeemed; for everything else it is mostly price.",
     ],
     limits: ["Market value change is not the same as money moving in or out; it mostly reflects price. The section says this in its own words."],

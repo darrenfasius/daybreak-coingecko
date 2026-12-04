@@ -39,7 +39,7 @@ await check("insights", getInsightsAndNews, (x) => `${x.insights.length} insight
 await check("trending", getTrendingSearches, (t) => `coins ${t.coins.slice(0, 4).map((c) => c.symbol).join(" ")} | cats ${t.categories.slice(0, 3).map((c) => c.name).join(", ")}`);
 await check("treasuries", getTreasuries, (t) => t.map((x) => `${x.symbol} ${B(x.totalValueUsd)} top ${x.companies[0]?.name} pnl ${x.companies[0]?.pnlPct == null ? "n/a" : `${f(x.companies[0].pnlPct, 1)}%`}`).join(" | "));
 await check("tradfi", getTradfi, (t) => t.map((a) => `${a.label} ${f(a.change["1W"] ?? NaN, 1)}%`).join(" · "));
-await check("flows", getFlows, (fl) =>
+const showFlows = (fl: Awaited<ReturnType<typeof getFlows>>) =>
   "\n" +
   fl.buckets
     .map(
@@ -47,7 +47,12 @@ await check("flows", getFlows, (fl) =>
         `    ${b.label.padEnd(18)} cap ${B(b.marketCap).padStart(9)} share ${f(b.share.now * 100, 1).padStart(5)}%  1D ${B(b.change["1D"]?.abs ?? NaN).padStart(8)}  1W ${B(b.change["1W"]?.abs ?? NaN).padStart(8)}  1M ${B(b.change["1M"]?.abs ?? NaN).padStart(8)}  vol ${(b.volumeShare === null ? "  n/a" : f(b.volumeShare * 100, 1)).padStart(5)}%  members ${b.members.length}${b.excluded.length ? `  EXCLUDED ${b.excluded.map((e) => `${e.symbol}: ${e.reason}`).join("; ")}` : ""}`,
     )
     .join("\n") +
-  `\n    TOTAL tracked ${B(fl.total.marketCap)} 1D ${f(fl.total.change["1D"]?.pct ?? NaN)}%`,
+  `\n    TOTAL tracked ${B(fl.total.marketCap)} 1D ${f(fl.total.change["1D"]?.pct ?? NaN)}%`;
+await check("flows", () => getFlows("main"), showFlows);
+await check("top 20 narratives", () => getFlows("top20"), (fl) =>
+  showFlows(fl) +
+  "\n" +
+  fl.buckets.map((b) => `    ${b.label}: ${b.members.map((m) => m.symbol).join(" ")}`).join("\n"),
 );
 
 console.log(`\n${failed ? `${failed} FAILED` : "all sections OK"} · ${stats.calls} API calls · ${stats.cacheHits} cache hits`);

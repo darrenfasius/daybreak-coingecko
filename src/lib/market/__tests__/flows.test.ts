@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignMembers, attentionShares, computeFlows, detectGlitch, downsample, type BucketInput } from "../flows";
+import { assignMembers, attentionShares, BUCKETS, computeFlows, detectGlitch, downsample, historyProblem, NARRATIVE_SETS, TOP_NARRATIVES, type BucketInput } from "../flows";
 import type { Series } from "../series";
 
 const H = 3_600_000;
@@ -159,5 +159,110 @@ describe("attentionShares", () => {
     expect(b.deltaPts).toBeCloseTo((0.4 - expectedThen) * 100, 9);
     expect(b.deltaPts!).toBeGreaterThan(0);
     expect(m.find((x) => x.id === "a")!.deltaPts!).toBeLessThan(0);
+  });
+});
+
+describe("narrative sets", () => {
+  it("lists the 20 top narratives in priority order", () => {
+    expect(TOP_NARRATIVES).toHaveLength(20);
+    expect(TOP_NARRATIVES.map((b) => b.label)).toEqual([
+      "Stablecoins",
+      "Bitcoin",
+      "Ethereum",
+      "Quantum-Resistant",
+      "Privacy",
+      "Zero Knowledge",
+      "Oracles",
+      "Perpetuals",
+      "DEXs",
+      "Lending",
+      "Payments",
+      "AI Agents",
+      "AI",
+      "Prediction Markets",
+      "Real-world assets",
+      "Pump.fun",
+      "Memes",
+      "DePIN",
+      "Layer 2s",
+      "Other Layer 1s",
+    ]);
+  });
+
+  it("gives every group a unique id and exactly one source of coins", () => {
+    for (const { buckets } of Object.values(NARRATIVE_SETS)) {
+      expect(new Set(buckets.map((b) => b.id)).size).toBe(buckets.length);
+      for (const b of buckets) expect(Boolean(b.ids) !== Boolean(b.category)).toBe(true);
+    }
+    expect(NARRATIVE_SETS.main.buckets).toBe(BUCKETS);
+  });
+
+  it("keeps the toggleable groups in both sets", () => {
+    for (const id of ["bitcoin", "ethereum", "layer-1"]) {
+      for (const { buckets } of Object.values(NARRATIVE_SETS)) expect(buckets.some((b) => b.id === id)).toBe(true);
+    }
+  });
+
+  it("puts each coin in the group where it ranks highest, breaking ties by list order", () => {
+    const cands = new Map([
+      ["quantum-resistant", [{ id: "bitcoin" }, { id: "zcash" }, { id: "qrl" }]],
+      ["privacy", [{ id: "zcash" }, { id: "chainlink" }, { id: "monero" }, { id: "near" }]],
+      ["oracles", [{ id: "chainlink" }, { id: "pyth" }]],
+      ["ai", [{ id: "near" }, { id: "bittensor" }]],
+      ["pump-fun", [{ id: "fartcoin" }, { id: "pnut" }]],
+      ["meme", [{ id: "dogecoin" }, { id: "fartcoin" }, { id: "pnut" }]],
+    ]);
+    const out = assignMembers(TOP_NARRATIVES, cands, new Set());
+    expect(out.get("bitcoin")).toEqual(["bitcoin"]);
+    expect(out.get("quantum-resistant")).toEqual(["zcash", "qrl"]);
+    expect(out.get("privacy")).toEqual(["monero"]);
+    expect(out.get("oracles")).toEqual(["chainlink", "pyth"]);
+    expect(out.get("ai")).toEqual(["near", "bittensor"]);
+    expect(out.get("pump-fun")).toEqual(["fartcoin", "pnut"]);
+    expect(out.get("meme")).toEqual(["dogecoin"]);
+  });
+
+  it("never places a coin in two groups", () => {
+    const cands = new Map([
+      ["perps", [{ id: "hyperliquid" }, { id: "jupiter" }]],
+      ["dex", [{ id: "hyperliquid" }, { id: "uniswap" }, { id: "jupiter" }]],
+    ]);
+    const out = assignMembers(TOP_NARRATIVES, cands, new Set());
+    const all = [...out.values()].flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect(out.get("perps")).toEqual(["hyperliquid", "jupiter"]);
+    expect(out.get("dex")).toEqual(["uniswap"]);
+  });
+});
+
+describe("historyProblem", () => {
+  it("accepts a full, current history", () => {
+    expect(historyProblem(series(() => 1e9), ref)).toBeNull();
+  });
+  it("rejects a coin whose price stopped updating", () => {
+    const stale = series(() => 1e9).slice(0, -20 * 24);
+    expect(historyProblem(stale, ref)).toBe("no price update in the last 480h");
+  });
+  it("rejects a coin listed too recently for a 30-day comparison", () => {
+    const recent = series(() => 1e9).slice(10 * 24);
+    expect(historyProblem(recent, ref)).toBe("listed too recently for a 30-day comparison");
+  });
+  it("rejects an empty history", () => {
+    expect(historyProblem([], ref)).toBe("no market cap history");
+  });
+});
+
+describe("computeFlows with a stale member", () => {
+  it("excludes it instead of dragging every value back in time", () => {
+    const rising = series((i) => 1e9 + i * 1e6);
+    const inputs: BucketInput[] = [
+      { def: { id: "a", label: "A", category: "a" }, members: [member("alpha", rising)] },
+      { def: { id: "b", label: "B", category: "b" }, members: [member("beta", rising), member("dead", rising.slice(0, -20 * 24))] },
+    ];
+    const r = computeFlows(inputs, ref);
+    expect(r.buckets[0].marketCap).toBe(1e9 + HOURS * 1e6);
+    expect(r.buckets[1].members.map((m) => m.id)).toEqual(["beta"]);
+    expect(r.buckets[1].excluded).toEqual([{ id: "dead", symbol: "DEAD", reason: "no price update in the last 480h" }]);
+    expect(r.buckets[1].share["1M"]).toBeDefined();
   });
 });
