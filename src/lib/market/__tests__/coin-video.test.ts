@@ -51,6 +51,7 @@ const page: CoinPage = {
   traders: null,
   liquidity: null,
   lockedSupply: null,
+  safety: null,
 };
 
 describe("buildCoinVideo", () => {

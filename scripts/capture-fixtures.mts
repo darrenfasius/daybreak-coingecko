@@ -44,9 +44,17 @@ const endpoints: Record<string, string> = {
   token_trades: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/trades?trade_volume_in_usd_greater_than=10000",
   token_pools: "/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/pools?page=1",
   onchain_tokens: "/onchain/networks/solana/tokens/multi/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN,EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+  token_info_full: "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/info",
+  new_pools_screen: "/onchain/pools/megafilter?networks=solana&pool_created_hour_max=24&reserve_in_usd_min=10000&h24_volume_usd_min=100000&sort=h24_volume_usd_desc&include=base_token&page=1",
+  trending_pools: "/onchain/networks/solana/trending_pools?include=base_token&duration=24h&page=1",
 };
 
+const only = new Set(process.argv.slice(2));
+const unknown = [...only].filter((n) => !(n in endpoints));
+if (unknown.length) throw new Error(`Unknown fixture: ${unknown.join(", ")}`);
+
 for (const [name, p] of Object.entries(endpoints)) {
+  if (only.size && !only.has(name)) continue;
   const res = await fetch(base + p, { headers: { "x-cg-pro-api-key": key } });
   if (!res.ok) throw new Error(`${name}: ${res.status}`);
   const body = await res.json();

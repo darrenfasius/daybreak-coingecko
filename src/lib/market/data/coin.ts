@@ -15,8 +15,10 @@ import {
 import { serverNow } from "../../clock";
 import { largestTrade, summarizeLiquidity, summarizeLockedSupply, summarizeTraders, summarizeWhales, WHALE_MIN_USD, type LiquiditySummary, type LockedSupplySummary, type TraderSummary, type WhaleSummary } from "../activity";
 import { CoinGeckoError } from "../../coingecko/client";
-import { coinTakeaways, holderKind, sharedHolders, topShare, type HolderKind, type SharedHolders, type Takeaway } from "../coin";
+import { coinTakeaways, holderKind, sharedHolders, significantShared, topShare, type HolderKind, type SharedHolders, type Takeaway } from "../coin";
 import { holdersChange } from "../wallet";
+import { getTokenInfo } from "../../coingecko/wallet";
+import { safetyChecks, safetySummary, verdictOf, type SafetyCheck, type Verdict } from "../solana-safety";
 import { PERIODS, type Period } from "../series";
 import { getAssetDetail, type AssetDetail } from "./overview";
 import { httpUrl, xHandle } from "../../safe-url";
@@ -64,11 +66,33 @@ export interface CoinPage {
   traders: TraderSummary | null;
   liquidity: LiquiditySummary | null;
   lockedSupply: LockedSupplySummary | null;
+  safety: { verdict: Verdict; summary: string; checks: SafetyCheck[] } | null;
 }
 
 const SMALL_TRADE_USD = 1_000;
 
 export class CoinNotFound extends Error {}
+
+type TokenInfo = Awaited<ReturnType<typeof getTokenInfo>>;
+
+function coinSafety(symbol: string, info: TokenInfo, holders: CoinPage["holders"], liquidity: LiquiditySummary | null): CoinPage["safety"] {
+  const shared = significantShared(holders?.top10Shared);
+  const checks = safetyChecks({
+    symbol,
+    mintAuthority: info.mint_authority,
+    freezeAuthority: info.freeze_authority,
+    honeypot: info.is_honeypot,
+    creatorPct: info.developer_holding_percentage,
+    holders: holders?.now ?? info.holders?.count ?? null,
+    top10Pct: holders?.top10Share !== null && holders?.top10Share !== undefined ? holders.top10Share * 100 : (info.holders?.distribution_percentage?.top_10 ?? null),
+    sharedPct: shared ? shared.share * 100 : null,
+    liquidityUsd: liquidity?.total ?? null,
+    gtScore: info.gt_score ?? null,
+    gtVerified: info.gt_verified ?? null,
+  });
+  if (checks.length === 0) return null;
+  return { verdict: verdictOf(checks), summary: safetySummary(symbol, checks), checks };
+}
 
 async function opt<T>(fn: () => Promise<T>): Promise<T | null> {
   try {
@@ -91,7 +115,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
   const md = detail.market_data;
   const token = onchainToken(detail);
 
-  const [asset, btc, insights, news, oi, holders7, holders30, top, trades, traders, pools, supply] = await Promise.all([
+  const [asset, btc, insights, news, oi, holders7, holders30, top, trades, traders, pools, supply, info] = await Promise.all([
     getAssetDetail(id),
     id === "bitcoin" ? Promise.resolve(null) : opt(() => getAssetDetail("bitcoin")),
     opt(() => getCoinInsights(id)),
@@ -104,6 +128,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
     token ? opt(() => getTopTraders(token.network, token.address, 20)) : Promise.resolve(null),
     token ? opt(() => getTokenPools(token.network, token.address)) : Promise.resolve(null),
     opt(() => getSupplyBreakdown(id)),
+    token?.network === "solana" ? opt(() => getTokenInfo("solana", token.address)) : Promise.resolve(null),
   ]);
 
   const vsBtc: CoinPage["vsBtc"] = {};
@@ -144,6 +169,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
   const symbol = detail.symbol.toUpperCase();
   const now = serverNow();
   const whales = trades ? summarizeWhales(trades, symbol, WHALE_MIN_USD, now) : null;
+  const liquidity = pools ? summarizeLiquidity(pools, symbol, stats.marketCap) : null;
   const takeaways = coinTakeaways({
     symbol,
     change24hPct: asset.change["1D"]?.pct ?? n(md.price_change_percentage_24h),
@@ -186,7 +212,8 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
     whales,
     dexTrades: token && trades ? { threshold: WHALE_MIN_USD, largest: whales ? null : largestTrade((await opt(() => getTokenTrades(token.network, token.address, SMALL_TRADE_USD))) ?? []) } : null,
     traders: traders ? summarizeTraders(traders, symbol) : null,
-    liquidity: pools ? summarizeLiquidity(pools, symbol, stats.marketCap) : null,
+    liquidity,
     lockedSupply: supply ? summarizeLockedSupply(supply, symbol) : null,
+    safety: info ? coinSafety(symbol, info, holders, liquidity) : null,
   };
 }

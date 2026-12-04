@@ -11,6 +11,7 @@ import { SentimentView } from "@/components/today/SentimentView";
 import { TickerView } from "@/components/today/TickerView";
 import { PulseView } from "@/components/today/PulseView";
 import { StablecoinsView } from "@/components/today/StablecoinsView";
+import { SolanaScreenView } from "@/components/today/SolanaScreenView";
 import { WhaleWatchView } from "@/components/today/WhaleWatchView";
 import { JumpNav } from "@/components/shell/JumpNav";
 import { CoinLookup } from "@/components/search/CoinLookup";
@@ -34,6 +35,7 @@ import {
 } from "@/lib/market/data/sections";
 import { buildDigest } from "@/lib/market/digest";
 import { buildStablecoins } from "@/lib/market/stablecoins";
+import { getSolanaScreen } from "@/lib/market/data/solana-screen";
 import { getWhaleWatch } from "@/lib/market/data/whales";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +61,7 @@ const JUMP = [
   { id: "tradfi", label: "Crypto vs TradFi" },
   { id: "movers", label: "Movers" },
   { id: "whales", label: "Whale watch" },
+  { id: "solana-new", label: "New on Solana" },
   { id: "treasuries", label: "Treasuries" },
   { id: "news", label: "News" },
 ];
@@ -133,6 +136,10 @@ export default function TodayPage() {
 
           <Slot height={420}>
             <WhaleWatchSection />
+          </Slot>
+
+          <Slot height={640}>
+            <SolanaScreenSection />
           </Slot>
 
           <div className="grid gap-6 lg:grid-cols-3">
@@ -336,6 +343,21 @@ async function WhaleWatchSection() {
       takeaway="Swaps over $10,000 in Solana's on-chain pools for the 8 tokens with the most DEX trading, and which side won."
     >
       <WhaleWatchView w={w} now={now} />
+    </Section>
+  );
+}
+
+async function SolanaScreenSection() {
+  const screen = await safe("solana-screen", getSolanaScreen);
+  if (!screen) return <SectionError title="New on Solana" />;
+  return (
+    <Section
+      id="solana-new"
+      eyebrow="New on Solana · screened · 24h"
+      title="Which new Solana tokens show warning signs?"
+      takeaway="The busiest new tokens and the trending ones, each run through the same safety checks as a coin page, with the reasons shown."
+    >
+      <SolanaScreenView screen={screen} />
     </Section>
   );
 }

@@ -1,6 +1,7 @@
 import { stats } from "./coingecko/client";
 import { getFlows } from "./market/data/flows";
 import { getTradfi } from "./market/data/sections";
+import { getSolanaScreen } from "./market/data/solana-screen";
 import { getWhaleWatch } from "./market/data/whales";
 import { pruneRateLimits } from "./rate-limit";
 
@@ -20,7 +21,7 @@ export async function refreshCaches() {
   const started = Date.now();
   const calls0 = stats.calls;
   const hits0 = stats.cacheHits;
-  const [flows, narratives, tradfi, whales] = await Promise.all([
+  const [flows, narratives, tradfi, whales, solana] = await Promise.all([
     timed(async () => {
       const f = await getFlows("main");
       return { generatedAt: new Date(f.generatedAt).toISOString(), groups: f.buckets.length };
@@ -31,6 +32,10 @@ export async function refreshCaches() {
     }),
     timed(async () => ({ assets: (await getTradfi()).length })),
     timed(async () => ({ tokens: (await getWhaleWatch())?.rows.length ?? 0 })),
+    timed(async () => {
+      const s = await getSolanaScreen();
+      return { fresh: s.fresh?.tokens.length ?? 0, trending: s.trending?.tokens.length ?? 0 };
+    }),
   ]);
   await pruneRateLimits();
   return {
@@ -38,6 +43,6 @@ export async function refreshCaches() {
     ms: Date.now() - started,
     apiCalls: stats.calls - calls0,
     cacheHits: stats.cacheHits - hits0,
-    views: { flows, narratives, tradfi, whales },
+    views: { flows, narratives, tradfi, whales, solana },
   };
 }

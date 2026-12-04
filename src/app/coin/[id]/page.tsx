@@ -5,6 +5,7 @@ import { cache } from "react";
 import { LiquidityView, LockedSupplyView, TradersView, WhalesView } from "@/components/coin/ActivityViews";
 import { CoinBadge } from "@/components/coin/CoinBadge";
 import { HoldersView, StatsView, VsBtcView } from "@/components/coin/CoinViews";
+import { SafetyView } from "@/components/coin/SafetyView";
 import { AssetView } from "@/components/today/AssetView";
 import { InsightsView, NewsView } from "@/components/today/FeedViews";
 import { CoinIcon } from "@/components/ui/CoinIcon";
@@ -121,6 +122,18 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
             </Section>
           </div>
         </div>
+
+        {c.safety && (
+          <Section
+            badge={badge}
+            shareName={`${c.symbol} safety check`}
+            eyebrow="Safety check · Solana"
+            title={`Can ${c.symbol} hurt you?`}
+            takeaway="The common warning signs for a Solana token: who can create or freeze tokens, how much the creator holds, how spread out holders are and how much liquidity backs the price."
+          >
+            <SafetyView safety={c.safety} />
+          </Section>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="flex min-w-0 flex-col lg:col-span-2 [&>*]:flex-1">

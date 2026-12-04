@@ -71,16 +71,27 @@ export async function getWalletPnl(address: string, kind: WalletKind) {
 }
 
 const yesNo = z.enum(["yes", "no", "unknown"]).nullish().catch(null);
+const finiteOrNull = z
+  .union([z.string(), z.number(), z.null()])
+  .optional()
+  .transform((v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v)));
 
 export const TokenInfoSchema = z.object({
   data: z.object({
     attributes: z.object({
       symbol: z.string().nullish(),
+      name: z.string().nullish(),
+      coingecko_coin_id: z.string().nullish(),
       is_honeypot: yesNo,
       freeze_authority: yesNo,
       mint_authority: yesNo,
       gt_score: z.number().nullish(),
       gt_verified: z.boolean().nullish(),
+      developer_holding_percentage: finiteOrNull,
+      holders: z
+        .object({ count: z.number().nullish(), distribution_percentage: z.object({ top_10: finiteOrNull }).partial().nullish() })
+        .nullish()
+        .catch(null),
     }),
   }),
 });
