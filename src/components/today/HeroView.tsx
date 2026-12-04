@@ -7,11 +7,12 @@ import { RevealNumber } from "../ui/RevealNumber";
 import { Delta } from "../ui/Delta";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
 import { ShareButtons } from "../ui/ShareButtons";
+import { SharePart } from "../ui/SharePart";
 import { tokens } from "@/lib/design/tokens";
 import { formatPct, formatSignedUsd, formatTimeUtc, formatUsd } from "@/lib/format";
 import type { DigestLine } from "@/lib/market/digest";
 import type { Overview } from "@/lib/market/data/overview";
-import { PERIOD_LABEL, type Period } from "@/lib/market/series";
+import { PERIOD_LABEL, PERIOD_SPAN, type Period } from "@/lib/market/series";
 
 const TONE = { up: "bg-up", down: "bg-down", neutral: "bg-text-3" } as const;
 
@@ -70,7 +71,10 @@ export function HeroView({ overview, digest, dateLabel }: { overview: Overview; 
             <ShareButtons name="Total crypto market" />
           </div>
         </div>
-        <div className="mt-5">
+        <SharePart
+          className="mt-5"
+          label={`Market value chart · ${PERIOD_SPAN[period]} · ${formatUsd(overview.totalMarketCap)}${change ? ` (${formatPct(change.pct)})` : ""}`}
+        >
           <AreaChart
             key={period}
             series={overview.chart[period]}
@@ -79,7 +83,7 @@ export function HeroView({ overview, digest, dateLabel }: { overview: Overview; 
             formatTime={(t) => formatTimeUtc(t, { time: period === "1D" })}
             ariaLabel={`Total crypto market cap over ${period}`}
           />
-        </div>
+        </SharePart>
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-4 sm:grid-cols-4">
           <Stat label="24h volume" value={formatUsd(overview.totalVolume)} sub={overview.volumeChange24hPct !== null ? `${formatPct(overview.volumeChange24hPct)} vs yesterday` : undefined} />
           <Stat label="BTC dominance" value={`${overview.dominance.btc.toFixed(1)}%`} sub="of total market cap" />

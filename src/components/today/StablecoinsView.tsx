@@ -3,13 +3,15 @@
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
 import { tokens } from "@/lib/design/tokens";
+import { SHARE_REVEAL_ATTR } from "@/lib/share/attrs";
 import { formatPct, formatTimeUtc, formatUsd } from "@/lib/format";
-import { PERIOD_LABEL, PERIODS, type Period } from "@/lib/market/series";
+import { PERIOD_LABEL, PERIOD_SPAN, PERIODS, type Period } from "@/lib/market/series";
 import type { StablecoinView } from "@/lib/market/stablecoins";
 import { AreaChart } from "../charts/AreaChart";
 import { CoinIcon } from "../ui/CoinIcon";
 import { CoinLink } from "../ui/CoinLink";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
+import { SharePart } from "../ui/SharePart";
 
 const TONE_TEXT = { up: "text-up", down: "text-down", neutral: "text-text-2" } as const;
 const signedUsd = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatUsd(Math.abs(v))}`;
@@ -42,7 +44,7 @@ export function StablecoinsView({ data }: { data: StablecoinView }) {
       {current && <p className={`text-[15px] leading-relaxed ${current.tone === "neutral" ? "text-text" : TONE_TEXT[current.tone]}`}>{current.text}</p>}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="min-w-0">
+        <SharePart label={`Total stablecoin supply chart · ${PERIOD_SPAN[period]}`} note={current?.text}>
           {current && current.series.length > 1 && (
             <AreaChart
               key={period}
@@ -53,8 +55,11 @@ export function StablecoinsView({ data }: { data: StablecoinView }) {
               ariaLabel={`Total stablecoin supply, ${PERIOD_LABEL[period]}`}
             />
           )}
-        </div>
-        <div className="min-w-0">
+        </SharePart>
+        <SharePart
+          label={`Minted and redeemed by stablecoin · ${PERIOD_SPAN[period]}`}
+          note="Each stablecoin is worth about $1, so a change in its market value is dollars minted or redeemed, not a price move."
+        >
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 pb-2 text-[11px] text-text-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_6.5rem]">
             <span>Stablecoin</span>
             <span className="col-span-2 row-start-2 mt-1 flex justify-between sm:col-span-1 sm:row-start-auto sm:mt-0">
@@ -89,7 +94,7 @@ export function StablecoinsView({ data }: { data: StablecoinView }) {
               );
             })}
           </ul>
-        </div>
+        </SharePart>
       </div>
 
       <p className="text-[11px] leading-relaxed text-text-3">
@@ -106,6 +111,7 @@ function ChangeBar({ width, up, delay, reduce }: { width: number; up: boolean; d
     <span ref={ref} className="relative block h-3" aria-hidden>
       <span className="absolute inset-y-[-3px] left-1/2 w-px bg-line-strong" />
       <motion.span
+        {...{ [SHARE_REVEAL_ATTR]: "" }}
         className={`absolute inset-y-0 rounded-sm ${up ? "origin-left bg-up" : "origin-right bg-down"}`}
         style={{ width: `${Math.max(width, 1)}%`, left: up ? "50%" : undefined, right: up ? undefined : "50%" }}
         initial={reduce ? false : { scaleX: 0 }}

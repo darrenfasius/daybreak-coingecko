@@ -4,10 +4,11 @@ import { motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import { DivergingBars } from "../charts/DivergingBars";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
+import { SharePart } from "../ui/SharePart";
 import { tokens } from "@/lib/design/tokens";
 import { formatPct, formatSignedUsd, formatUsd } from "@/lib/format";
 import type { FlowsResult } from "@/lib/market/flows";
-import { PERIOD_LABEL, type Period } from "@/lib/market/series";
+import { PERIOD_LABEL, PERIOD_SPAN, type Period } from "@/lib/market/series";
 
 export function FlowsView({ flows }: { flows: FlowsResult }) {
   const [period, setPeriod] = useState<Period>("1W");
@@ -57,7 +58,12 @@ export function FlowsView({ flows }: { flows: FlowsResult }) {
         </div>
       </div>
 
-      <DivergingBars key={`${period}-${mode}`} rows={rows} format={(v) => (mode === "usd" ? formatSignedUsd(v) : formatPct(v))} />
+      <SharePart
+        label={`Value change by part of the market · ${PERIOD_SPAN[period]} · ${mode === "usd" ? "in dollars" : "in %"}`}
+        note="Summed from each group's top coins, each coin counted once. For stablecoins this is money minted or redeemed; for everything else it is mostly price."
+      >
+        <DivergingBars key={`${period}-${mode}`} rows={rows} format={(v) => (mode === "usd" ? formatSignedUsd(v) : formatPct(v))} />
+      </SharePart>
 
       {sc && (
         <div className="rounded-xl border border-line bg-bg/40 p-4">
@@ -72,7 +78,9 @@ export function FlowsView({ flows }: { flows: FlowsResult }) {
         </div>
       )}
 
-      <ShareStrip flows={flows} period={period} />
+      <SharePart label={`Share of tracked market value · change ${PERIOD_LABEL[period]}`}>
+        <ShareStrip flows={flows} period={period} />
+      </SharePart>
 
       <p className="text-[11px] leading-relaxed text-text-3">
         Value change of each part of the market, summed from its top coins (each coin counted once; wrapped, bridged and staked

@@ -5,6 +5,7 @@ export type Period = "1D" | "1W" | "1M";
 export const PERIODS: Period[] = ["1D", "1W", "1M"];
 export const PERIOD_MS: Record<Period, number> = { "1D": 86_400_000, "1W": 7 * 86_400_000, "1M": 30 * 86_400_000 };
 export const PERIOD_LABEL: Record<Period, string> = { "1D": "vs yesterday", "1W": "vs last week", "1M": "vs last month" };
+export const PERIOD_SPAN: Record<Period, string> = { "1D": "last 24 hours", "1W": "last 7 days", "1M": "last 30 days" };
 
 export function clean(points: readonly (readonly [number, number])[]): Series {
   const byT = new Map<number, number>();

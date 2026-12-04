@@ -2,6 +2,7 @@ import { formatPct, formatSignedUsd, formatUsd } from "@/lib/format";
 import type { Leverage, LeverageRow } from "@/lib/market/data/sections";
 import { STATE_TAG, STATE_TONE, tallyStates, type LeverageState } from "@/lib/market/leverage";
 import { Delta } from "../ui/Delta";
+import { SharePart } from "../ui/SharePart";
 
 const TONE_CLASS = { up: "bg-up-soft text-up", down: "bg-down-soft text-down", neutral: "bg-surface-3 text-text-2" } as const;
 const TONE_BAR = { up: "bg-up", down: "bg-down", neutral: "bg-text-3" } as const;
@@ -56,7 +57,10 @@ export function LeverageView({ data }: { data: Leverage }) {
         </div>
       )}
 
-      <div>
+      <SharePart
+        label={`Price vs futures bets, top ${rows.length} coins · last 24 hours`}
+        note={`${LEGEND.map((l) => `${STATE_TAG[l.state]}: ${l.text}.`).join(" ")} Futures bets = open interest.`}
+      >
         <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_6.75rem] sm:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_7.5rem] gap-x-2 pb-1.5 text-[11px] text-text-3">
           <span>Coin</span>
           <span>Price 24h</span>
@@ -68,7 +72,7 @@ export function LeverageView({ data }: { data: Leverage }) {
             <Row key={r.id} r={r} maxPrice={maxPrice} maxOi={maxOi} />
           ))}
         </ul>
-      </div>
+      </SharePart>
 
       <ul className="space-y-1 text-[11px] leading-relaxed text-text-3">
         {LEGEND.map((l) => (

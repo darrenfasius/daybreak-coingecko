@@ -7,6 +7,7 @@ import type { CoinPage } from "@/lib/market/data/coin";
 import { PERIODS } from "@/lib/market/series";
 import { AreaChart } from "../charts/AreaChart";
 import { DeltaText } from "../ui/Delta";
+import { SharePart } from "../ui/SharePart";
 
 const shortAddr = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const fmtNum = (n: number | null) => (n === null ? "n/a" : n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n.toLocaleString("en-US", { maximumFractionDigits: 0 }));
@@ -79,16 +80,18 @@ export function HoldersView({ c }: { c: CoinPage }) {
         </div>
       </div>
       {h.series.length > 1 && (
-        <AreaChart
-          series={h.series}
-          height={140}
-          formatValue={(v) => Math.round(v).toLocaleString("en-US")}
-          formatTime={(t) => formatTimeUtc(t, { time: false })}
-          ariaLabel={`Number of ${c.symbol} holders over 30 days`}
-        />
+        <SharePart label={`Wallets holding ${c.symbol} · last 30 days · ${h.now === null ? "n/a" : h.now.toLocaleString("en-US")} now`}>
+          <AreaChart
+            series={h.series}
+            height={140}
+            formatValue={(v) => Math.round(v).toLocaleString("en-US")}
+            formatTime={(t) => formatTimeUtc(t, { time: false })}
+            ariaLabel={`Number of ${c.symbol} holders over 30 days`}
+          />
+        </SharePart>
       )}
       {share !== null && h.top.length > 0 && (
-        <div>
+        <SharePart label={`Who owns ${c.symbol} · the 10 largest wallets hold ${Math.round(share * 100)}% of the supply`}>
           <div className="mb-1.5 flex justify-between text-[11px] text-text-3">
             <span>Supply held by the 10 largest wallets</span>
             <span className="num text-text">{Math.round(share * 100)}%</span>
@@ -121,7 +124,7 @@ export function HoldersView({ c }: { c: CoinPage }) {
               </li>
             ))}
           </ol>
-        </div>
+        </SharePart>
       )}
     </div>
   );

@@ -3,6 +3,7 @@
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { useRef } from "react";
 import { tokens } from "@/lib/design/tokens";
+import { SHARE_REVEAL_ATTR } from "@/lib/share/attrs";
 import { formatAgo, formatUsd } from "@/lib/format";
 import type { WhaleWatch } from "@/lib/market/activity";
 import { CoinIcon } from "../ui/CoinIcon";
@@ -77,6 +78,7 @@ function NetBar({ width, up, delay, reduce }: { width: number; up: boolean; dela
     <span ref={ref} className="relative block h-3" aria-hidden>
       <span className="absolute inset-y-[-3px] left-1/2 w-px bg-line-strong" />
       <motion.span
+        {...{ [SHARE_REVEAL_ATTR]: "" }}
         className={`absolute inset-y-0 rounded-sm ${up ? "origin-left bg-up" : "origin-right bg-down"}`}
         style={{ width: `${Math.max(width, 1)}%`, left: up ? "50%" : undefined, right: up ? undefined : "50%" }}
         initial={reduce ? false : { scaleX: 0 }}

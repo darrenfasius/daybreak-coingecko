@@ -2,11 +2,11 @@
 
 import { domToCanvas } from "modern-screenshot";
 import { tokens } from "../design/tokens";
+import { SHARE_CARD_ATTR, SHARE_IGNORE_ATTR, SHARE_REVEAL_ATTR } from "./attrs";
 
 const SCALE = 2;
 const PAD = 56 * SCALE;
 const FOOTER = 72 * SCALE;
-export const SHARE_IGNORE_ATTR = "data-share-ignore";
 
 async function viaProxy(url: string): Promise<string | false> {
   let u: URL;
@@ -33,6 +33,9 @@ export async function captureCard(el: HTMLElement): Promise<HTMLCanvasElement> {
     backgroundColor: tokens.surface,
     filter: (node) => !(node instanceof Element && node.hasAttribute(SHARE_IGNORE_ATTR)),
     fetchFn: viaProxy,
+    onCloneEachNode: (node) => {
+      if (node instanceof HTMLElement && node.hasAttribute(SHARE_REVEAL_ATTR)) node.style.setProperty("transform", "none", "important");
+    },
     timeout: 15_000,
   });
 }
@@ -146,6 +149,62 @@ export async function renderShareImage(el: HTMLElement, date: string): Promise<B
   const fontFamily = getComputedStyle(document.body).fontFamily;
   const card = await captureCard(el);
   return canvasToBlob(composeShareImage(card, { date, fontFamily }));
+}
+
+export interface PartContext {
+  eyebrow: string | null;
+  title: string | null;
+  label: string;
+  note?: string;
+}
+
+const PART_PAD = 28;
+
+export function partContext(part: HTMLElement, label: string, note?: string): PartContext {
+  const host = part.closest<HTMLElement>(`[${SHARE_CARD_ATTR}], section`);
+  const text = (sel: string) => host?.querySelector(sel)?.textContent?.trim() || null;
+  return { eyebrow: text(".eyebrow"), title: text("h2"), label, note };
+}
+
+function line(text: string, style: Partial<CSSStyleDeclaration>): HTMLElement {
+  const el = document.createElement("div");
+  el.textContent = text;
+  Object.assign(el.style, style);
+  return el;
+}
+
+export async function renderPartImage(part: HTMLElement, context: PartContext, date: string): Promise<Blob> {
+  const fontFamily = getComputedStyle(document.body).fontFamily;
+  const width = part.getBoundingClientRect().width;
+  const frame = document.createElement("div");
+  Object.assign(frame.style, {
+    position: "fixed",
+    left: "-100000px",
+    top: "0",
+    width: `${width + PART_PAD * 2}px`,
+    padding: `${PART_PAD}px`,
+    boxSizing: "border-box",
+    background: tokens.surface,
+    color: tokens.text,
+    fontFamily,
+  });
+  const header = document.createElement("div");
+  Object.assign(header.style, { marginBottom: "20px", display: "flex", flexDirection: "column", gap: "6px" });
+  if (context.eyebrow) header.append(line(context.eyebrow, { fontSize: "11px", fontWeight: "500", letterSpacing: "0.12em", textTransform: "uppercase", color: tokens.text3 }));
+  if (context.title) header.append(line(context.title, { fontSize: "18px", fontWeight: "500", letterSpacing: "-0.01em", color: tokens.text }));
+  header.append(line(context.label, { fontSize: "13px", color: tokens.text2 }));
+  frame.append(header);
+  const clone = part.cloneNode(true) as HTMLElement;
+  clone.style.width = `${width}px`;
+  frame.append(clone);
+  if (context.note) frame.append(line(context.note, { marginTop: "16px", fontSize: "11px", lineHeight: "1.5", color: tokens.text3 }));
+  document.body.append(frame);
+  try {
+    const card = await captureCard(frame);
+    return await canvasToBlob(composeShareImage(card, { date, fontFamily }));
+  } finally {
+    frame.remove();
+  }
 }
 
 export function canCopyImages(): boolean {

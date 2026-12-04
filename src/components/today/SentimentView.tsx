@@ -2,6 +2,7 @@
 
 import { BarHistory } from "../charts/BarHistory";
 import { bandColor, Gauge } from "../charts/Gauge";
+import { SharePart } from "../ui/SharePart";
 import { formatTimeUtc } from "@/lib/format";
 import type { FearGreed } from "@/lib/market/sentiment";
 import type { Period } from "@/lib/market/series";
@@ -36,7 +37,7 @@ export function SentimentView({ fg }: { fg: FearGreed }) {
           );
         })}
       </dl>
-      <div className="w-full">
+      <SharePart className="w-full" label={`Fear & Greed history · last 30 days · today ${Math.round(fg.value)}, ${fg.label.toLowerCase()}`} note="0 is extreme fear, 100 is extreme greed.">
         <p className="mb-2 text-[11px] text-text-3">Last 30 days</p>
         <BarHistory
           points={fg.history.slice(-30)}
@@ -44,7 +45,7 @@ export function SentimentView({ fg }: { fg: FearGreed }) {
           formatTime={(t) => formatTimeUtc(t, { time: false })}
           ariaLabel="Fear and greed index, last 30 days"
         />
-      </div>
+      </SharePart>
     </div>
   );
 }

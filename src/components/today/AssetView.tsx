@@ -8,7 +8,8 @@ import { Delta } from "../ui/Delta";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
 import { formatPct, formatPrice, formatTimeUtc, formatUsd } from "@/lib/format";
 import type { AssetDetail } from "@/lib/market/data/overview";
-import { PERIOD_LABEL, type Period } from "@/lib/market/series";
+import { PERIOD_LABEL, PERIOD_SPAN, type Period } from "@/lib/market/series";
+import { SharePart } from "../ui/SharePart";
 
 export function AssetView({ asset }: { asset: AssetDetail }) {
   const [period, setPeriod] = useState<Period>("1D");
@@ -31,7 +32,7 @@ export function AssetView({ asset }: { asset: AssetDetail }) {
         </div>
         <PeriodSwitch value={period} onChange={setPeriod} available={available} />
       </div>
-      <div className="mt-5">
+      <SharePart className="mt-5" label={`${asset.name} price chart · ${PERIOD_SPAN[period]} · ${formatPrice(asset.price)}${change ? ` (${formatPct(change.pct)})` : ""}`}>
         <AreaChart
           key={period}
           series={asset.chart[period]}
@@ -40,7 +41,7 @@ export function AssetView({ asset }: { asset: AssetDetail }) {
           formatTime={(t) => formatTimeUtc(t)}
           ariaLabel={`${asset.name} price over ${period}`}
         />
-      </div>
+      </SharePart>
       <RangeBar series={asset.chart[period]} price={asset.price} period={period} />
       <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
         <div>

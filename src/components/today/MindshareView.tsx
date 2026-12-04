@@ -4,8 +4,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
 import { tokens } from "@/lib/design/tokens";
 import { attentionShares, NARRATIVE_SETS, type FlowsResult, type NarrativeSet } from "@/lib/market/flows";
-import { PERIOD_LABEL, type Period } from "@/lib/market/series";
+import { PERIOD_LABEL, PERIOD_SPAN, type Period } from "@/lib/market/series";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
+import { SharePart } from "../ui/SharePart";
 import { HeatmapView, type SizeBy } from "./HeatmapView";
 
 const OPTIONAL = [
@@ -29,6 +30,8 @@ export function MindshareView({ sets }: { sets: Record<NarrativeSet, FlowsResult
   const max = shares[0]?.share ?? 1;
   const riser = [...shares].filter((s) => s.deltaPts !== undefined).sort((a, b) => b.deltaPts! - a.deltaPts!)[0];
   const faller = [...shares].filter((s) => s.deltaPts !== undefined).sort((a, b) => a.deltaPts! - b.deltaPts!)[0];
+  const off = OPTIONAL.filter((o) => !on[o.id]).map((o) => o.label);
+  const hidden = off.length ? ` Not shown: ${off.join(", ")}.` : "";
 
   return (
     <div className="space-y-5">
@@ -72,9 +75,17 @@ export function MindshareView({ sets }: { sets: Record<NarrativeSet, FlowsResult
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_18rem]">
-        <HeatmapView flows={flows} period={period} sizeBy={sizeBy} include={include} />
+        <SharePart
+          label={`Narrative heatmap · ${NARRATIVE_SETS[chosen].label} · ${PERIOD_SPAN[period]}`}
+          note={`Each tile is a coin, sized by ${sizeBy === "volume" ? "24h trading volume" : "market value"} and colored by price change ${PERIOD_LABEL[period]}.${hidden}`}
+        >
+          <HeatmapView flows={flows} period={period} sizeBy={sizeBy} include={include} />
+        </SharePart>
 
-        <div>
+        <SharePart
+          label={`Share of trading attention · ${NARRATIVE_SETS[chosen].label} · change ${PERIOD_LABEL[period]}`}
+          note={`Each sector's share of 24h trading volume among the sectors shown. Stablecoins are left out.${hidden}`}
+        >
           <p className="text-[11px] text-text-3">Share of trading attention · change {PERIOD_LABEL[period]}</p>
           {riser && faller && riser.id !== faller.id && (
             <p className="mt-1.5 text-sm leading-snug text-text-2">
@@ -112,7 +123,7 @@ export function MindshareView({ sets }: { sets: Record<NarrativeSet, FlowsResult
               ))}
             </AnimatePresence>
           </ul>
-        </div>
+        </SharePart>
       </div>
 
       <p className="text-[11px] leading-relaxed text-text-3">

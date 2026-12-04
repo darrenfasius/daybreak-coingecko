@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { canCopyImages, renderShareImage, SHARE_IGNORE_ATTR } from "@/lib/share/capture";
+import { SHARE_CARD_ATTR, SHARE_IGNORE_ATTR, SHARE_PART_ATTR } from "@/lib/share/attrs";
+import { canCopyImages, partContext, renderPartImage, renderShareImage } from "@/lib/share/capture";
 
 type State = "idle" | "working" | "copied" | "downloaded" | "error";
 
@@ -9,13 +10,19 @@ const todayLabel = () => new Date().toLocaleDateString("en-GB", { day: "numeric"
 
 const noSubscribe = () => () => {};
 
-export function ShareButtons({ name }: { name: string }) {
+export interface SharePartInfo {
+  label: string;
+  note?: string;
+}
+
+export function ShareButtons({ name, part, compact = false }: { name: string; part?: SharePartInfo; compact?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const canCopy = useSyncExternalStore(noSubscribe, canCopyImages, () => false);
   const [state, setState] = useState<State>("idle");
   const [message, setMessage] = useState<string | null>(null);
 
-  const target = () => ref.current?.closest<HTMLElement>("[data-share-card], section") ?? null;
+  const target = () => ref.current?.closest<HTMLElement>(part ? `[${SHARE_PART_ATTR}]` : `[${SHARE_CARD_ATTR}], section`) ?? null;
+  const render = (el: HTMLElement) => (part ? renderPartImage(el, partContext(el, part.label, part.note), todayLabel()) : renderShareImage(el, todayLabel()));
   const flash = (s: State, msg: string | null = null) => {
     setState(s);
     setMessage(msg);
@@ -40,7 +47,7 @@ export function ShareButtons({ name }: { name: string }) {
     if (!el || state === "working") return;
     setState("working");
     try {
-      download(await renderShareImage(el, todayLabel()));
+      download(await render(el));
       flash("downloaded");
     } catch (e) {
       flash("error", e instanceof Error ? e.message : "Couldn't create the image");
@@ -51,7 +58,7 @@ export function ShareButtons({ name }: { name: string }) {
     const el = target();
     if (!el || state === "working") return;
     setState("working");
-    const blob = renderShareImage(el, todayLabel());
+    const blob = render(el);
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       flash("copied");
@@ -65,15 +72,18 @@ export function ShareButtons({ name }: { name: string }) {
     }
   }
 
-  const btn = "inline-flex size-8 items-center justify-center rounded-lg border border-line text-text-3 transition-colors hover:border-line-strong hover:text-text disabled:opacity-50";
+  const btn = `inline-flex items-center justify-center rounded-lg border border-line text-text-3 transition-colors hover:border-line-strong hover:text-text disabled:opacity-50 ${
+    compact ? "size-7 bg-surface-2/90 backdrop-blur" : "size-8"
+  }`;
+  const what = part ? `${part.label.split(" · ")[0].toLowerCase()} only` : "as image";
   return (
     <div ref={ref} {...{ [SHARE_IGNORE_ATTR]: "" }} className="relative flex shrink-0 items-center gap-1.5">
       {canCopy && (
-        <button type="button" className={btn} onClick={onCopy} disabled={state === "working"} aria-label={`Copy ${name} as image`} title="Copy as image">
+        <button type="button" className={btn} onClick={onCopy} disabled={state === "working"} aria-label={`Copy ${name} as image`} title={part ? `Copy ${what} as image` : "Copy as image"}>
           {state === "copied" ? <IconCheck /> : state === "working" ? <IconSpinner /> : <IconCopy />}
         </button>
       )}
-      <button type="button" className={btn} onClick={onDownload} disabled={state === "working"} aria-label={`Download ${name} as image`} title="Download as image">
+      <button type="button" className={btn} onClick={onDownload} disabled={state === "working"} aria-label={`Download ${name} as image`} title={part ? `Download ${what} as image` : "Download as image"}>
         {state === "downloaded" ? <IconCheck /> : <IconDownload />}
       </button>
       <span role="status" aria-live="polite" className="pointer-events-none absolute right-0 top-full z-10 mt-1.5 whitespace-nowrap">
