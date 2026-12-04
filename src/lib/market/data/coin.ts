@@ -15,7 +15,7 @@ import {
 import { serverNow } from "../../clock";
 import { largestTrade, summarizeLiquidity, summarizeLockedSupply, summarizeTraders, summarizeWhales, WHALE_MIN_USD, type LiquiditySummary, type LockedSupplySummary, type TraderSummary, type WhaleSummary } from "../activity";
 import { CoinGeckoError } from "../../coingecko/client";
-import { coinTakeaways, topShare, type Takeaway } from "../coin";
+import { coinTakeaways, holderKind, sharedHolders, topShare, type HolderKind, type SharedHolders, type Takeaway } from "../coin";
 import { holdersChange } from "../wallet";
 import { PERIODS, type Period } from "../series";
 import { getAssetDetail, type AssetDetail } from "./overview";
@@ -50,8 +50,9 @@ export interface CoinPage {
     change7dPct: number | null;
     change30dPct: number | null;
     series: [number, number][];
-    top: { rank: number; label: string | null; address: string; percentage: number }[];
+    top: { rank: number; label: string | null; kind: HolderKind | null; address: string; percentage: number }[];
     top10Share: number | null;
+    top10Shared: SharedHolders | null;
   } | null;
   vsBtc: Partial<Record<Period, { coin: number; btc: number }>>;
   openInterest: { usd: number; change24hPct: number | null; fundingRate: number | null } | null;
@@ -121,8 +122,9 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
           change7dPct: holders7 ? holdersChange(holders7) : null,
           change30dPct: holders30 ? holdersChange(holders30) : null,
           series: series30.map((p) => [p.t, p.holders] as [number, number]),
-          top: (top?.holders ?? []).map((h) => ({ rank: h.rank, label: h.label ?? null, address: h.address, percentage: h.percentage })),
+          top: (top?.holders ?? []).map((h) => ({ rank: h.rank, label: h.label ?? null, kind: holderKind(h.label), address: h.address, percentage: h.percentage })),
           top10Share: top ? topShare(top.holders) : null,
+          top10Shared: top ? sharedHolders(top.holders) : null,
         }
       : null;
 
@@ -149,6 +151,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
     holders7dPct: holders?.change7dPct ?? null,
     holders30dPct: holders?.change30dPct ?? null,
     top10Share: holders?.top10Share ?? null,
+    top10Shared: holders?.top10Shared ?? null,
     circulating: stats.circulating,
     maxSupply: stats.maxSupply,
     totalSupply: stats.totalSupply,

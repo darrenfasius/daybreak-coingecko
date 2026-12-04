@@ -34,10 +34,12 @@ const page: CoinPage = {
     change30dPct: -0.6,
     series: [[1, 830000], [2, 825228]],
     top: [
-      { rank: 1, label: null, address: "EXJHabcdefHm6T", percentage: 24.78 },
-      { rank: 2, label: "Jupiter Team", address: "61aqzzzzxHXV", percentage: 24.52 },
+      { rank: 1, label: null, kind: null, address: "EXJHabcdefHm6T", percentage: 24.78 },
+      { rank: 2, label: "Jupiter Team", kind: "locked", address: "61aqzzzzxHXV", percentage: 24.52 },
+      { rank: 3, label: "Hot Wallet", kind: "exchange", address: "9WzDxxxxAWWM", percentage: 8.1 },
     ],
     top10Share: 0.65,
+    top10Shared: { share: 0.081, kinds: ["exchange"] },
   },
   vsBtc: { "1D": { coin: -8.1, btc: -5.5 }, "1M": { coin: -8.5, btc: -25.7 } },
   openInterest: null,
@@ -66,7 +68,9 @@ describe("buildCoinVideo", () => {
     expect(d.owners!.top).toEqual([
       { label: "EXJH…Hm6T", pct: 24.78 },
       { label: "Jupiter Team", pct: 24.52 },
+      { label: "Hot Wallet", pct: 8.1 },
     ]);
+    expect(d.owners!.shared).toEqual({ share: 0.081, words: "exchange wallets" });
   });
 
   it("keeps vs-Bitcoin periods in order with plain labels", () => {

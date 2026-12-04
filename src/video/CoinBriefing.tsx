@@ -101,11 +101,14 @@ function HoldersScene({ d, h }: { d: D; h: NonNullable<D["holders"]> }) {
 
 function OwnersScene({ d, o }: { d: D; o: NonNullable<D["owners"]> }) {
   const pct = Math.round(o.top10Share * 100);
+  const sub = o.shared
+    ? `${Math.round(o.shared.share * 100)}% is in ${o.shared.words}; without them, ownership is ${concentrationRead(Math.max(0, o.top10Share - o.shared.share))}`
+    : `Ownership is ${concentrationRead(o.top10Share)}`;
   return (
     <Layout
       eyebrow="Who owns it"
       title={`The 10 largest wallets hold ${pct}% of ${d.symbol}`}
-      stat={{ value: `${pct}%`, sub: `Ownership is ${concentrationRead(o.top10Share)}` }}
+      stat={{ value: `${pct}%`, sub }}
       visual={(w, h) => (
         <BarRows rows={o.top.map((t, i) => ({ id: `${i}`, label: t.label, value: t.pct }))} start={22} mode="share" format={(v) => `${v.toFixed(1)}%`} width={w} height={h} highlight="0" />
       )}

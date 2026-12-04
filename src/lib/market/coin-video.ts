@@ -1,9 +1,14 @@
 import type { CoinVideoData } from "../../video/coin-schema";
 import { proxiedImage } from "../images";
 import type { CoinPage } from "./data/coin";
-import { compareToBtc } from "./coin";
+import { compareToBtc, sharedWords, significantShared, type SharedHolders } from "./coin";
 import { readFunding } from "./leverage";
 import { PERIODS } from "./series";
+
+function sharedFor(shared: SharedHolders | null): { share: number; words: string } | null {
+  const s = significantShared(shared);
+  return s ? { share: s.share, words: sharedWords(s.kinds) } : null;
+}
 
 const shortAddr = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const PERIOD_LABEL = { "1D": "24 hours", "1W": "7 days", "1M": "30 days" } as const;
@@ -38,7 +43,11 @@ export function buildCoinVideo(c: CoinPage, now: number): CoinVideoData {
     holders: h && h.now !== null && h.series.length > 1 ? { now: h.now, change7dPct: h.change7dPct, change30dPct: h.change30dPct, chart: h.series } : null,
     owners:
       h && h.top10Share !== null && h.top.length
-        ? { top10Share: h.top10Share, top: h.top.slice(0, 5).map((t) => ({ label: t.label ?? shortAddr(t.address), pct: t.percentage })) }
+        ? {
+            top10Share: h.top10Share,
+            shared: sharedFor(h.top10Shared),
+            top: h.top.slice(0, 5).map((t) => ({ label: t.label ?? shortAddr(t.address), pct: t.percentage })),
+          }
         : null,
     traders: c.traders
       ? {

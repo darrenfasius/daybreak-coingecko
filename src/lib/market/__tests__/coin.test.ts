@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circulatingShare, coinTakeaways, compareToBtc, topShare, type CoinFacts } from "../coin";
+import { circulatingShare, coinTakeaways, compareToBtc, holderKind, sharedHolders, topShare, type CoinFacts } from "../coin";
 
 const base: CoinFacts = {
   symbol: "JUP",
@@ -64,5 +64,45 @@ describe("compareToBtc", () => {
     expect(compareToBtc("SOL", 4, 1, "1D")).toBe("SOL rose more than Bitcoin today (+4.0% vs +1.0%).");
     expect(compareToBtc("SOL", 2, -1, "1M")).toBe("SOL rose while Bitcoin fell over the past 30 days (+2.0% vs -1.0%).");
     expect(compareToBtc("SOL", -2, 1, "1W")).toBe("SOL fell while Bitcoin rose this week (-2.0% vs +1.0%).");
+  });
+});
+
+describe("holder labels", () => {
+  it("sorts CoinGecko labels into kinds", () => {
+    expect(holderKind("Hot Wallet")).toBe("exchange");
+    expect(holderKind("Cold Wallet")).toBe("exchange");
+    expect(holderKind("Binance-Peg Token Funds")).toBe("exchange");
+    expect(holderKind("LP")).toBe("pool");
+    expect(holderKind("CLPool")).toBe("pool");
+    expect(holderKind("V3 Pool")).toBe("pool");
+    expect(holderKind("CommunityStakingPool")).toBe("pool");
+    expect(holderKind("Non-Circulating Supply")).toBe("locked");
+    expect(holderKind("RBACTimelock")).toBe("locked");
+    expect(holderKind("Jupiter Team")).toBe("locked");
+    expect(holderKind("Wallet 3")).toBe("other");
+    expect(holderKind("Aave Ethereum LINK (aEthLINK)")).toBe("other");
+    expect(holderKind(null)).toBeNull();
+    expect(holderKind("  ")).toBeNull();
+  });
+
+  it("adds up only exchange and pool wallets as shared", () => {
+    const s = sharedHolders([
+      { label: "Hot Wallet", percentage: 12 },
+      { label: "CLPool", percentage: 1 },
+      { label: "Non-Circulating Supply", percentage: 3 },
+      { label: null, percentage: 20 },
+    ]);
+    expect(s.share).toBeCloseTo(0.13);
+    expect(s.kinds).toEqual(["exchange", "pool"]);
+  });
+
+  it("reads concentration without exchange and pool wallets when they hold a real share", () => {
+    const text = (shared: CoinFacts["top10Shared"]) => coinTakeaways({ ...base, top10Share: 0.41, top10Shared: shared }).find((l) => l.topic === "concentration")!.text;
+    expect(text({ share: 0.11, kinds: ["exchange"] })).toBe(
+      "The 10 largest wallets hold 41% of the supply, 11% of it in exchange wallets; leaving those out, ownership is moderately concentrated.",
+    );
+    expect(text({ share: 0.14, kinds: ["exchange", "pool"] })).toMatch(/14% of it in exchange and pool wallets/);
+    expect(text({ share: 0.003, kinds: ["pool"] })).toBe("The 10 largest wallets hold 41% of the supply: ownership is fairly concentrated.");
+    expect(text({ share: 0, kinds: [] })).toBe("The 10 largest wallets hold 41% of the supply: ownership is fairly concentrated.");
   });
 });

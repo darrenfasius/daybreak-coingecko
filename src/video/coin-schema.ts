@@ -30,7 +30,9 @@ export const CoinVideoDataSchema = z.object({
     .object({ price: z.number(), change24hPct: z.number().nullable(), change7dPct: z.number().nullable(), chart: z.array(point), athChangePct: z.number().nullable(), marketCap: z.number().nullable() })
     .nullable(),
   holders: z.object({ now: z.number(), change7dPct: z.number().nullable(), change30dPct: z.number().nullable(), chart: z.array(point) }).nullable(),
-  owners: z.object({ top10Share: z.number(), top: z.array(z.object({ label: z.string(), pct: z.number() })) }).nullable(),
+  owners: z
+    .object({ top10Share: z.number(), shared: z.object({ share: z.number(), words: z.string() }).nullable(), top: z.array(z.object({ label: z.string(), pct: z.number() })) })
+    .nullable(),
   traders: z
     .object({
       count: z.number(),

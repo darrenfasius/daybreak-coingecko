@@ -8,6 +8,7 @@ export interface CoinFacts {
   holders7dPct: number | null;
   holders30dPct: number | null;
   top10Share: number | null;
+  top10Shared?: SharedHolders | null;
   circulating: number | null;
   maxSupply: number | null;
   totalSupply: number | null;
@@ -26,6 +27,48 @@ export function circulatingShare(f: Pick<CoinFacts, "circulating" | "maxSupply" 
   const cap = f.maxSupply && f.maxSupply > 0 ? f.maxSupply : f.totalSupply && f.totalSupply > 0 ? f.totalSupply : null;
   if (!cap || !f.circulating || f.circulating <= 0) return null;
   return Math.min(1, f.circulating / cap);
+}
+
+export type HolderKind = "exchange" | "pool" | "locked" | "other";
+
+export const HOLDER_KIND_LABEL: Record<HolderKind, string> = { exchange: "Exchange", pool: "Pool", locked: "Locked", other: "Label" };
+
+const LOCKED_LABEL = /non-circulating|timelock|vesting|\block|treasury|\bteam\b|foundation|multisig|escrow|reserve/i;
+const POOL_LABEL = /pool|liquidity|\blp\b|\bamm\b|staking/i;
+const EXCHANGE_LABEL = /hot wallet|cold wallet|exchange|deposit|\b(binance|coinbase|kraken|okx|bybit|bitget|kucoin|gate\.io|htx|huobi|upbit|bitfinex|crypto\.com|robinhood|mexc)\b/i;
+
+export function holderKind(label: string | null | undefined): HolderKind | null {
+  if (!label?.trim()) return null;
+  if (LOCKED_LABEL.test(label)) return "locked";
+  if (POOL_LABEL.test(label)) return "pool";
+  if (EXCHANGE_LABEL.test(label)) return "exchange";
+  return "other";
+}
+
+export interface SharedHolders {
+  share: number;
+  kinds: ("exchange" | "pool")[];
+}
+
+export function sharedHolders(holders: readonly { label?: string | null; percentage: number }[]): SharedHolders {
+  let share = 0;
+  const found = new Set<HolderKind>();
+  for (const h of holders) {
+    const kind = holderKind(h.label);
+    if ((kind === "exchange" || kind === "pool") && Number.isFinite(h.percentage)) {
+      share += h.percentage / 100;
+      found.add(kind);
+    }
+  }
+  return { share: Math.min(1, share), kinds: (["exchange", "pool"] as const).filter((k) => found.has(k)) };
+}
+
+export function sharedWords(kinds: SharedHolders["kinds"]): string {
+  return kinds.length > 1 ? "exchange and pool wallets" : kinds[0] === "exchange" ? "exchange wallets" : "pool wallets";
+}
+
+export function significantShared(shared: SharedHolders | null | undefined): SharedHolders | null {
+  return shared && shared.kinds.length > 0 && Math.round(shared.share * 100) >= 1 ? shared : null;
 }
 
 export function concentrationRead(top10Share: number): string {
@@ -54,8 +97,17 @@ export function coinTakeaways(f: CoinFacts): Takeaway[] {
 
   if (f.top10Share !== null) {
     const pct = Math.round(f.top10Share * 100);
-    const read = concentrationRead(f.top10Share);
-    out.push({ topic: "concentration", text: `The 10 largest wallets hold ${pct}% of the supply: ownership is ${read}.`, tone: pct >= 60 ? "down" : "neutral" });
+    const shared = significantShared(f.top10Shared);
+    if (shared) {
+      const rest = Math.max(0, f.top10Share - shared.share);
+      out.push({
+        topic: "concentration",
+        text: `The 10 largest wallets hold ${pct}% of the supply, ${Math.round(shared.share * 100)}% of it in ${sharedWords(shared.kinds)}; leaving those out, ownership is ${concentrationRead(rest)}.`,
+        tone: rest >= 0.6 ? "down" : "neutral",
+      });
+    } else {
+      out.push({ topic: "concentration", text: `The 10 largest wallets hold ${pct}% of the supply: ownership is ${concentrationRead(f.top10Share)}.`, tone: pct >= 60 ? "down" : "neutral" });
+    }
   }
 
   const circ = circulatingShare(f);

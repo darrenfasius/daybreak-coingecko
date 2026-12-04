@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { tokens } from "@/lib/design/tokens";
 import { formatPct, formatPrice, formatTimeUtc, formatUsd } from "@/lib/format";
+import { HOLDER_KIND_LABEL, concentrationRead, sharedWords, significantShared, type HolderKind } from "@/lib/market/coin";
 import type { CoinPage } from "@/lib/market/data/coin";
 import { PERIODS } from "@/lib/market/series";
 import { AreaChart } from "../charts/AreaChart";
@@ -10,6 +11,22 @@ import { DeltaText } from "../ui/Delta";
 import { SharePart } from "../ui/SharePart";
 
 const shortAddr = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+
+const KIND_STYLE: Record<HolderKind, string> = {
+  exchange: "bg-accent-soft text-accent",
+  pool: "bg-up-soft text-up",
+  locked: "bg-warn-soft text-warn",
+  other: "bg-surface-3 text-text-2",
+};
+
+function HolderTag({ kind, label }: { kind: HolderKind; label: string }) {
+  return (
+    <span title={`Label from CoinGecko: ${label}`} className={`inline-flex max-w-full min-w-0 items-center gap-1 rounded px-1.5 py-px text-[10px] leading-4 ${KIND_STYLE[kind]}`}>
+      {kind !== "other" && <span className="shrink-0 font-medium">{HOLDER_KIND_LABEL[kind]}</span>}
+      <span className="truncate opacity-80">{label}</span>
+    </span>
+  );
+}
 const fmtNum = (n: number | null) => (n === null ? "n/a" : n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n.toLocaleString("en-US", { maximumFractionDigits: 0 }));
 
 export function StatsView({ c }: { c: CoinPage }) {
@@ -61,6 +78,12 @@ export function HoldersView({ c }: { c: CoinPage }) {
   const h = c.holders!;
   const reduce = useReducedMotion();
   const share = h.top10Share;
+  const shared = significantShared(h.top10Shared);
+  const labelled = h.top.filter((t) => t.kind).length;
+  const sharedNote = shared
+    ? `${Math.round(shared.share * 100)}% of it sits in ${sharedWords(shared.kinds)}, which hold coins for many people. Leaving those out, ownership is ${concentrationRead(Math.max(0, (share ?? 0) - shared.share))}.`
+    : null;
+  const labelNote = `Labels come from CoinGecko and cover ${labelled} of these ${h.top.length} wallets. An unlabelled wallet can still be an exchange, a pool or a team fund.`;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
@@ -107,23 +130,27 @@ export function HoldersView({ c }: { c: CoinPage }) {
               {h.top.map((t, i) => (
                 <div
                   key={t.address}
-                  title={`#${t.rank} ${t.label ?? shortAddr(t.address)}: ${t.percentage.toFixed(2)}%`}
+                  title={`#${t.rank} ${shortAddr(t.address)}${t.label ? ` (${t.label})` : ""}: ${t.percentage.toFixed(2)}%`}
                   className="h-full shrink-0 border-r border-bg last:border-0"
                   style={{ width: `${t.percentage}%`, background: tokens.warn, opacity: 1 - i * 0.07 }}
                 />
               ))}
             </motion.div>
           </div>
-          <ol className="mt-3 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-            {h.top.slice(0, 6).map((t) => (
-              <li key={t.address} className="flex justify-between gap-2 text-text-2">
-                <span className="truncate">
-                  <span className="num text-text-3">#{t.rank}</span> {t.label ?? <span className="num">{shortAddr(t.address)}</span>}
+          <ol className="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
+            {h.top.map((t) => (
+              <li key={t.address} className="flex items-center justify-between gap-2 text-text-2">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="num shrink-0 text-text-3">#{t.rank}</span>
+                  <span className="num shrink-0">{shortAddr(t.address)}</span>
+                  {t.kind && t.label && <HolderTag kind={t.kind} label={t.label} />}
                 </span>
-                <span className="num text-text">{t.percentage.toFixed(2)}%</span>
+                <span className="num shrink-0 text-text">{t.percentage.toFixed(2)}%</span>
               </li>
             ))}
           </ol>
+          {sharedNote && <p className="mt-3 text-xs leading-relaxed text-text-2">{sharedNote}</p>}
+          <p className="mt-2 text-[11px] leading-relaxed text-text-3">{labelNote}</p>
         </SharePart>
       )}
     </div>

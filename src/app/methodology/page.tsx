@@ -184,6 +184,7 @@ const METHODS: Method[] = [
     how: [
       "The token's chain and contract come from its CoinGecko listing, so on-chain sections only appear for coins that exist as a token.",
       "Ownership reads the share held by the 10 largest wallets: 60% or more is very concentrated, 35% or more fairly concentrated, 20% or more moderately concentrated, below that widely spread.",
+      "Each of the 10 largest wallets shows the label CoinGecko gives it, when there is one. Labels such as Hot Wallet or Cold Wallet are shown as exchange wallets, LP, pool and staking labels as pools, and non-circulating, timelock, vesting or team labels as locked. Exchange and pool wallets hold coins for many people, so their share is named and the ownership read is given without them. CoinGecko labels only some wallets, many on Ethereum and Base and few on Solana, so an unlabelled wallet can still be an exchange or a pool.",
       "Big DEX trades use the same rule as whale watch: single swaps over $10,000 in the token's on-chain pools. When there are none, the largest swap over $1,000 is shown instead.",
       "Liquidity adds up the money in the token's on-chain pools: under $50,000 is very thin, under $500,000 thin, under $5 million moderate, above that deep.",
       "Smart money lists the 20 wallets with the largest realized profit on the token. Whether they are taking profit or still adding compares what they sold with what they bought, with a 10% margin.",
