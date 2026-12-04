@@ -119,6 +119,7 @@ const METHODS: Method[] = [
     how: [
       "Stocks, ETFs and commodities use CoinGecko's tokenized prices, which trade every hour of every day, so all assets share one hourly clock and weekend moves show up.",
       "Every asset is rebased to 100 at the start of the period so different prices can be compared on one chart.",
+      "You can put up to three assets next to Bitcoin. The gap is the difference in percentage points between Bitcoin's change and each asset's change over the same period.",
     ],
   },
   {
