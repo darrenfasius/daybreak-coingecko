@@ -5,49 +5,98 @@ import { formatPct, formatPrice, formatSignedUsd, formatUsd } from "@/lib/format
 import { SunMark } from "./Chrome";
 import { FONT, MONO, progress, riseStyle, useUnit, Words } from "./motion";
 import { BarRows, CoinRows, NetRows, Pill, VideoArea, VideoGauge } from "./parts";
+import { useLineCounter, type LineCounter } from "./text-fit";
 import type { BriefingData } from "./schema";
 
 export const SceneTopInset = createContext(0);
 
-export function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; title: string; stat?: ReactNode; visual: (w: number, h: number) => ReactNode }) {
+export interface Stat {
+  value: string;
+  pct?: number;
+  sub?: string;
+}
+
+const TEXT_GAP = { landscape: 28, stacked: 22 };
+const EYEBROW_SIZE = 26;
+const TITLE_LEADING = 1.08;
+const SUB_LEADING = 1.3;
+const PILL_WIDTH = 230;
+
+function statSizes(square: boolean) {
+  return { value: square ? 72 : 96, sub: square ? 28 : 32 };
+}
+
+function statHeight(stat: Stat, width: number, u: number, square: boolean, countLines: LineCounter): number {
+  const size = statSizes(square);
+  const valueWidth = stat.value.length * size.value * 0.62 * u + (stat.pct !== undefined ? PILL_WIDTH * u : 0);
+  const valueLines = valueWidth > width ? 2 : 1;
+  const value = valueLines * size.value * 1.15 * u;
+  if (!stat.sub) return value;
+  const subLines = countLines(stat.sub, { fontFamily: FONT, fontSize: size.sub * u }, width);
+  return value + 14 * u + subLines * size.sub * SUB_LEADING * u;
+}
+
+export function Layout({ eyebrow, title, stat, visual }: { eyebrow: string; title: string; stat?: Stat; visual: (w: number, h: number) => ReactNode }) {
   const frame = useCurrentFrame();
-  const { u, width, height, landscape, portrait } = useUnit();
+  const { u, width, height, landscape, portrait, square } = useUnit();
+  const countLines = useLineCounter();
   const padX = 110 * u;
   const top = (120 + useContext(SceneTopInset)) * u;
   const bottom = 150 * u;
-  const gap = (landscape ? 80 : 48) * u;
+  const gap = (landscape ? 80 : 56) * u;
   const innerW = width - 2 * padX;
   const innerH = height - top - bottom;
-  const textW = landscape ? width * 0.4 : innerW;
-  const textH = landscape ? innerH : innerH * (portrait ? 0.4 : 0.48);
-  const visW = landscape ? innerW - textW - gap : innerW;
-  const visH = landscape ? innerH : innerH - textH - gap;
   const long = title.length > 90 ? 0.62 : title.length > 60 ? 0.78 : 1;
   const titleSize = (landscape ? 64 : portrait ? 72 : 54) * u * long;
+  const textGap = (landscape ? TEXT_GAP.landscape : TEXT_GAP.stacked) * u;
+
+  const textW = landscape ? width * 0.4 : innerW;
+  const titleLines = countLines(title, { fontFamily: FONT, fontSize: titleSize, fontWeight: 500, letterSpacing: "-0.03em" }, textW);
+  const measuredTextH = EYEBROW_SIZE * 1.3 * u + textGap + titleLines * titleSize * TITLE_LEADING + (stat ? textGap + statHeight(stat, textW, u, square, countLines) : 0);
+  const textH = landscape ? innerH : Math.min(measuredTextH, innerH * 0.55);
+  const visW = landscape ? innerW - textW - gap : innerW;
+  const visH = landscape ? innerH : innerH - textH - gap;
+
   return (
-    <div style={{ position: "absolute", left: padX, top, width: innerW, height: innerH, display: "flex", flexDirection: landscape ? "row" : "column", gap, fontFamily: FONT }}>
-      <div style={{ width: textW, height: textH, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: landscape ? "center" : "flex-start", gap: (landscape ? 28 : 22) * u }}>
-        <div style={{ fontSize: 26 * u, letterSpacing: "0.14em", textTransform: "uppercase", color: tokens.text3, ...riseStyle(frame, 4, u) }}>{eyebrow}</div>
-        <div style={{ fontSize: titleSize, lineHeight: 1.08, letterSpacing: "-0.03em", color: tokens.text, fontWeight: 500 }}>
+    <div style={{ position: "absolute", left: padX, top, width: innerW, height: innerH, display: "flex", flexDirection: landscape ? "row" : "column", justifyContent: landscape ? "flex-start" : "center", gap, fontFamily: FONT }}>
+      <div style={{ width: textW, height: textH, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: landscape ? "center" : "flex-start", gap: textGap }}>
+        <div style={{ fontSize: EYEBROW_SIZE * u, lineHeight: 1.3, letterSpacing: "0.14em", textTransform: "uppercase", color: tokens.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", ...riseStyle(frame, 4, u) }}>
+          {eyebrow}
+        </div>
+        <div style={{ fontSize: titleSize, lineHeight: TITLE_LEADING, letterSpacing: "-0.03em", color: tokens.text, fontWeight: 500 }}>
           <Words text={title} start={8} />
         </div>
-        {stat}
+        {stat && <BigNumber {...stat} />}
       </div>
-      <div style={{ width: visW, height: visH, flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>{visual(visW, visH)}</div>
+      <div
+        style={{
+          width: visW,
+          height: landscape ? visH : undefined,
+          maxHeight: visH,
+          flexShrink: 0,
+          overflow: "hidden",
+          display: "flex",
+          alignItems: landscape ? "center" : "flex-start",
+          justifyContent: landscape ? "flex-start" : "center",
+        }}
+      >
+        {visual(visW, visH)}
+      </div>
     </div>
   );
 }
 
-export function BigNumber({ value, pct, sub, start = 24 }: { value: string; pct?: number; sub?: string; start?: number }) {
+export function BigNumber({ value, pct, sub, start = 24 }: Stat & { start?: number }) {
   const frame = useCurrentFrame();
   const { u, square } = useUnit();
+  const size = statSizes(square);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 * u }}>
       <div style={{ display: "flex", alignItems: "center", gap: 24 * u, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: (square ? 72 : 96) * u, letterSpacing: "-0.03em", color: tokens.text, ...riseStyle(frame, start, u) }}>{value}</span>
+        <span style={{ fontFamily: MONO, fontSize: size.value * u, lineHeight: 1.15, letterSpacing: "-0.03em", color: tokens.text, ...riseStyle(frame, start, u) }}>{value}</span>
         {pct !== undefined && <Pill pct={pct} start={start + 8} />}
       </div>
-      {sub && <div style={{ fontSize: (square ? 28 : 32) * u, color: tokens.text2, ...riseStyle(frame, start + 14, u) }}>{sub}</div>}
+      {sub && <div style={{ fontSize: size.sub * u, lineHeight: SUB_LEADING, color: tokens.text2, ...riseStyle(frame, start + 14, u) }}>{sub}</div>}
     </div>
   );
 }
@@ -87,8 +136,8 @@ export function MarketScene({ d }: { d: NonNullable<BriefingData["market"]> }) {
     <Layout
       eyebrow="Total crypto market"
       title={Math.abs(d.changePct) < 0.25 ? "Crypto is flat today" : `Crypto is ${d.changePct > 0 ? "up" : "down"} ${formatPct(Math.abs(d.changePct), { signed: false })} today`}
-      stat={<BigNumber value={formatUsd(d.totalMarketCap)} pct={d.changePct} sub={`${formatSignedUsd(d.changeAbs)} in 24h · BTC dominance ${d.btcDominance.toFixed(1)}%`} />}
-      visual={(w, h) => <VideoArea uid="market" series={d.chart} width={w} height={h * 0.8} start={20} />}
+      stat={{ value: formatUsd(d.totalMarketCap), pct: d.changePct, sub: `${formatSignedUsd(d.changeAbs)} in 24h · BTC dominance ${d.btcDominance.toFixed(1)}%` }}
+      visual={(w, h) => <VideoArea series={d.chart} width={w} height={h * 0.8} start={20} />}
     />
   );
 }
@@ -98,8 +147,8 @@ export function BitcoinScene({ d }: { d: NonNullable<BriefingData["bitcoin"]> })
     <Layout
       eyebrow="Bitcoin"
       title={`Bitcoin ${d.changePct >= 0 ? "rose" : "fell"} ${formatPct(Math.abs(d.changePct), { signed: false })} in 24 hours`}
-      stat={<BigNumber value={formatPrice(d.price)} pct={d.changePct} sub={`24h range ${formatPrice(d.rangeLow)} to ${formatPrice(d.rangeHigh)}`} />}
-      visual={(w, h) => <VideoArea uid="btc" series={d.chart} width={w} height={h * 0.8} start={20} color="#f7931a" />}
+      stat={{ value: formatPrice(d.price), pct: d.changePct, sub: `24h range ${formatPrice(d.rangeLow)} to ${formatPrice(d.rangeHigh)}` }}
+      visual={(w, h) => <VideoArea series={d.chart} width={w} height={h * 0.8} start={20} color="#f7931a" />}
     />
   );
 }
@@ -113,11 +162,11 @@ export function SentimentScene({ d }: { d: NonNullable<BriefingData["sentiment"]
     <Layout
       eyebrow="Sentiment · Fear & Greed"
       title={`The market feels ${d.label.toLowerCase()}`}
-      stat={<BigNumber value={`${Math.round(d.value)} / 100`} sub={since ?? undefined} />}
+      stat={{ value: `${Math.round(d.value)} / 100`, sub: since ?? undefined }}
       visual={(w, h) => (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 24 * u }}>
-          <VideoGauge value={d.value} size={Math.min(w, (h - 70 * u) / 0.6)} start={18} />
-          <div style={{ fontSize: 40 * u, color: tokens.text2, ...riseStyle(frame, 50, u) }}>{d.label}</div>
+          <VideoGauge value={d.value} size={Math.min(w, (h - 96 * u) / 0.6)} start={18} />
+          <div style={{ fontSize: 40 * u, lineHeight: 1.15, color: tokens.text2, ...riseStyle(frame, 50, u) }}>{d.label}</div>
         </div>
       )}
     />
@@ -131,7 +180,7 @@ export function LeverageScene({ d }: { d: NonNullable<BriefingData["leverage"]> 
     <Layout
       eyebrow="Leverage · futures bets"
       title={d.headline}
-      stat={<BigNumber value={formatUsd(d.openInterest)} pct={d.oiChangePct} sub="Open futures bets on the top 25 coins" />}
+      stat={{ value: formatUsd(d.openInterest), pct: d.oiChangePct, sub: "Open futures bets on the top 25 coins" }}
       visual={() => (
         <div style={{ fontSize: 44 * u, lineHeight: 1.35, color: tokens.text2, maxWidth: 820 * u, ...riseStyle(frame, 34, u) }}>{d.detail}</div>
       )}
@@ -148,9 +197,9 @@ export function FlowsScene({ d }: { d: NonNullable<BriefingData["flows"]> }) {
       eyebrow="Money flows · 24h"
       title={`${best.label} held up best, ${worst.label} fell most`}
       stat={
-        sc !== null && Math.abs(sc) >= 1e8 ? (
-          <BigNumber value={formatSignedUsd(sc)} sub={sc > 0 ? "Stablecoins minted: fresh cash coming in" : "Stablecoins redeemed: cash leaving crypto"} />
-        ) : undefined
+        sc !== null && Math.abs(sc) >= 1e8
+          ? { value: formatSignedUsd(sc), sub: sc > 0 ? "Stablecoins minted: fresh cash coming in" : "Stablecoins redeemed: cash leaving crypto" }
+          : undefined
       }
       visual={(w, h) => <BarRows rows={d.rows} start={22} mode="diverging" format={(v) => formatPct(v)} width={w} height={h} />}
     />
@@ -281,7 +330,7 @@ export function TreasuriesScene({ d }: { d: NonNullable<BriefingData["treasuries
     <Layout
       eyebrow="Company treasuries · 30 days"
       title={title}
-      stat={<BigNumber value={formatUsd(lead.valueUsd)} sub={`${lead.label} held by public companies · ${lead.shareOfSupply.toFixed(1)}% of all ${lead.label}`} />}
+      stat={{ value: formatUsd(lead.valueUsd), sub: `${lead.label} held by public companies · ${lead.shareOfSupply.toFixed(1)}% of all ${lead.label}` }}
       visual={(w, h) => {
         const s = Math.min(1, h / (d.rows.length * 180 * u));
         return (
@@ -360,7 +409,7 @@ export function WhaleWatchScene({ d }: { d: NonNullable<BriefingData["whales"]> 
     <Layout
       eyebrow="Whale watch · Solana DEXs · 24h"
       title={d.lead}
-      stat={b ? <BigNumber value={formatUsd(b.usd)} sub={`Biggest single trade: a ${b.label} ${b.kind}`} /> : undefined}
+      stat={b ? { value: formatUsd(b.usd), sub: `Biggest single trade: a ${b.label} ${b.kind}` } : undefined}
       visual={(w, h) => (
         <NetRows
           rows={d.rows.map((r) => ({ id: r.id, label: r.label, image: r.image, net: r.net, sub: `${r.buys} buy${r.buys === 1 ? "" : "s"} · ${r.sells} sell${r.sells === 1 ? "" : "s"}` }))}

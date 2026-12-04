@@ -2,10 +2,14 @@ import { useState } from "react";
 import { Img, useCurrentFrame } from "remotion";
 import { areaPath, extent, gaugeArc, gaugePoint, pad, project, smoothPath } from "@/lib/charts/geometry";
 import { tokens } from "@/lib/design/tokens";
-import { FONT, MONO, progress, riseStyle, useUnit } from "./motion";
+import { FONT, MONO, progress, riseStyle, useSvgId, useUnit } from "./motion";
 
-export function VideoArea({ uid, series, width, height, start, color }: { uid: string; series: [number, number][]; width: number; height: number; start: number; color?: string }) {
+const ROW_GROWTH = 1.3;
+
+export function VideoArea({ series, width, height, start, color }: { series: [number, number][]; width: number; height: number; start: number; color?: string }) {
   const frame = useCurrentFrame();
+  const areaId = useSvgId("v-area");
+  const revealId = useSvgId("v-reveal");
   const p = progress(frame, start, 45);
   if (series.length < 2) return null;
   const up = series[series.length - 1][1] >= series[0][1];
@@ -16,16 +20,16 @@ export function VideoArea({ uid, series, width, height, start, color }: { uid: s
   return (
     <svg width={width} height={height} style={{ overflow: "visible" }}>
       <defs>
-        <linearGradient id={`v-area-${uid}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={stroke} stopOpacity={0.28} />
           <stop offset="100%" stopColor={stroke} stopOpacity={0} />
         </linearGradient>
-        <clipPath id={`v-reveal-${uid}`}>
+        <clipPath id={revealId}>
           <rect x={0} y={-20} width={width * p} height={height + 40} />
         </clipPath>
       </defs>
-      <g clipPath={`url(#v-reveal-${uid})`}>
-        <path d={areaPath(line, pts, height)} fill={`url(#v-area-${uid})`} />
+      <g clipPath={`url(#${revealId})`}>
+        <path d={areaPath(line, pts, height)} fill={`url(#${areaId})`} />
         <path d={line} fill="none" stroke={stroke} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
       </g>
       <circle cx={end[0]} cy={end[1]} r={9} fill={stroke} opacity={progress(frame, start + 40, 10)} />
@@ -88,7 +92,7 @@ export function BarRows({
   const { u: base } = useUnit();
   const hasSub = rows.some((r) => r.sub);
   const rowUnits = (hasSub ? 85 : 62) + 6;
-  const u = base * Math.min(1, height / (rows.length * rowUnits * base));
+  const u = base * Math.min(ROW_GROWTH, height / (rows.length * rowUnits * base));
   const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1e-9);
   const labelW = Math.min(300 * u, width * 0.32);
   const valueW = 210 * u;
@@ -103,7 +107,7 @@ export function BarRows({
         const color = mode === "share" ? (r.id === highlight ? tokens.warn : tokens.accent) : pos ? tokens.up : tokens.down;
         return (
           <div key={r.id} style={{ display: "flex", alignItems: "center", ...riseStyle(frame, s, u, { distance: 16 }) }}>
-            <span style={{ width: labelW, fontSize: 34 * u, color: tokens.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
+            <span style={{ width: labelW, fontSize: 34 * u, lineHeight: 1.15, color: tokens.text2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
             <span style={{ position: "relative", width: barW, height: 30 * u }}>
               {mode === "diverging" && <span style={{ position: "absolute", left: barW / 2, top: -6 * u, bottom: -6 * u, width: 2 * u, background: tokens.lineStrong }} />}
               <span
@@ -119,9 +123,9 @@ export function BarRows({
                 }}
               />
             </span>
-            <span style={{ width: valueW, textAlign: "right", fontFamily: MONO, fontSize: 32 * u, color: mode === "share" ? tokens.text : pos ? tokens.up : tokens.down }}>
+            <span style={{ width: valueW, textAlign: "right", fontFamily: MONO, fontSize: 32 * u, lineHeight: 1.15, color: mode === "share" ? tokens.text : pos ? tokens.up : tokens.down }}>
               {format(r.value)}
-              {r.sub && <span style={{ display: "block", fontSize: 20 * u, color: tokens.text3 }}>{r.sub}</span>}
+              {r.sub && <span style={{ display: "block", fontSize: 20 * u, lineHeight: 1.15, color: tokens.text3 }}>{r.sub}</span>}
             </span>
           </div>
         );
@@ -191,7 +195,7 @@ export function CoinRows({ rows, start, width, height }: { rows: VideoCoinRow[];
   const frame = useCurrentFrame();
   const { u: base } = useUnit();
   const rowUnits = rows.some((r) => r.note) ? 124 : 104;
-  const u = base * Math.min(1, height / (rows.length * rowUnits * base));
+  const u = base * Math.min(ROW_GROWTH, height / (rows.length * rowUnits * base));
   const color = { up: tokens.up, down: tokens.down, neutral: tokens.text2 };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 26 * u, width, fontFamily: FONT }}>
@@ -223,9 +227,9 @@ export interface VideoNetRow {
 export function NetRows({ rows, start, width, height, format }: { rows: VideoNetRow[]; start: number; width: number; height: number; format: (v: number) => string }) {
   const frame = useCurrentFrame();
   const { u: base } = useUnit();
-  const u = base * Math.min(1, height / (rows.length * 96 * base));
+  const u = base * Math.min(ROW_GROWTH, height / (rows.length * 96 * base));
   const max = Math.max(...rows.map((r) => Math.abs(r.net)), 1e-9);
-  const labelW = Math.min(250 * u, width * 0.3);
+  const labelW = Math.min(340 * u, width * 0.38);
   const valueW = 190 * u;
   const barW = width - labelW - valueW;
   return (
@@ -239,8 +243,8 @@ export function NetRows({ rows, start, width, height, format }: { rows: VideoNet
             <span style={{ width: labelW, display: "flex", alignItems: "center", gap: 16 * u, minWidth: 0 }}>
               <VideoCoinLogo src={r.image} symbol={r.label} size={48 * u} />
               <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                <span style={{ fontSize: 32 * u, fontWeight: 500, color: tokens.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
-                {r.sub && <span style={{ fontSize: 20 * u, color: tokens.text3, whiteSpace: "nowrap" }}>{r.sub}</span>}
+                <span style={{ fontSize: 32 * u, lineHeight: 1.15, fontWeight: 500, color: tokens.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.label}</span>
+                {r.sub && <span style={{ fontSize: 20 * u, lineHeight: 1.15, color: tokens.text3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.sub}</span>}
               </span>
             </span>
             <span style={{ position: "relative", width: barW, height: 26 * u }}>

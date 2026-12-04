@@ -85,6 +85,7 @@ export const INTRO_FRAMES = 75;
 export const OUTRO_FRAMES = 75;
 export const SCENE_FRAMES = 150;
 export const CROSSFADE = 12;
+export const PREMOUNT_FRAMES = 30;
 
 export function playableTopics(data: BriefingData, topics: readonly Topic[]): Topic[] {
   return TOPICS.filter((t) => topics.includes(t) && data[t] !== null);

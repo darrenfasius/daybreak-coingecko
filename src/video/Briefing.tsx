@@ -20,7 +20,7 @@ import {
   TrendingScene,
   WhaleWatchScene,
 } from "./scenes";
-import { CROSSFADE, sceneTimeline, type BriefingProps, type TimelineEntry, type Topic } from "./schema";
+import { CROSSFADE, PREMOUNT_FRAMES, sceneTimeline, type BriefingProps, type TimelineEntry, type Topic } from "./schema";
 
 function topicScene(topic: Topic, d: BriefingProps["data"]): ReactNode {
   switch (topic) {
@@ -61,7 +61,7 @@ export function Briefing({ data, topics, sound }: BriefingProps) {
     <AbsoluteFill>
       <Background />
       {timeline.map((s) => (
-        <Sequence key={s.key} from={s.from} durationInFrames={s.duration} layout="none">
+        <Sequence key={s.key} from={s.from} durationInFrames={s.duration} premountFor={PREMOUNT_FRAMES}>
           <SceneFrame duration={s.duration} fade={CROSSFADE}>
             {node(s.key)}
           </SceneFrame>

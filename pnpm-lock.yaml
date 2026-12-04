@@ -169,6 +169,9 @@ importers:
       '@libsql/client':
         specifier: ^0.18.0
         version: 0.18.0
+      '@remotion/layout-utils':
+        specifier: 4.0.544
+        version: 4.0.544(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@remotion/media':
         specifier: 4.0.544
         version: 4.0.544(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -865,6 +868,9 @@ packages:
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
+
+  '@remotion/layout-utils@4.0.544':
+    resolution: {integrity: sha512-lw2M2Uati720EmlN4NcMNNozlnCdu88haAqhKX9TQg5JNDgYFnJyM/Gi2aBkgWrSFBvE0NMRbop1Cl2q4FBdpw==}
 
   '@remotion/licensing@4.0.544':
     resolution: {integrity: sha512-e77j2IOBNGHKoTtuuzlg3mzJG0OCnBFiqOiLS3frJSJ8btKYXfzvPn+a3jUwPeXYuHADvcYXBwZzfEiQQ+R53w==}
@@ -3382,6 +3388,13 @@ snapshots:
   '@nolyfill/is-core-module@1.0.39': {}
 
   '@oxc-project/types@0.160.0': {}
+
+  '@remotion/layout-utils@4.0.544(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      remotion: 4.0.544(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+    transitivePeerDependencies:
+      - react
+      - react-dom
 
   '@remotion/licensing@4.0.544': {}
 

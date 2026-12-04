@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@remotion/layout-utils": "4.0.544",
     "@remotion/media": "4.0.544",
     "@remotion/player": "4.0.544",
     "@remotion/web-renderer": "4.0.544",

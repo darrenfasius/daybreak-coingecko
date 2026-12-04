@@ -16,7 +16,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 **Coin pages** (search any coin with ⌘K) explain one coin: price, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
 
-**Briefing** turns today's market, or any single coin, into a short motion video with music and sound effects, in 16:9, 9:16 or 1:1, rendered to MP4 in your browser.
+**Briefing** turns today's market, or any single coin, into a short motion video with a calm music bed, in 16:9, 9:16 or 1:1, rendered to MP4 in your browser.
 
 **Wallet** looks up any Solana or EVM address: holdings, today's change from price moves, holder trends, profit and loss, and tokens that can't be sold (honeypots, copycats, empty pools) kept out of the total with the reason shown.
 

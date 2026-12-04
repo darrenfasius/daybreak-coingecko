@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { tokens } from "@/lib/design/tokens";
 
@@ -7,6 +7,10 @@ export const FONT = "var(--font-geist), ui-sans-serif, system-ui, sans-serif";
 export const MONO = "var(--font-geist-mono), ui-monospace, monospace";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+
+export function useSvgId(prefix: string): string {
+  return `${prefix}-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+}
 
 export function progress(frame: number, start: number, duration: number, easing = EASE): number {
   return interpolate(frame, [start, start + duration], [0, 1], { ...clamp, easing });
@@ -25,7 +29,6 @@ export function riseStyle(frame: number, start: number, u: number, opts: { durat
   return {
     opacity: p,
     transform: `translateY(${(1 - p) * (opts.distance ?? 28) * u}px)`,
-    filter: `blur(${(1 - p) * 10}px)`,
   };
 }
 
@@ -48,5 +51,5 @@ export function SceneFrame({ duration, fade, children }: { duration: number; fad
   const frame = useCurrentFrame();
   const opacity = Math.min(progress(frame, 0, fade, Easing.linear), 1 - progress(frame, duration - fade, fade, Easing.linear));
   const scale = interpolate(frame, [0, duration], [1.015, 1], clamp);
-  return <div style={{ position: "absolute", inset: 0, opacity, transform: `scale(${scale})` }}>{children}</div>;
+  return <div style={{ position: "absolute", inset: 0, opacity, transform: `scale(${scale})`, willChange: "transform, opacity" }}>{children}</div>;
 }

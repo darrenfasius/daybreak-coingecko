@@ -46,155 +46,108 @@ function normalize(x: Float32Array, peak: number) {
   return x;
 }
 
-function bandpass(input: Float32Array, cutoff: (t: number) => number, q: number) {
-  const out = new Float32Array(input.length);
-  let low = 0;
-  let band = 0;
-  for (let i = 0; i < input.length; i++) {
-    const f = 2 * Math.sin((Math.PI * Math.min(cutoff(i / RATE), RATE / 6)) / RATE);
-    low += f * band;
-    const high = input[i] - low - q * band;
-    band += f * high;
-    out[i] = band;
+function lowpass(x: Float32Array, cutoffHz: number): Float32Array {
+  const a = 1 - Math.exp((-2 * Math.PI * cutoffHz) / RATE);
+  let y = 0;
+  for (let i = 0; i < x.length; i++) {
+    y += a * (x[i] - y);
+    x[i] = y;
   }
-  return out;
+  return x;
 }
 
 function music(): Float32Array {
-  const bpm = 96;
-  const beat = 60 / bpm;
-  const bar = beat * 4;
+  const bpm = 66;
+  const bar = (60 / bpm) * 4;
   const chords = [
-    [57, 60, 64, 67, 71],
-    [53, 57, 60, 64, 69],
-    [48, 52, 55, 59, 64],
-    [55, 59, 62, 64, 69],
+    [53, 57, 60, 64, 67],
+    [52, 55, 59, 62],
+    [50, 53, 57, 60, 64],
+    [48, 52, 55, 59, 62],
   ];
-  const roots = [45, 41, 36, 43];
-  const loop = chords.length * 2 * bar;
-  const tail = 3;
+  const roots = [41, 40, 38, 36];
+  const chordLen = 2 * bar;
+  const loop = chords.length * chordLen;
+  const tail = 4;
   const n = Math.ceil((loop + tail) * RATE);
   const buf = new Float32Array(n);
-  const noise = rng(7);
   const add = (start: number, len: number, voice: (t: number) => number) => {
-    const s = Math.round(start * RATE);
-    const e = Math.min(n, s + Math.round(len * RATE));
-    for (let i = s; i < e; i++) buf[i] += voice((i - s) / RATE);
+    const s0 = Math.round(start * RATE);
+    const e = Math.min(n, s0 + Math.round(len * RATE));
+    for (let i = s0; i < e; i++) buf[i] += voice((i - s0) / RATE);
   };
+  const release = 2.8;
 
   chords.forEach((notes, c) => {
-    const start = c * 2 * bar;
-    const len = 2 * bar;
-    for (const note of notes) {
-      for (const detune of [-0.07, 0.07]) {
-        const f = midi(note) * 2 ** (detune / 12);
-        add(start, len + 1.6, (t) => {
-          const attack = Math.min(1, t / 0.9);
-          const release = t > len ? Math.max(0, 1 - (t - len) / 1.6) : 1;
-          let v = 0;
-          for (let h = 1; h <= 6; h++) v += Math.sin(2 * Math.PI * f * h * t) / h ** 1.8;
-          return v * attack * release * 0.045 * (1 + 0.12 * Math.sin(2 * Math.PI * 0.21 * t));
-        });
-      }
-    }
-    for (let b = 0; b < 8; b += 2) {
-      const f = midi(roots[c] - 12);
-      add(start + b * beat, 1.4, (t) => Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 2.4) * Math.min(1, t / 0.01) * 0.32);
-    }
-    for (let b = 0; b < 8; b += 2) {
-      add(start + b * beat, 0.4, (t) => {
-        const f = 45 + 75 * Math.exp(-t * 28);
-        return Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 9) * 0.38;
-      });
-    }
-    for (let e = 0; e < 16; e++) {
-      if (e % 2 === 0) continue;
-      add(start + e * (beat / 2), 0.06, (t) => (noise() * 2 - 1) * Math.exp(-t * 90) * 0.05);
-    }
-    const arp = [...notes.slice(0, 4), notes[4], notes[2], notes[3], notes[1]].map((x) => x + 12);
-    arp.forEach((note, k) => {
+    const start = c * chordLen;
+    notes.forEach((note, k) => {
       const f = midi(note);
-      add(start + bar + k * (beat / 2), 0.9, (t) => {
-        let v = 0;
-        for (let h = 1; h <= 7; h += 2) v += Math.sin(2 * Math.PI * f * h * t) / (h * h);
-        return v * Math.exp(-t * 6) * Math.min(1, t / 0.004) * 0.07;
+      const offset = k * 0.06;
+      add(start + offset, chordLen + release, (t) => {
+        const attack = Math.min(1, t / 1.4);
+        const body = 0.65 + 0.35 * Math.exp(-t / 3);
+        const fade = t > chordLen ? Math.max(0, 1 - (t - chordLen) / release) : 1;
+        const tremolo = 1 + 0.06 * Math.sin(2 * Math.PI * 4.2 * t);
+        const tone = Math.sin(2 * Math.PI * f * t) + 0.22 * Math.sin(2 * Math.PI * 2 * f * t) + 0.06 * Math.sin(2 * Math.PI * 3 * f * t);
+        return tone * attack * body * fade * tremolo * 0.05;
       });
+    });
+    const rf = midi(roots[c] - 12);
+    add(start, chordLen + release, (t) => {
+      const attack = Math.min(1, t / 0.9);
+      const fade = t > chordLen ? Math.max(0, 1 - (t - chordLen) / release) : 1;
+      return Math.sin(2 * Math.PI * rf * t) * attack * fade * 0.11;
+    });
+    const bellNote = notes[(c * 2 + 1) % notes.length] + 24;
+    const bf = midi(bellNote);
+    add(start + bar * 1.5, 3.5, (t) => {
+      const env = Math.min(1, t / 0.01) * Math.exp(-t * 1.3);
+      return (Math.sin(2 * Math.PI * bf * t) + 0.3 * Math.sin(2 * Math.PI * bf * 2.76 * t) * Math.exp(-t * 2)) * env * 0.022;
     });
   });
 
+  lowpass(buf, 2600);
   const L = Math.round(loop * RATE);
   const out = buf.slice(0, L);
   for (let i = L; i < n; i++) out[i - L] += buf[i];
-  return normalize(out, 0.8);
+  return normalize(out, 0.7);
 }
 
-function whoosh(): Float32Array {
-  const len = 0.75;
-  const noise = rng(11);
-  const raw = Float32Array.from({ length: Math.round(len * RATE) }, () => noise() * 2 - 1);
-  const swept = bandpass(raw, (t) => 350 + 2600 * Math.sin((Math.PI * t) / len) ** 2, 0.35);
-  for (let i = 0; i < swept.length; i++) {
-    const t = i / RATE;
-    swept[i] *= Math.min(1, t / 0.28) * Math.max(0, 1 - Math.max(0, t - 0.28) / (len - 0.28)) ** 2;
-  }
-  return normalize(swept, 0.55);
-}
-
-function rise(): Float32Array {
-  const len = 1.6;
-  const noise = rng(23);
+function swell(): Float32Array {
+  const len = 2.6;
   const n = Math.round(len * RATE);
-  const raw = Float32Array.from({ length: n }, () => noise() * 2 - 1);
-  const air = bandpass(raw, (t) => 300 + 3200 * (t / len) ** 2, 0.5);
+  const noise = rng(5);
+  const air = lowpass(Float32Array.from({ length: n }, () => noise() * 2 - 1), 900);
   const out = new Float32Array(n);
-  let phase = 0;
+  const notes = [72, 76, 79].map(midi);
   for (let i = 0; i < n; i++) {
     const t = i / RATE;
-    const p = t / len;
-    phase += (2 * Math.PI * (196 + 392 * p * p)) / RATE;
-    const env = p ** 1.6 * Math.max(0, 1 - Math.max(0, t - len + 0.12) / 0.12);
-    out[i] = (air[i] * 0.6 + Math.sin(phase) * 0.35 + Math.sin(phase * 1.5) * 0.12) * env;
+    const env = Math.sin((Math.PI * Math.min(t, len)) / len) ** 2;
+    let v = air[i] * 0.25;
+    for (const f of notes) v += Math.sin(2 * Math.PI * f * t) * 0.12;
+    out[i] = v * env;
   }
-  return normalize(out, 0.6);
+  return normalize(lowpass(out, 3000), 0.32);
 }
 
 function chime(): Float32Array {
-  const len = 2.2;
+  const len = 3.2;
   const n = Math.round(len * RATE);
   const out = new Float32Array(n);
-  const partials: [number, number, number][] = [
-    [1, 1, 2.2],
-    [2.76, 0.42, 3.4],
-    [5.4, 0.2, 5.2],
-    [1.5, 0.35, 2.6],
-  ];
-  for (const base of [midi(76), midi(83)]) {
-    for (const [ratio, amp, decay] of partials) {
-      for (let i = 0; i < n; i++) {
-        const t = i / RATE;
-        out[i] += Math.sin(2 * Math.PI * base * ratio * t) * amp * Math.exp(-t * decay) * Math.min(1, t / 0.003);
-      }
+  const strike = (at: number, note: number, gain: number) => {
+    const f = midi(note);
+    for (let i = Math.round(at * RATE); i < n; i++) {
+      const t = i / RATE - at;
+      const env = Math.min(1, t / 0.006) * Math.exp(-t * 1.6);
+      out[i] += (Math.sin(2 * Math.PI * f * t) + 0.25 * Math.sin(2 * Math.PI * f * 2.76 * t) * Math.exp(-t * 3)) * env * gain;
     }
-  }
-  return normalize(out, 0.5);
-}
-
-function pop(): Float32Array {
-  const len = 0.12;
-  const n = Math.round(len * RATE);
-  const out = new Float32Array(n);
-  let phase = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE;
-    phase += (2 * Math.PI * (520 + 640 * Math.exp(-t * 60))) / RATE;
-    out[i] = Math.sin(phase) * Math.exp(-t * 38) * Math.min(1, t / 0.002);
-  }
-  return normalize(out, 0.45);
+  };
+  strike(0, 76, 1);
+  strike(0.32, 83, 0.8);
+  return normalize(lowpass(out, 4500), 0.34);
 }
 
 mkdirSync(OUT, { recursive: true });
 writeWav("music", music());
-writeWav("whoosh", whoosh());
-writeWav("rise", rise());
+writeWav("swell", swell());
 writeWav("chime", chime());
-writeWav("pop", pop());

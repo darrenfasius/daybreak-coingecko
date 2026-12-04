@@ -7,9 +7,9 @@ import { Background, Footer, SunMark } from "./Chrome";
 import { coinVideoTimeline, type CoinTopic, type CoinVideoData, type CoinVideoProps } from "./coin-schema";
 import { FONT, MONO, progress, riseStyle, SceneFrame, useUnit } from "./motion";
 import { BarRows, VideoArea, VideoCoinLogo } from "./parts";
-import { BigNumber, Layout, SceneTopInset } from "./scenes";
+import { Layout, SceneTopInset } from "./scenes";
 import { Soundtrack } from "./Soundtrack";
-import { CROSSFADE } from "./schema";
+import { CROSSFADE, PREMOUNT_FRAMES } from "./schema";
 
 type D = CoinVideoData;
 const dir = (v: number) => (v >= 0 ? "rose" : "fell");
@@ -31,7 +31,7 @@ function CoinIntro({ d }: { d: D }) {
   const p = progress(frame, 0, 30);
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 30 * u, fontFamily: FONT, textAlign: "center", padding: `0 ${120 * u}px` }}>
-      <div style={{ transform: `scale(${0.7 + 0.3 * p})`, opacity: p, filter: `blur(${(1 - p) * 12}px)` }}>
+      <div style={{ transform: `scale(${0.7 + 0.3 * p})`, opacity: p }}>
         <VideoCoinLogo src={d.image} symbol={d.symbol} size={200 * u} />
       </div>
       <div style={{ fontSize: 96 * u, fontWeight: 600, letterSpacing: "-0.04em", color: tokens.text, ...riseStyle(frame, 14, u) }}>{d.name}</div>
@@ -79,8 +79,8 @@ function PriceScene({ d, p }: { d: D; p: NonNullable<D["price"]> }) {
     <Layout
       eyebrow={`${d.symbol} price · 7 days`}
       title={title}
-      stat={<BigNumber value={formatPrice(p.price)} pct={wk ?? undefined} sub={sub || undefined} />}
-      visual={(w, h) => <VideoArea uid="coin-price" series={p.chart} width={w} height={h * 0.8} start={20} color={up ? tokens.up : tokens.down} />}
+      stat={{ value: formatPrice(p.price), pct: wk ?? undefined, sub: sub || undefined }}
+      visual={(w, h) => <VideoArea series={p.chart} width={w} height={h * 0.8} start={20} color={up ? tokens.up : tokens.down} />}
     />
   );
 }
@@ -93,8 +93,8 @@ function HoldersScene({ d, h }: { d: D; h: NonNullable<D["holders"]> }) {
     <Layout
       eyebrow="Holders · 30 days"
       title={title}
-      stat={<BigNumber value={h.now.toLocaleString("en-US")} sub={h.change30dPct !== null ? `wallets · ${formatPct(h.change30dPct, { digits: 1 })} over 30 days` : "wallets hold it today"} />}
-      visual={(w, hh) => <VideoArea uid="coin-holders" series={h.chart} width={w} height={hh * 0.8} start={20} color={up ? tokens.up : tokens.down} />}
+      stat={{ value: h.now.toLocaleString("en-US"), sub: h.change30dPct !== null ? `wallets · ${formatPct(h.change30dPct, { digits: 1 })} over 30 days` : "wallets hold it today" }}
+      visual={(w, hh) => <VideoArea series={h.chart} width={w} height={hh * 0.8} start={20} color={up ? tokens.up : tokens.down} />}
     />
   );
 }
@@ -105,7 +105,7 @@ function OwnersScene({ d, o }: { d: D; o: NonNullable<D["owners"]> }) {
     <Layout
       eyebrow="Who owns it"
       title={`The 10 largest wallets hold ${pct}% of ${d.symbol}`}
-      stat={<BigNumber value={`${pct}%`} sub={`Ownership is ${concentrationRead(o.top10Share)}`} />}
+      stat={{ value: `${pct}%`, sub: `Ownership is ${concentrationRead(o.top10Share)}` }}
       visual={(w, h) => (
         <BarRows rows={o.top.map((t, i) => ({ id: `${i}`, label: t.label, value: t.pct }))} start={22} mode="share" format={(v) => `${v.toFixed(1)}%`} width={w} height={h} highlight="0" />
       )}
@@ -120,7 +120,7 @@ function TradersScene({ d, t }: { d: D; t: NonNullable<D["traders"]> }) {
     <Layout
       eyebrow="Smart money · all time"
       title={title}
-      stat={<BigNumber value={formatUsd(t.totalProfit)} sub={`profit made by its ${t.count} most profitable wallets`} />}
+      stat={{ value: formatUsd(t.totalProfit), sub: `profit made by its ${t.count} most profitable wallets` }}
       visual={(w, h) => <BarRows rows={t.top.map((r, i) => ({ id: `${i}`, label: r.who, value: r.profit }))} start={22} mode="share" format={(v) => `+${formatUsd(v)}`} width={w} height={h} />}
     />
   );
@@ -188,7 +188,7 @@ function FuturesScene({ d, f }: { d: D; f: NonNullable<D["futures"]> }) {
     <Layout
       eyebrow="Futures · trader bets"
       title={title}
-      stat={<BigNumber value={formatUsd(f.openInterest)} pct={ch ?? undefined} sub={`riding on ${d.symbol}'s price right now`} />}
+      stat={{ value: formatUsd(f.openInterest), pct: ch ?? undefined, sub: `riding on ${d.symbol}'s price right now` }}
       visual={() => (
         <div style={{ display: "flex", flexDirection: "column", gap: 28 * u, maxWidth: 860 * u, fontFamily: FONT }}>
           <div style={{ fontSize: 40 * u, lineHeight: 1.35, color: tokens.text2, ...riseStyle(frame, 30, u) }}>
@@ -279,7 +279,7 @@ export function CoinBriefing({ data, topics, sound }: CoinVideoProps) {
     <AbsoluteFill>
       <Background />
       {timeline.map((s) => (
-        <Sequence key={s.key} from={s.from} durationInFrames={s.duration} layout="none">
+        <Sequence key={s.key} from={s.from} durationInFrames={s.duration} premountFor={PREMOUNT_FRAMES}>
           <SceneFrame duration={s.duration} fade={CROSSFADE}>
             {node(s.key)}
           </SceneFrame>
