@@ -12,7 +12,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 ## What it does
 
-**Today** reads the whole market in plain words: a written brief generated from the numbers, total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share by sector, where value moved, whether stablecoin supply is growing or shrinking, top movers, whale watch (big DEX trades on Solana), new listings, trending searches, crypto against stocks and gold, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X.
+**Today** reads the whole market in plain words: a written brief generated from the numbers, what's unusual today (moves that stand out against their own last month, like a narrative rallying while Bitcoin falls), total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share for the main narratives or the top 20, where value moved, whether stablecoin supply is growing or shrinking, top movers, whale watch (big DEX trades on Solana), new listings, trending searches, Bitcoin against up to three stocks, indexes or commodities, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X.
 
 **Coin pages** (search any coin with ⌘K) explain one coin: price, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
 
@@ -33,7 +33,7 @@ CoinGecko is the only data source. Daybreak calls 30 endpoints of the Pro API, i
 | Market overview and brief | `/global`, `/global/market_cap_chart`, `/global/decentralized_finance_defi` |
 | Fear & Greed | `/global/fear_and_greed_chart` |
 | Futures bets and funding | `/derivatives/underlyings` |
-| Money flows, mindshare, heatmap | `/coins/categories`, `/coins/markets`, `/coins/{id}/market_chart` |
+| Money flows, mindshare, heatmap, what's unusual today | `/coins/categories`, `/coins/markets`, `/coins/{id}/market_chart` |
 | Top movers | `/coins/top_gainers_losers`, `/coins/{id}/market_chart` |
 | New listings, trending | `/coins/list/new`, `/search/trending` |
 | Crypto vs stocks and commodities | `/rwas/markets`, `/rwas/{id}/market_chart`, `/coins/{id}/market_chart` |
@@ -92,7 +92,7 @@ Open http://localhost:3000. The local database is created automatically at `data
 | `pnpm refresh` | Refreshes the cached heavy views (what the scheduled job runs) |
 | `pnpm fixtures` | Re-records the CoinGecko responses the schema tests use |
 | `pnpm audio` | Regenerates the synthesized music and sound effects in `public/audio` |
-| `pnpm check:market`, `check:coin`, `check:wallet`, `check:whales` | Live checks of each loader against the real API |
+| `pnpm check:market`, `check:coin`, `check:wallet`, `check:whales`, `check:stablecoins`, `check:unusual` | Live checks of each loader against the real API |
 
 ## Deploy
 

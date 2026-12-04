@@ -16,9 +16,11 @@ import { JumpNav } from "@/components/shell/JumpNav";
 import { CoinLookup } from "@/components/search/CoinLookup";
 import { TradfiView } from "@/components/today/TradfiView";
 import { TreasuryView } from "@/components/today/TreasuryView";
+import { UnusualView } from "@/components/today/UnusualView";
 import { Section, SectionError, SectionSkeleton } from "@/components/ui/Section";
 import { serverNow } from "@/lib/clock";
 import { getFlows } from "@/lib/market/data/flows";
+import { getUnusual } from "@/lib/market/data/unusual";
 import { getAssetDetail, getOverview, getPulse, getTicker } from "@/lib/market/data/overview";
 import {
   getInsightsAndNews,
@@ -47,6 +49,7 @@ async function safe<T>(name: string, fn: () => Promise<T>): Promise<T | null> {
 
 const JUMP = [
   { id: "overview", label: "Overview" },
+  { id: "unusual", label: "Unusual today" },
   { id: "bitcoin", label: "Bitcoin" },
   { id: "sentiment", label: "Sentiment" },
   { id: "leverage", label: "Leverage" },
@@ -81,6 +84,10 @@ export default function TodayPage() {
           <CoinLookup />
 
           <JumpNav items={JUMP} />
+
+          <Slot height={260}>
+            <Unusual />
+          </Slot>
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Slot>
@@ -244,6 +251,21 @@ async function Stablecoins() {
   return (
     <Section id="stablecoins" eyebrow="Stablecoins" title="Is cash coming into crypto?" takeaway="Stablecoin supply grows when new dollars are minted to buy crypto, and shrinks when they are redeemed.">
       <StablecoinsView data={data} />
+    </Section>
+  );
+}
+
+async function Unusual() {
+  const data = await safe("unusual", getUnusual);
+  if (!data) return <SectionError title="What's unusual today" />;
+  return (
+    <Section
+      id="unusual"
+      eyebrow="Unusual today"
+      title="What's unusual today"
+      takeaway="Moves that stand out against each market's own last month, like a narrative rallying while Bitcoin falls."
+    >
+      <UnusualView data={data} />
     </Section>
   );
 }

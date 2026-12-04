@@ -15,7 +15,8 @@
     "check:wallet": "tsx --conditions=react-server --env-file=.env.local scripts/check-wallet.mts",
     "check:coin": "tsx --conditions=react-server --env-file=.env.local scripts/check-coin.mts",
     "check:whales": "tsx --conditions=react-server --env-file=.env.local scripts/check-whales.mts",
-    "check:stablecoins": "tsx --conditions=react-server --env-file=.env.local scripts/check-stablecoins.mts"
+    "check:stablecoins": "tsx --conditions=react-server --env-file=.env.local scripts/check-stablecoins.mts",
+    "check:unusual": "tsx --conditions=react-server --env-file=.env.local scripts/check-unusual.mts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

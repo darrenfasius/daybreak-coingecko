@@ -28,6 +28,20 @@ const METHODS: Method[] = [
     ],
   },
   {
+    id: "unusual",
+    title: "What's unusual today",
+    shows: "Moves that stand out against their own recent history: a narrative rallying while Bitcoin falls, stablecoins leaving faster than usual, a sudden rush of trading into one narrative, or a sharp swing in sentiment.",
+    endpoints: ["/coins/categories", "/coins/markets", "/coins/{id}/market_chart", "/global/fear_and_greed_chart"],
+    how: [
+      "Each of the Top 20 narratives, the total stablecoin supply and the Fear & Greed index is compared with its own last 30 days. The usual daily move is the median size of the daily changes in that month.",
+      "A move is unusual when it is at least 3 times the usual daily move, or the biggest one-day move in the month and at least twice the usual. Narratives also need to move at least 3%, stablecoin supply at least $250M and Fear & Greed at least 10 points, so quiet markets do not trigger on tiny changes.",
+      "A narrative moving the opposite way from Bitcoin is ranked higher, since that is the most surprising case. Bitcoin's move is its live 24 hour price change, the same figure as the Bitcoin card.",
+      "A rush of attention means a narrative's share of trading volume at least doubled since yesterday and grew by at least 2 points, measured among narratives outside Bitcoin, Ethereum and other Layer 1s.",
+      "Up to four items are shown, most surprising first. On a calm day the section says nothing is unusual rather than inventing a story.",
+    ],
+    limits: ["The comparison window is one month, so a move that is normal over a year can still be flagged as unusual for this month."],
+  },
+  {
     id: "sentiment",
     title: "Fear & Greed",
     shows: "CoinGecko's crypto Fear & Greed index, from 0 to 100, and where it stood yesterday, last week and last month.",
