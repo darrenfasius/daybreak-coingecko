@@ -224,7 +224,7 @@ const METHODS: Method[] = [
     endpoints: [],
     how: [
       "CoinGecko responses are cached for as long as the data stays current: prices and markets for 1 to 5 minutes, news and insights for 10 to 15 minutes, holder charts for an hour, treasury transactions and category lists for 6 hours, and the list of companies for a day.",
-      "The heaviest views (money flows, the TradFi comparison and whale watch) are refreshed every 15 minutes by a scheduled job, so no visitor waits for a cold calculation.",
+      "The heaviest views (money flows and both narrative lists, the TradFi comparison and whale watch) are refreshed every 15 minutes by a scheduled job, so no visitor waits for a cold calculation.",
       "When a source fails, that section says the data is unavailable instead of showing zeros or stale guesses.",
     ],
   },

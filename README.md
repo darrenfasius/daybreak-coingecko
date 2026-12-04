@@ -16,7 +16,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 **Coin pages** (search any coin with ⌘K) explain one coin: price, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
 
-**Briefing** turns today's market, or any single coin, into a short motion video with a calm music bed, in 16:9, 9:16 or 1:1, rendered to MP4 in your browser.
+**Briefing** turns today's market, or any single coin, into a short motion video with a calm music bed, in 16:9, 9:16 or 1:1, rendered to MP4 in your browser. The market video opens with what's unusual today when anything stands out.
 
 **Wallet** looks up any Solana or EVM address: holdings, today's change from price moves, holder trends, profit and loss, and tokens that can't be sold (honeypots, copycats, empty pools) kept out of the total with the reason shown.
 
@@ -47,7 +47,8 @@ CoinGecko is the only data source. Daybreak calls 30 endpoints of the Pro API, i
 How the data is handled:
 
 - **Validated.** Every response is parsed with a zod schema, and those schemas are tested against recorded real responses (`pnpm fixtures`), so a change in CoinGecko's shape fails a test instead of showing wrong numbers.
-- **Derived, not invented.** Plain-language sentences, leverage readings, flows, whale summaries and wallet checks are pure functions of the fetched numbers, each covered by unit tests. When a source fails, the section says the data is unavailable.
+- **Derived, not invented.** Plain-language sentences, leverage readings, flows, what's unusual today, whale summaries and wallet checks are pure functions of the fetched numbers, each covered by unit tests. When a source fails, the section says the data is unavailable.
+- **Guarded against bad history.** A coin whose chart has a sudden jump that looks like a data error, has stopped updating, or is too new for a 30 day comparison is left out of the sector totals, so one bad series cannot shift every number.
 - **Efficient.** A rate-limited client (400 requests a minute, retries on 429 and 5xx, in-flight deduplication) and a database cache with a time-to-live per endpoint. The heaviest views are refreshed every 15 minutes by a scheduled job.
 - **Attributed.** "Data powered by CoinGecko API" appears in the footer of every page, on every data section, on every shared image and on every video frame.
 
@@ -106,7 +107,7 @@ Open http://localhost:3000. The local database is created automatically at `data
 src/app/                 Pages (Today, coin, briefing, wallet, methodology) and API routes
 src/components/          UI, grouped by page
 src/lib/coingecko/       API client, endpoint fetchers and zod schemas
-src/lib/market/          Pure calculations (flows, leverage, sentiment, coin, wallet, activity)
+src/lib/market/          Pure calculations (flows, unusual, stablecoins, leverage, sentiment, coin, wallet, activity)
 src/lib/market/data/     Server loaders that fetch and combine data for each page
 src/video/               Remotion compositions, scenes and soundtrack
 scripts/                 Fixtures, live checks, cache refresh and audio synthesis
