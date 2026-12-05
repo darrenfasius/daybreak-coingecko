@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SHARE_CARD_ATTR, SHARE_IGNORE_ATTR, SHARE_PART_ATTR } from "@/lib/share/attrs";
 import { canCopyImages, partContext, renderPartImage, renderShareImage } from "@/lib/share/capture";
 
@@ -9,6 +9,7 @@ type State = "idle" | "working" | "copied" | "downloaded" | "error";
 const todayLabel = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 const noSubscribe = () => () => {};
+const NOTICE_MS = 2200;
 
 export interface SharePartInfo {
   label: string;
@@ -23,13 +24,18 @@ export function ShareButtons({ name, part, compact = false }: { name: string; pa
 
   const target = () => ref.current?.closest<HTMLElement>(part ? `[${SHARE_PART_ATTR}]` : `[${SHARE_CARD_ATTR}], section`) ?? null;
   const render = (el: HTMLElement) => (part ? renderPartImage(el, partContext(el, part.label, part.note), todayLabel()) : renderShareImage(el, todayLabel()));
+  const settled = state === "copied" || state === "downloaded" || state === "error";
+  useEffect(() => {
+    if (!settled) return;
+    const t = window.setTimeout(() => {
+      setState("idle");
+      setMessage(null);
+    }, NOTICE_MS);
+    return () => window.clearTimeout(t);
+  }, [settled, state, message]);
   const flash = (s: State, msg: string | null = null) => {
     setState(s);
     setMessage(msg);
-    window.setTimeout(() => {
-      setState("idle");
-      setMessage(null);
-    }, 2200);
   };
   const fileName = `daybreak-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${new Date().toISOString().slice(0, 10)}.png`;
 
@@ -87,7 +93,7 @@ export function ShareButtons({ name, part, compact = false }: { name: string; pa
         {state === "downloaded" ? <IconCheck /> : <IconDownload />}
       </button>
       <span role="status" aria-live="polite" className="pointer-events-none absolute right-0 top-full z-10 mt-1.5 whitespace-nowrap">
-        {(state === "copied" || state === "downloaded" || state === "error") && (
+        {settled && (
           <span className={`rounded-md border px-2 py-1 text-[11px] shadow-lg ${state === "error" ? "border-down/40 bg-surface-3 text-down" : "border-line-strong bg-surface-3 text-text"}`}>
             {message ?? (state === "copied" ? "Copied. Paste it into X or anywhere" : "Image downloaded")}
           </span>

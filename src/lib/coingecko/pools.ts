@@ -14,7 +14,6 @@ const PoolsSchema = z.object({
         name: z.string(),
         pool_created_at: z.string().nullish(),
         reserve_in_usd: numOrNull,
-        fdv_usd: numOrNull,
         volume_usd: z.object({ h24: numOrNull }).partial().nullish(),
       }),
       relationships: z.object({
@@ -41,7 +40,6 @@ export interface ScreenPool {
   createdAt: number | null;
   liquidityUsd: number | null;
   volume24hUsd: number | null;
-  fdvUsd: number | null;
   token: { address: string; name: string | null; symbol: string | null; image: string | null; coingeckoId: string | null };
 }
 
@@ -59,7 +57,6 @@ export function parsePools(body: unknown): ScreenPool[] {
       createdAt: Number.isFinite(created) ? created : null,
       liquidityUsd: p.attributes.reserve_in_usd,
       volume24hUsd: p.attributes.volume_usd?.h24 ?? null,
-      fdvUsd: p.attributes.fdv_usd,
       token: {
         address: t?.address ?? id.replace(/^solana_/, ""),
         name: t?.name ?? null,

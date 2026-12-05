@@ -62,7 +62,7 @@ export function buildDigest(d: DigestInput): DigestLine[] {
   if (d.leverage && d.leverage.reading.state !== "quiet") {
     lines.push({
       topic: "leverage",
-      text: `${d.leverage.reading.headline}: money in futures bets ${d.leverage.oiChangePct >= 0 ? "rose" : "fell"} ${formatPct(Math.abs(d.leverage.oiChangePct), { signed: false })} in 24 hours.`,
+      text: `${d.leverage.reading.headline}, and money in futures bets ${d.leverage.oiChangePct >= 0 ? "rose" : "fell"} ${formatPct(Math.abs(d.leverage.oiChangePct), { signed: false })} in 24 hours.`,
       tone: d.leverage.reading.state === "new_longs" || d.leverage.reading.state === "short_squeeze" ? "up" : "down",
     });
   }

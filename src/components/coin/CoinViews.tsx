@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { tokens } from "@/lib/design/tokens";
-import { formatPct, formatPrice, formatTimeUtc, formatUsd } from "@/lib/format";
+import { formatCompact, formatPct, formatPrice, formatTimeUtc, formatUsd } from "@/lib/format";
 import { HOLDER_KIND_LABEL, concentrationRead, sharedWords, significantShared, type HolderKind } from "@/lib/market/coin";
 import type { CoinPage } from "@/lib/market/data/coin";
 import { PERIODS } from "@/lib/market/series";
@@ -27,7 +27,7 @@ function HolderTag({ kind, label }: { kind: HolderKind; label: string }) {
     </span>
   );
 }
-const fmtNum = (n: number | null) => (n === null ? "n/a" : n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n.toLocaleString("en-US", { maximumFractionDigits: 0 }));
+const fmtNum = (n: number | null) => (n === null ? "n/a" : formatCompact(n));
 
 export function StatsView({ c }: { c: CoinPage }) {
   const s = c.stats;

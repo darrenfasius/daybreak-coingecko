@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWalletView, holdersChange, holdingKey, unsellableReason, valueChangeFromPct, type HoldingInput } from "../wallet";
+import { buildWalletView, holdersChange, holdingKey, unsellableReason, valueChangeFromPct, type HoldingInput, addressRole, botActivity, botText, roleText, BOT_TRADES } from "../wallet";
 
 const h = (o: Partial<HoldingInput>): HoldingInput => ({
   network: "solana",
@@ -95,5 +95,45 @@ describe("holdersChange", () => {
   it("compares the last and first holder counts", () => {
     expect(holdersChange([{ t: 1, holders: 1000 }, { t: 2, holders: 1050 }])).toBeCloseTo(5, 9);
     expect(holdersChange([{ t: 1, holders: 1000 }])).toBeNull();
+  });
+});
+
+describe("addressRole", () => {
+  const binance = "0x28C6c06298d514Db089934071355E5743bf21d60";
+  it("finds an exchange label for the wallet, ignoring address case on EVM", () => {
+    const role = addressRole(binance, [{ symbol: "RLUSD", holders: [{ address: binance.toLowerCase(), label: "Hot Wallet" }] }]);
+    expect(role).toEqual({ kind: "exchange", label: "Hot Wallet", foundIn: "RLUSD" });
+    expect(roleText(role!)).toBe(
+      'CoinGecko labels this address "Hot Wallet" among the largest RLUSD holders: an exchange wallet. It holds funds for many customers, so its holdings and profit and loss are not one person\'s.',
+    );
+  });
+  it("ignores labels that say nothing about the owner and keeps looking", () => {
+    const sol = "5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ";
+    const role = addressRole(sol, [
+      { symbol: "BONK", holders: [{ address: sol, label: "Wallet 3" }] },
+      { symbol: "JUP", holders: [{ address: sol, label: "Raydium LP" }] },
+    ]);
+    expect(role).toEqual({ kind: "pool", label: "Raydium LP", foundIn: "JUP" });
+  });
+  it("compares Solana addresses exactly and returns null when the wallet is not labelled", () => {
+    const sol = "5oNhn2ESFHgg52xiEKBt93cEEnbsoUoekcxXsWpLbHUJ";
+    expect(addressRole(sol, [{ symbol: "BONK", holders: [{ address: sol.toLowerCase(), label: "Hot Wallet" }] }])).toBeNull();
+    expect(addressRole(sol, [{ symbol: "BONK", holders: [{ address: sol, label: null }] }])).toBeNull();
+  });
+});
+
+describe("botActivity", () => {
+  it("flags machine-scale trading and counts the tokens traded", () => {
+    const bot = botActivity([
+      { buys: 132_977, sells: 374_148 },
+      { buys: 0, sells: 0 },
+      { buys: 12, sells: null },
+    ]);
+    expect(bot).toEqual({ trades: 507_137, tokens: 2 });
+    expect(botText(bot!)).toContain("507,137 DEX trades across 2 tokens");
+  });
+  it("does not flag an active person", () => {
+    expect(botActivity([{ buys: 1_100, sells: 1_012 }, { buys: 19, sells: 9 }])).toBeNull();
+    expect(botActivity([{ buys: BOT_TRADES - 1, sells: 0 }])).toBeNull();
   });
 });

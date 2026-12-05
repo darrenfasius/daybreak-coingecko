@@ -2,8 +2,8 @@
 
 import { tokens } from "@/lib/design/tokens";
 import { formatPct, formatPrice, formatSignedUsd, formatUsd } from "@/lib/format";
-import type { WalletOverview } from "@/lib/market/data/wallet";
-import type { Holding } from "@/lib/market/wallet";
+import type { TokenAddressLookup, WalletOverview } from "@/lib/market/data/wallet";
+import { botText, roleText, type Holding } from "@/lib/market/wallet";
 import { Sparkline } from "../charts/Sparkline";
 import { SourceLink } from "../Attribution";
 import { CoinLink } from "../ui/CoinLink";
@@ -35,6 +35,13 @@ export function WalletView({ data }: { data: WalletOverview }) {
           </div>
           <ShareButtons name="Wallet overview" />
         </header>
+
+        {(data.role || data.bot) && (
+          <div className="mt-5 space-y-2">
+            {data.role && <AddressNote tag={ROLE_TAG[data.role.kind]} text={roleText(data.role)} />}
+            {data.bot && <AddressNote tag="Bot-like" text={botText(data.bot)} />}
+          </div>
+        )}
 
         {top.length > 0 && (
           <div className="mt-6">
@@ -133,12 +140,62 @@ export function WalletView({ data }: { data: WalletOverview }) {
   );
 }
 
+const ROLE_TAG = { exchange: "Exchange", pool: "Pool", locked: "Locked" } as const;
+
+function AddressNote({ tag, text }: { tag: string; text: string }) {
+  return (
+    <p className="flex max-w-3xl items-start gap-2.5 rounded-lg border border-warn/30 bg-warn-soft px-3 py-2.5 text-sm leading-relaxed text-text-2">
+      <span className="mt-0.5 shrink-0 rounded bg-warn/15 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-warn">{tag}</span>
+      <span>{text}</span>
+    </p>
+  );
+}
+
+export function TokenAddressView({ data }: { data: TokenAddressLookup }) {
+  const t = data.token;
+  const external = `https://www.geckoterminal.com/${encodeURIComponent(t.network)}/tokens/${encodeURIComponent(t.address)}`;
+  return (
+    <section className="card p-5 sm:p-6" role="status">
+      <p className="eyebrow">
+        Token address · <span className="num normal-case tracking-normal">{short(data.address)}</span>
+      </p>
+      <h2 className="mt-2 text-xl font-medium tracking-[-0.01em]">
+        This is the {t.name} ({t.symbol}) token, not a wallet
+      </h2>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-2">
+        The address belongs to the {t.symbol} token contract on {t.network === "solana" ? "Solana" : t.network}. Anything it holds was sent to the contract, often by mistake, so
+        Daybreak does not read it as someone&apos;s wallet. To see who holds {t.symbol}, open its page.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-3 text-sm">
+        {t.coingeckoId ? (
+          <CoinLink id={t.coingeckoId} className="rounded-lg bg-accent px-3 py-2 font-medium text-bg hover:no-underline hover:opacity-90">
+            Open the {t.symbol} page
+          </CoinLink>
+        ) : (
+          <a href={external} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-accent px-3 py-2 font-medium text-bg hover:opacity-90">
+            View {t.symbol} on GeckoTerminal
+          </a>
+        )}
+      </div>
+      <footer className="mt-5 flex justify-end">
+        <SourceLink />
+      </footer>
+    </section>
+  );
+}
+
 function Row({ h }: { h: Holding }) {
   return (
     <tr className="border-t border-line">
       <td className="px-1 py-2">
         <div className="flex items-center gap-2.5">
-          <CoinIcon src={h.image} symbol={h.symbol} size={24} />
+          {h.coingeckoId ? (
+            <CoinLink id={h.coingeckoId} className="shrink-0 rounded-full" decorative>
+              <CoinIcon src={h.image} symbol={h.symbol} size={24} />
+            </CoinLink>
+          ) : (
+            <CoinIcon src={h.image} symbol={h.symbol} size={24} />
+          )}
           <div className="min-w-0">
             <p className="truncate text-text">
               {h.coingeckoId ? (
@@ -223,7 +280,7 @@ function PnlCard({ data }: { data: WalletOverview }) {
           {p.rows.length > 0 && (
             <ul className="mt-4 divide-y divide-line">
               {p.rows.map((r) => (
-                <li key={r.symbol + r.name} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <li key={r.key} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <span className="text-text">
                     {r.symbol} <span className="text-text-3">{r.name}</span>
                   </span>

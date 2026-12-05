@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { WalletLookup } from "@/components/wallet/WalletLookup";
-import { WalletView } from "@/components/wallet/WalletView";
-import { getWalletOverview, walletKind, type WalletOverview } from "@/lib/market/data/wallet";
+import { TokenAddressView, WalletView } from "@/components/wallet/WalletView";
+import { lookupAddress, walletKind, type AddressLookup } from "@/lib/market/data/wallet";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +13,13 @@ export const metadata: Metadata = {
 export default async function WalletPage({ searchParams }: PageProps<"/wallet">) {
   const { address: raw } = await searchParams;
   const address = typeof raw === "string" ? raw.trim() : "";
-  let data: WalletOverview | null = null;
+  let data: AddressLookup | null = null;
   let error: string | null = null;
   if (address) {
     if (!walletKind(address)) error = "That isn't a valid Solana or EVM wallet address.";
     else {
       try {
-        data = await getWalletOverview(address);
+        data = await lookupAddress(address);
       } catch (e) {
         console.error("[wallet] lookup failed:", e);
         error = "CoinGecko couldn't load this wallet right now. Very large wallets sometimes time out; try again in a moment.";
@@ -44,7 +44,8 @@ export default async function WalletPage({ searchParams }: PageProps<"/wallet">)
             {error}
           </div>
         )}
-        {data && <WalletView data={data} />}
+        {data?.type === "wallet" && <WalletView data={data} />}
+        {data?.type === "token" && <TokenAddressView data={data} />}
       </div>
     </div>
   );

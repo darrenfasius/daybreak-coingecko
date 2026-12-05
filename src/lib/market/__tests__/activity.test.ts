@@ -46,6 +46,10 @@ describe("summarizeWhales", () => {
     const many = Array.from({ length: 300 }, (_, i) => trade(i % 2 ? "buy" : "sell", 12_000, (i / 300) * 6));
     expect(summarizeWhales(many, "SOL", 10_000, NOW)!.hours).toBe(6);
   });
+  it("measures the capped window from every returned trade, not only the ones it counts", () => {
+    const many = [...Array.from({ length: 299 }, (_, i) => trade("buy", 12_000, (i / 299) * 2)), trade("sell", 12_000, 9, { is_anomalous: true })];
+    expect(summarizeWhales(many, "SOL", 10_000, NOW)!.hours).toBe(9);
+  });
 
   it("returns null with no big trades", () => {
     expect(summarizeWhales([trade("buy", 100)], "JUP", 10_000, NOW)).toBeNull();
@@ -119,6 +123,13 @@ describe("summarizeLockedSupply", () => {
     expect(s.circulatingPct).toBe(25);
     expect(s.flagged).toBe(1);
     expect(s.text).toBe("Labelled wallets that aren't circulating yet hold 68% of all HYPE. The largest: Future Emissions (43.0%).");
+  });
+  it("uses the singular for a single labelled wallet", () => {
+    const s = summarizeLockedSupply(
+      { supply_data: {}, non_circulating_wallets: [{ address: "0xa", label: "Team", balance: 1, percentage_of_total_supply: 12 }] },
+      "ABC",
+    )!;
+    expect(s.text).toBe("A labelled wallet that isn't circulating yet holds 12% of all ABC. The largest: Team (12.0%).");
   });
   it("returns null when CoinGecko has no locked wallets for the coin", () => {
     expect(summarizeLockedSupply({ supply_data: {}, non_circulating_wallets: [] }, "JUP")).toBeNull();

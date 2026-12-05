@@ -15,6 +15,17 @@ export function formatUsd(n: number, opts: { compact?: boolean } = {}): string {
   return `${sign}$${formatSmall(abs)}`;
 }
 
+export function formatCompact(n: number): string {
+  if (!Number.isFinite(n)) return "n/a";
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  if (abs >= 1e12) return `${sign}${trim(abs / 1e12)}T`;
+  if (abs >= 1e9) return `${sign}${trim(abs / 1e9)}B`;
+  if (abs >= 1e6) return `${sign}${trim(abs / 1e6)}M`;
+  if (abs >= 1e3) return `${sign}${trim(abs / 1e3)}k`;
+  return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+}
+
 export function formatPrice(n: number): string {
   if (!Number.isFinite(n)) return "n/a";
   if (n >= 1) return `$${n.toLocaleString("en-US", { maximumFractionDigits: n >= 1000 ? 0 : 4 })}`;
@@ -38,21 +49,6 @@ export function formatPct(n: number, opts: { signed?: boolean; digits?: number }
   const s = abs.toFixed(digits);
   if (Number(s) === 0) return `${(0).toFixed(digits)}%`;
   return `${signed ? (n > 0 ? "+" : n < 0 ? "-" : "") : n < 0 ? "-" : ""}${s}%`;
-}
-
-export function formatMultiple(n: number): string {
-  if (!Number.isFinite(n)) return "n/a";
-  return `${n >= 10 ? n.toFixed(0) : n.toFixed(1)}x`;
-}
-
-export function formatSigma(z: number): string {
-  return `${Math.abs(z).toFixed(1)}σ`;
-}
-
-export function formatHours(h: number): string {
-  if (h < 1) return `${Math.round(h * 60)}m`;
-  if (h < 48) return `${Math.round(h)}h`;
-  return `${Math.round(h / 24)}d`;
 }
 
 export function formatSignedUsd(n: number): string {

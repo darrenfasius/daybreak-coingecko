@@ -5,6 +5,8 @@ import { getSolanaScreen } from "./market/data/solana-screen";
 import { getWhaleWatch } from "./market/data/whales";
 import { pruneRateLimits } from "./rate-limit";
 
+const FRESH = { fresh: true } as const;
+
 type Outcome = { ok: true; ms: number; detail: Record<string, unknown> } | { ok: false; ms: number; error: string };
 
 async function timed(fn: () => Promise<Record<string, unknown>>): Promise<Outcome> {
@@ -23,17 +25,17 @@ export async function refreshCaches() {
   const hits0 = stats.cacheHits;
   const [flows, narratives, tradfi, whales, solana] = await Promise.all([
     timed(async () => {
-      const f = await getFlows("main");
+      const f = await getFlows("main", FRESH);
       return { generatedAt: new Date(f.generatedAt).toISOString(), groups: f.buckets.length };
     }),
     timed(async () => {
-      const f = await getFlows("top20");
+      const f = await getFlows("top20", FRESH);
       return { generatedAt: new Date(f.generatedAt).toISOString(), groups: f.buckets.length };
     }),
-    timed(async () => ({ assets: (await getTradfi()).length })),
-    timed(async () => ({ tokens: (await getWhaleWatch())?.rows.length ?? 0 })),
+    timed(async () => ({ assets: (await getTradfi(FRESH)).length })),
+    timed(async () => ({ tokens: (await getWhaleWatch(FRESH))?.rows.length ?? 0 })),
     timed(async () => {
-      const s = await getSolanaScreen();
+      const s = await getSolanaScreen(FRESH);
       return { fresh: s.fresh?.tokens.length ?? 0, trending: s.trending?.tokens.length ?? 0 };
     }),
   ]);

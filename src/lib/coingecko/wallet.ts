@@ -31,7 +31,6 @@ export const WalletBalancesSchema = z.object({
     }),
   }),
 });
-export type WalletBalance = z.infer<typeof WalletBalancesSchema>["data"]["attributes"]["balances"][number];
 
 export async function getWalletBalances(address: string, kind: WalletKind) {
   return WalletBalancesSchema.parse(

@@ -170,6 +170,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
   const now = serverNow();
   const whales = trades ? summarizeWhales(trades, symbol, WHALE_MIN_USD, now) : null;
   const liquidity = pools ? summarizeLiquidity(pools, symbol, stats.marketCap) : null;
+  const smallTrades = token && trades && !whales ? await opt(() => getTokenTrades(token.network, token.address, SMALL_TRADE_USD)) : null;
   const takeaways = coinTakeaways({
     symbol,
     change24hPct: asset.change["1D"]?.pct ?? n(md.price_change_percentage_24h),
@@ -210,7 +211,7 @@ export async function getCoinPage(id: string): Promise<CoinPage> {
       }),
     takeaways,
     whales,
-    dexTrades: token && trades ? { threshold: WHALE_MIN_USD, largest: whales ? null : largestTrade((await opt(() => getTokenTrades(token.network, token.address, SMALL_TRADE_USD))) ?? []) } : null,
+    dexTrades: token && trades ? { threshold: WHALE_MIN_USD, largest: smallTrades ? largestTrade(smallTrades) : null } : null,
     traders: traders ? summarizeTraders(traders, symbol) : null,
     liquidity,
     lockedSupply: supply ? summarizeLockedSupply(supply, symbol) : null,

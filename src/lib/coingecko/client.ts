@@ -119,5 +119,6 @@ async function writeCache(key: string, body: unknown, ttlSeconds: number) {
       args: [key, JSON.stringify(body), now, now + ttlSeconds * 1000],
     });
   } catch {
+    // The cache is best-effort: a failed write only means the next request fetches again.
   }
 }

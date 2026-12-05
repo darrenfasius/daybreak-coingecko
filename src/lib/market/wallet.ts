@@ -1,4 +1,5 @@
 import { formatPct, formatSignedUsd, formatUsd } from "../format";
+import { holderKind, type HolderKind } from "./coin";
 
 export interface HoldingInput {
   network: string;
@@ -97,7 +98,7 @@ export function buildWalletView(inputs: HoldingInput[], enrich: Map<string, Enri
     parts.push(
       changePct === null || Math.abs(changePct) < 0.05
         ? "This wallet's holdings are flat today."
-        : `This wallet's holdings are ${changePct > 0 ? "up" : "down"} ${formatSignedUsd(change).replace(/^[+-]/, "")} (${formatPct(Math.abs(changePct), { signed: false })}) today from price moves.`,
+        : `This wallet's holdings are ${changePct > 0 ? "up" : "down"} ${formatUsd(Math.abs(change))} (${formatPct(Math.abs(changePct), { signed: false })}) today from price moves.`,
     );
     const mover = [...holdings].filter((h) => h.change24hUsd !== null).sort((a, b) => Math.abs(b.change24hUsd!) - Math.abs(a.change24hUsd!))[0];
     if (mover && Math.abs(mover.change24hUsd!) >= 1)
@@ -114,4 +115,65 @@ export function holdersChange(points: readonly { t: number; holders: number }[])
   const first = points[0].holders;
   const last = points[points.length - 1].holders;
   return first > 0 ? (last / first - 1) * 100 : null;
+}
+
+export interface TokenAddress {
+  network: string;
+  address: string;
+  symbol: string;
+  name: string;
+  coingeckoId: string | null;
+}
+
+export type AddressRoleKind = Exclude<HolderKind, "other">;
+
+export interface AddressRole {
+  kind: AddressRoleKind;
+  label: string;
+  foundIn: string;
+}
+
+const sameAddress = (a: string, b: string) => (a.startsWith("0x") ? a.toLowerCase() === b.toLowerCase() : a === b);
+
+/**
+ * CoinGecko labels some addresses in a token's list of largest holders. When the wallet appears there with a label that
+ * clearly marks an exchange, pool or locked wallet, that is what the address is. Other labels ("1", "Wallet 3", contract
+ * names) say nothing reliable about the owner, so they are ignored. Lists are checked in order, largest holding first.
+ */
+export function addressRole(address: string, lists: readonly { symbol: string; holders: readonly { address: string; label?: string | null }[] }[]): AddressRole | null {
+  for (const list of lists) {
+    const match = list.holders.find((h) => sameAddress(address, h.address));
+    const kind = holderKind(match?.label);
+    if (match?.label && kind && kind !== "other") return { kind, label: match.label.trim(), foundIn: list.symbol };
+  }
+  return null;
+}
+
+/** All-time DEX trades above which an address almost certainly trades by machine: people rarely make more than a few thousand. */
+export const BOT_TRADES = 50_000;
+
+export interface BotActivity {
+  trades: number;
+  tokens: number;
+}
+
+export function botActivity(stats: readonly { buys: number | null; sells: number | null }[]): BotActivity | null {
+  const counts = stats.map((s) => (s.buys ?? 0) + (s.sells ?? 0));
+  const trades = counts.reduce((a, b) => a + b, 0);
+  return trades >= BOT_TRADES ? { trades, tokens: counts.filter((c) => c > 0).length } : null;
+}
+
+const ROLE_MEANING: Record<AddressRoleKind, { what: string; so: string }> = {
+  exchange: { what: "an exchange wallet", so: "It holds funds for many customers, so its holdings and profit and loss are not one person's." },
+  pool: { what: "a trading pool or staking contract", so: "Its tokens back trades or stakes for many users, so they are not one person's holdings." },
+  locked: { what: "a locked, team or treasury wallet", so: "Its tokens are usually held back from the market, so moves here are rare and tend to be announced." },
+};
+
+export function roleText(role: AddressRole): string {
+  const m = ROLE_MEANING[role.kind];
+  return `CoinGecko labels this address "${role.label}" among the largest ${role.foundIn} holders: ${m.what}. ${m.so}`;
+}
+
+export function botText(bot: BotActivity): string {
+  return `This address has made ${bot.trades.toLocaleString("en-US")} DEX trades across ${bot.tokens} ${bot.tokens === 1 ? "token" : "tokens"}, far more than a person usually makes. It is most likely an automated trading bot or market maker, so its profit and loss reflects a strategy rather than one person's picks.`;
 }

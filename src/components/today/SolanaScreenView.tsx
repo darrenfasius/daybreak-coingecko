@@ -79,7 +79,17 @@ function Row({ t }: { t: ScreenedToken }) {
     <li className="flex flex-col gap-3 rounded-xl border border-line bg-bg/40 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <CoinIcon src={t.image} symbol={t.symbol} size={28} />
+          {t.coingeckoId ? (
+            <CoinLink id={t.coingeckoId} className="shrink-0 rounded-full" decorative>
+              <CoinIcon src={t.image} symbol={t.symbol} size={28} />
+            </CoinLink>
+          ) : t.poolUrl ? (
+            <a href={t.poolUrl} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden className="shrink-0 rounded-full">
+              <CoinIcon src={t.image} symbol={t.symbol} size={28} />
+            </a>
+          ) : (
+            <CoinIcon src={t.image} symbol={t.symbol} size={28} />
+          )}
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-text">
               {t.coingeckoId ? <CoinLink id={t.coingeckoId}>{t.symbol}</CoinLink> : t.symbol}

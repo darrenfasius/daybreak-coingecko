@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AreaChart } from "../charts/AreaChart";
 import { CoinIcon } from "../ui/CoinIcon";
+import { CoinLink } from "../ui/CoinLink";
 import { RevealNumber } from "../ui/RevealNumber";
 import { Delta } from "../ui/Delta";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
@@ -11,7 +12,7 @@ import type { AssetDetail } from "@/lib/market/data/overview";
 import { PERIOD_LABEL, PERIOD_SPAN, type Period } from "@/lib/market/series";
 import { SharePart } from "../ui/SharePart";
 
-export function AssetView({ asset }: { asset: AssetDetail }) {
+export function AssetView({ asset, linked = false }: { asset: AssetDetail; linked?: boolean }) {
   const [period, setPeriod] = useState<Period>("1D");
   const change = asset.change[period];
   const available = (["1D", "1W", "1M"] as Period[]).filter((p) => asset.change[p]);
@@ -19,14 +20,20 @@ export function AssetView({ asset }: { asset: AssetDetail }) {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <CoinIcon src={asset.image} symbol={asset.symbol} size={36} />
+          {linked ? (
+            <CoinLink id={asset.id} className="shrink-0 rounded-full" decorative>
+              <CoinIcon src={asset.image} symbol={asset.symbol} size={36} />
+            </CoinLink>
+          ) : (
+            <CoinIcon src={asset.image} symbol={asset.symbol} size={36} />
+          )}
           <div>
             <div className="flex items-baseline gap-2.5">
               <RevealNumber value={asset.price} format={formatPrice} className="num text-3xl font-medium tracking-tight" />
               {change && <Delta pct={change.pct} size="md" />}
             </div>
             <p className="text-xs text-text-3">
-              {asset.name} · {PERIOD_LABEL[period]}
+              {linked ? <CoinLink id={asset.id}>{asset.name}</CoinLink> : asset.name} · {PERIOD_LABEL[period]}
             </p>
           </div>
         </div>

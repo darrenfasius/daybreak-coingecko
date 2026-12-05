@@ -210,7 +210,7 @@ async function Bitcoin() {
   if (!btc) return <SectionError title="Bitcoin" />;
   return (
     <Section id="bitcoin" eyebrow="Bitcoin" title="Bitcoin price" takeaway="The asset that sets the tone for the rest of the market.">
-      <AssetView asset={btc} />
+      <AssetView asset={btc} linked />
     </Section>
   );
 }

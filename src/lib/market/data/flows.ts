@@ -1,7 +1,7 @@
 import "server-only";
 import { getCoinChart, getCoinMarkets, type CoinMarket } from "../../coingecko/market";
 import { mapLimit } from "../../concurrency";
-import { cachedJson } from "../cache";
+import { cachedJson, type CacheOptions } from "../cache";
 import { assignMembers, computeFlows, EXCLUDED_CATEGORIES, NARRATIVE_SETS, type BucketDef, type BucketInput, type FlowsResult, type NarrativeSet } from "../flows";
 import { clean } from "../series";
 
@@ -9,8 +9,8 @@ const FLOWS_TTL = 30 * 60;
 
 const CACHE_KEY: Record<NarrativeSet, string> = { main: "flows:v7", top20: "flows:top20:v3" };
 
-export function getFlows(set: NarrativeSet = "main"): Promise<FlowsResult> {
-  return cachedJson(CACHE_KEY[set], FLOWS_TTL, () => computeFlowsLive(NARRATIVE_SETS[set].buckets));
+export function getFlows(set: NarrativeSet = "main", options?: CacheOptions): Promise<FlowsResult> {
+  return cachedJson(CACHE_KEY[set], FLOWS_TTL, () => computeFlowsLive(NARRATIVE_SETS[set].buckets), options);
 }
 
 async function computeFlowsLive(defs: BucketDef[]): Promise<FlowsResult> {

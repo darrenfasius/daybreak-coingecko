@@ -48,3 +48,9 @@ next-env.d.ts
 /data/
 # remotion
 /out-videos/
+
+# hackathon notes, demo video and local tooling — not part of the app
+/FINISHING.md
+/docs/DEMO_SCRIPT.md
+/demo-video/
+/AGENTS.md

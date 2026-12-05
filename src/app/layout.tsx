@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: { default: "Daybreak · The crypto market, explained every morning", template: "%s · Daybreak" },
   description:
-    "Market overview, sentiment, leverage, money flows, narratives and your wallet in one place, plus a daily video briefing built from what you follow. Data powered by CoinGecko API.",
+    "The crypto market explained in plain words: market overview, sentiment, leverage, money flows, narratives, coin pages and wallet lookup, plus a short video briefing of the market or any coin. Data powered by CoinGecko API.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -38,7 +38,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Logo size={16} idSuffix="-footer" />
               <span>The crypto market, explained every morning.</span>
             </div>
-            <Attribution />
+            <div className="flex items-center gap-4">
+              <Link href="/terms" className="text-xs text-text-3 underline decoration-line-strong underline-offset-[3px] transition-colors hover:text-text">
+                Terms
+              </Link>
+              <Attribution />
+            </div>
           </div>
         </footer>
       </body>

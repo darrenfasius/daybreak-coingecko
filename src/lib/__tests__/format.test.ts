@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAgo, formatPct, formatUsd } from "../format";
+import { formatAgo, formatCompact, formatPct, formatUsd } from "../format";
 
 const now = Date.UTC(2026, 11, 2);
 const D = 86_400_000;
@@ -25,5 +25,15 @@ describe("formatUsd / formatPct", () => {
     expect(formatUsd(-12.5)).toBe("-$12.50");
     expect(formatPct(-3.29)).toBe("-3.3%");
     expect(formatPct(0.001)).toBe("0.0%");
+  });
+});
+
+describe("formatCompact", () => {
+  it("scales large counts to k, M, B and T", () => {
+    expect(formatCompact(87_995_280_000_000)).toBe("88T");
+    expect(formatCompact(21_000_000)).toBe("21M");
+    expect(formatCompact(1_234_567_890)).toBe("1.23B");
+    expect(formatCompact(950)).toBe("950");
+    expect(formatCompact(NaN)).toBe("n/a");
   });
 });

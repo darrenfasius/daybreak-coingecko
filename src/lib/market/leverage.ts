@@ -72,7 +72,9 @@ export function aggregateOi(assets: OiAsset[]) {
   const valid = assets.filter((a) => a.openInterest > 0 && Number.isFinite(a.oiChange24hPct));
   const total = valid.reduce((s, a) => s + a.openInterest, 0);
   const totalYesterday = valid.reduce((s, a) => s + a.openInterest / (1 + a.oiChange24hPct / 100), 0);
-  const weightedFunding = total > 0 ? valid.reduce((s, a) => s + (Number.isFinite(a.fundingRate) ? a.fundingRate * a.openInterest : 0), 0) / total : NaN;
+  const funded = valid.filter((a) => Number.isFinite(a.fundingRate));
+  const fundedOi = funded.reduce((s, a) => s + a.openInterest, 0);
+  const weightedFunding = fundedOi > 0 ? funded.reduce((s, a) => s + a.fundingRate * a.openInterest, 0) / fundedOi : NaN;
   return {
     total,
     change24hPct: totalYesterday > 0 ? (total / totalYesterday - 1) * 100 : NaN,

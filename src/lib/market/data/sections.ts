@@ -17,7 +17,7 @@ import {
   type MoverRow,
 } from "../../coingecko/market";
 import { mapLimit } from "../../concurrency";
-import { cachedJson } from "../cache";
+import { cachedJson, type CacheOptions } from "../cache";
 import { downsample } from "../flows";
 import { aggregateOi, readFunding, readLeverage, type LeverageReading } from "../leverage";
 import { buildFearGreed, type FearGreed } from "../sentiment";
@@ -56,20 +56,26 @@ export interface Leverage {
 
 export async function getLeverage(): Promise<Leverage> {
   const raw = await getDerivativeUnderlyings(25);
-  const rows: LeverageRow[] = raw
-    .filter((u) => (u.open_interest ?? 0) > 0 && u.open_interest_change_percentage_24h !== null)
-    .map((u) => ({
-      id: u.id,
-      symbol: u.symbol.toUpperCase(),
-      name: u.name,
-      openInterest: u.open_interest!,
-      oiChange24hPct: u.open_interest_change_percentage_24h!,
-      priceChange24hPct: u.price_change_percentage_24h ?? NaN,
-      fundingRate: u.funding_rate ?? NaN,
-      reading: readLeverage(u.price_change_percentage_24h ?? 0, u.open_interest_change_percentage_24h!),
-    }));
+  const rows: LeverageRow[] = raw.flatMap((u) => {
+    const oi = u.open_interest;
+    const oiChange = u.open_interest_change_percentage_24h;
+    const price = u.price_change_percentage_24h;
+    if (oi === null || oi <= 0 || oiChange === null || price === null) return [];
+    return [
+      {
+        id: u.id,
+        symbol: u.symbol.toUpperCase(),
+        name: u.name,
+        openInterest: oi,
+        oiChange24hPct: oiChange,
+        priceChange24hPct: price,
+        fundingRate: u.funding_rate ?? NaN,
+        reading: readLeverage(price, oiChange),
+      },
+    ];
+  });
   const agg = aggregateOi(rows);
-  const weightedPrice = agg.total > 0 ? rows.reduce((s, r) => s + (Number.isFinite(r.priceChange24hPct) ? r.priceChange24hPct * r.openInterest : 0), 0) / agg.total : 0;
+  const weightedPrice = agg.total > 0 ? rows.reduce((s, r) => s + r.priceChange24hPct * r.openInterest, 0) / agg.total : 0;
   return {
     ...agg,
     coins: rows.length,
@@ -196,7 +202,7 @@ export async function getInsightsAndNews(): Promise<{ insights: InsightItem[]; n
   };
 }
 
-export function isImageUrl(url: string | null | undefined): url is string {
+function isImageUrl(url: string | null | undefined): url is string {
   if (!url) return false;
   try {
     return new URL(url).protocol === "https:";
@@ -251,23 +257,28 @@ const TRADFI: { id: string; label: string; kind: TradfiAsset["kind"]; source: "c
   { id: "nvidia", label: "Nvidia", kind: "stock", source: "rwa" },
 ];
 
-export function getTradfi(): Promise<TradfiAsset[]> {
-  return cachedJson("tradfi:v2", 30 * 60, async () => {
-    const results = await mapLimit(TRADFI, 4, async (a) => {
-      const raw = a.source === "coin" ? (await getCoinChart(a.id, 31)).prices : await getRwaChart(a.id, 31);
-      const hourly = clean(raw);
-      const change: TradfiAsset["change"] = {};
-      const index: TradfiAsset["index"] = {};
-      for (const p of PERIODS) {
-        const c = changeOver(hourly, p);
-        if (c) change[p] = c.pct;
-        const w = window(hourly, p);
-        if (w.length > 1) index[p] = indexTo100(p === "1M" ? downsample(w, 4 * 3_600_000) : w);
-      }
-      return { id: a.id, label: a.label, kind: a.kind, price: hourly[hourly.length - 1]?.[1] ?? NaN, change, index };
-    });
-    return results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-  });
+export function getTradfi(options?: CacheOptions): Promise<TradfiAsset[]> {
+  return cachedJson(
+    "tradfi:v2",
+    30 * 60,
+    async () => {
+      const results = await mapLimit(TRADFI, 4, async (a) => {
+        const raw = a.source === "coin" ? (await getCoinChart(a.id, 31)).prices : await getRwaChart(a.id, 31);
+        const hourly = clean(raw);
+        const change: TradfiAsset["change"] = {};
+        const index: TradfiAsset["index"] = {};
+        for (const p of PERIODS) {
+          const c = changeOver(hourly, p);
+          if (c) change[p] = c.pct;
+          const w = window(hourly, p);
+          if (w.length > 1) index[p] = indexTo100(p === "1M" ? downsample(w, 4 * 3_600_000) : w);
+        }
+        return { id: a.id, label: a.label, kind: a.kind, price: hourly[hourly.length - 1]?.[1] ?? NaN, change, index };
+      });
+      return results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    },
+    options,
+  );
 }
 
 export interface TreasuryHolder {

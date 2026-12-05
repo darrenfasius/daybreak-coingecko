@@ -7,6 +7,7 @@ import { CoinBriefing } from "@/video/CoinBriefing";
 import { COIN_TOPIC_LABEL, COIN_TOPICS, coinVideoDuration, type CoinTopic, type CoinVideoData } from "@/video/coin-schema";
 import { CoinSearchPanel } from "../search/CoinSearchPanel";
 import { CoinIcon } from "../ui/CoinIcon";
+import { CoinLink } from "../ui/CoinLink";
 import { setChoices, useChoices } from "./choices";
 import { VideoStudio } from "./VideoStudio";
 
@@ -61,9 +62,13 @@ export function CoinStudio({ data }: { data: CoinVideoData }) {
         <div>
           <p className="eyebrow">Coin</p>
           <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-surface/60 p-3">
-            <CoinIcon src={data.image} symbol={data.symbol} size={36} />
+            <CoinLink id={data.id} className="shrink-0 rounded-full" decorative>
+              <CoinIcon src={data.image} symbol={data.symbol} size={36} />
+            </CoinLink>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-text">{data.name}</p>
+              <p className="truncate text-sm font-medium text-text">
+                <CoinLink id={data.id}>{data.name}</CoinLink>
+              </p>
               <p className="num text-[11px] text-text-3">
                 {data.symbol}
                 {data.rank ? ` · #${data.rank}` : ""}

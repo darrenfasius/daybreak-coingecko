@@ -2,7 +2,6 @@ import { z } from "zod";
 import { cgGet } from "./client";
 
 const pair = z.tuple([z.number(), z.number()]);
-const numStr = z.union([z.string(), z.number()]).transform(Number);
 
 export const GlobalSchema = z.object({
   data: z.object({
@@ -33,13 +32,6 @@ export async function getMarketCapChart(days: number) {
 export const FearGreedSchema = z.object({ fear_and_greed: z.array(z.tuple([z.number(), z.number(), z.string()])) });
 export async function getFearGreedChart(days: number) {
   return FearGreedSchema.parse(await cgGet("/global/fear_and_greed_chart", { days }, 1800)).fear_and_greed;
-}
-
-export const DefiSchema = z.object({
-  data: z.object({ defi_market_cap: numStr, defi_dominance: numStr, trading_volume_24h: numStr }),
-});
-export async function getDefiGlobal() {
-  return DefiSchema.parse(await cgGet("/global/decentralized_finance_defi", {}, 600)).data;
 }
 
 export const CoinMarketSchema = z.object({
@@ -143,18 +135,6 @@ export async function getNewCoins() {
   return NewCoinsSchema.parse(await cgGet("/coins/list/new", {}, 600));
 }
 
-export const CategorySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  market_cap: z.number().nullable(),
-  market_cap_change_24h: z.number().nullable(),
-  volume_24h: z.number().nullable(),
-  top_3_coins: z.array(z.string()).optional(),
-});
-export async function getCategories() {
-  return z.array(CategorySchema).parse(await cgGet("/coins/categories", { order: "market_cap_desc" }, 600));
-}
-
 export const TrendingSchema = z.object({
   coins: z.array(
     z.object({
@@ -210,7 +190,6 @@ export const UnderlyingSchema = z.object({
   funding_rate: z.number().nullable(),
   total_volume: z.number().nullable(),
 });
-export type Underlying = z.infer<typeof UnderlyingSchema>;
 export async function getDerivativeUnderlyings(perPage = 25) {
   return z
     .array(UnderlyingSchema)
@@ -237,22 +216,6 @@ export const NewsSchema = z.array(
 );
 export async function getNews() {
   return NewsSchema.parse(await cgGet("/news", {}, 600));
-}
-
-export const RwaMarketSchema = z.object({
-  id: z.string(),
-  symbol: z.string(),
-  name: z.string(),
-  asset_type: z.string(),
-  image: z.string().nullish(),
-  tokenized_market_data: z.object({
-    current_price: z.number().nullable(),
-    market_cap: z.number().nullable(),
-    price_change_percentage_24h: z.number().nullable(),
-  }),
-});
-export async function getRwaMarkets(perPage = 50) {
-  return z.array(RwaMarketSchema).parse(await cgGet("/rwas/markets", { per_page: perPage }, 600));
 }
 
 export const RwaChartSchema = z.object({ tokenized_prices: z.array(pair) });

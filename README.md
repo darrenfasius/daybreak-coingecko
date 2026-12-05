@@ -7,6 +7,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 - **Live demo:** add the deployed URL here
 - **Demo video (under 3 minutes):** add the video link here
 - **Methodology:** every number explained at `/methodology` in the app
+- **Terms of Service:** at `/terms` in the app
 
 ![Today](docs/screenshots/today.png)
 
@@ -14,43 +15,47 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 **Today** reads the whole market in plain words: a written brief generated from the numbers, what's unusual today (moves that stand out against their own last month, like a narrative rallying while Bitcoin falls), total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share for the main narratives or the top 20, where value moved, whether stablecoin supply is growing or shrinking, top movers, whale watch (big DEX trades on Solana), new and trending Solana tokens screened for warning signs, new listings, trending searches, Bitcoin against up to three stocks, indexes or commodities, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X, and so can a single chart or table on its own: the image keeps the section name, what the chart shows, the period and any legend, so it still makes sense out of context.
 
-**Coin pages** (search any coin with ⌘K) explain one coin: price, a safety check for Solana tokens, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
+**Coin pages** (search any coin with ⌘K, or click any coin's icon or name anywhere in the app) explain one coin: price, a safety check for Solana tokens, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
 
-**Briefing** turns today's market, or any single coin, into a short motion video with a calm music bed, in 16:9, 9:16 or 1:1, rendered to MP4 in your browser. The market video opens with what's unusual today when anything stands out.
+**Briefing** turns today's market, or any single coin, into a short motion video with a calm music bed, in 16:9, 9:16 or 1:1, rendered to MP4 in your browser. The market video is a daily recap: you pick from 14 topics, from Fear & Greed, money flows, narratives, movers and whale watch to CoinGecko's AI insight with the day's news headlines, and it opens with what's unusual today when anything stands out. A coin video covers its price, holders, who owns it, smart money, how it did against Bitcoin, futures bets, its AI insight and latest news.
 
-**Wallet** looks up any Solana or EVM address: holdings, today's change from price moves, holder trends, profit and loss, and tokens that can't be sold (honeypots, copycats, empty pools) kept out of the total with the reason shown.
+**Wallet** looks up any Solana or EVM address: holdings, today's change from price moves, holder trends, profit and loss, and tokens that can't be sold (honeypots, copycats, empty pools) kept out of the total with the reason shown. It also says what kind of address it is: a token contract pasted by mistake (with a link to the token's page), an exchange, pool or locked wallet when CoinGecko labels it, or a bot-like trader with 50,000 or more DEX trades.
 
 | Coin page | Video briefing | Wallet |
 | --- | --- | --- |
 | ![Coin page](docs/screenshots/coin.png) | ![Briefing](docs/screenshots/briefing.png) | ![Wallet](docs/screenshots/wallet.png) |
 
+| What's unusual today | Narrative heatmap | An exchange wallet, recognised |
+| --- | --- | --- |
+| ![What's unusual today](docs/screenshots/unusual.png) | ![Narrative heatmap](docs/screenshots/mindshare.png) | ![Exchange wallet](docs/screenshots/wallet-exchange.png) |
+
 ## How CoinGecko API is used
 
-CoinGecko is the only data source. Daybreak calls 32 endpoints of the Pro API, including the on-chain (GeckoTerminal) endpoints:
+CoinGecko is the only data source. Daybreak calls 29 endpoints of the Pro API, including the on-chain (GeckoTerminal) endpoints:
 
 | Feature | Endpoints |
 | --- | --- |
-| Market overview and brief | `/global`, `/global/market_cap_chart`, `/global/decentralized_finance_defi` |
+| Market overview and brief | `/global`, `/global/market_cap_chart` |
 | Fear & Greed | `/global/fear_and_greed_chart` |
 | Futures bets and funding | `/derivatives/underlyings` |
-| Money flows, mindshare, heatmap, what's unusual today | `/coins/categories`, `/coins/markets`, `/coins/{id}/market_chart` |
+| Money flows, mindshare, heatmap, what's unusual today | `/coins/markets?category={category}`, `/coins/{id}/market_chart`, `/global/fear_and_greed_chart` |
 | Top movers | `/coins/top_gainers_losers`, `/coins/{id}/market_chart` |
 | New listings, trending | `/coins/list/new`, `/search/trending` |
-| Crypto vs stocks and commodities | `/rwas/markets`, `/rwas/{id}/market_chart`, `/coins/{id}/market_chart` |
+| Crypto vs stocks and commodities | `/rwas/{id}/market_chart`, `/coins/{id}/market_chart` |
 | Company treasuries | `/companies/public_treasury/{coin}`, `/entities/list`, `/public_treasury/{entity}/transaction_history` |
 | AI insights and news | `/insights`, `/news` |
-| Coin search | `/search`, `/coins/markets` |
+| Coin search | `/search`, `/search/trending`, `/coins/markets` |
 | Coin pages | `/coins/{id}`, `/coins/{id}/supply_breakdown`, `/onchain/networks/{network}/tokens/{address}/holders_chart`, `/top_holders`, `/trades`, `/top_traders`, `/pools`, `/info` |
 | Whale watch | `/coins/markets`, `/coins/{id}`, `/onchain/networks/solana/tokens/multi/{addresses}`, `/onchain/networks/solana/tokens/{address}/trades` |
 | New on Solana, screened | `/onchain/pools/megafilter`, `/onchain/networks/solana/trending_pools`, `/onchain/networks/solana/tokens/{address}/info`, `/coins/markets` |
-| Wallet lookup | `/onchain/wallets/{address}/balances`, `/onchain/wallets/{address}/pnl`, `/onchain/networks/{network}/tokens/{address}/info` |
+| Wallet lookup | `/onchain/wallets/{address}/balances`, `/onchain/wallets/{address}/pnl`, `/onchain/networks/{network}/tokens/{address}/info`, `/onchain/networks/{network}/tokens/{address}/top_holders`, `/coins/markets` |
 
 How the data is handled:
 
 - **Validated.** Every response is parsed with a zod schema, and those schemas are tested against recorded real responses (`pnpm fixtures`), so a change in CoinGecko's shape fails a test instead of showing wrong numbers.
 - **Derived, not invented.** Plain-language sentences, leverage readings, flows, what's unusual today, whale summaries and wallet checks are pure functions of the fetched numbers, each covered by unit tests. When a source fails, the section says the data is unavailable.
 - **Guarded against bad history.** A coin whose chart has a sudden jump that looks like a data error, has stopped updating, or is too new for a 30 day comparison is left out of the sector totals, so one bad series cannot shift every number.
-- **Efficient.** A rate-limited client (400 requests a minute, retries on 429 and 5xx, in-flight deduplication) and a database cache with a time-to-live per endpoint. The heaviest views are refreshed every 15 minutes by a scheduled job.
+- **Efficient.** A rate-limited client (400 requests a minute, retries on 429 and 5xx, in-flight deduplication) and a database cache with a time-to-live per endpoint. The heaviest views (money flows, both narrative lists, the TradFi comparison, whale watch and New on Solana) are recalculated every 15 minutes by a scheduled job, so visitors read a stored result.
 - **Attributed.** "Data powered by CoinGecko API" appears in the footer of every page, on every data section, on every shared image and on every video frame.
 
 The [Methodology page](src/app/methodology/page.tsx) lists, per section, the endpoints it calls, how each number is calculated with the exact thresholds, and what it leaves out.
@@ -59,12 +64,16 @@ The [Methodology page](src/app/methodology/page.tsx) lists, per section, the end
 
 Daybreak reads Solana on-chain data through CoinGecko's on-chain API:
 
-- **Wallet lookup.** Paste a Solana address to see its SPL token holdings, profit and loss per token, and the 7-day holder trend of its largest tokens. Addresses are validated as base58 public keys that decode to 32 bytes.
+- **Wallet lookup.** Paste a Solana address to see its SPL token holdings, profit and loss per token, and the 7-day holder trend of its largest tokens. Addresses are validated as base58 public keys that decode to 32 bytes. A token mint pasted by mistake is recognised and linked to its coin page, and addresses CoinGecko labels among a token's top holders (exchange, pool, locked) or that trade at machine scale are called out.
 - **Unsellable token detection.** Solana wallets collect airdropped spam. Unlisted tokens are hidden from the total when CoinGecko flags a honeypot, when the token copies the ticker of a top 250 coin, when its pools hold less than twice the stake, or when its issuer still holds the **freeze authority** over transfers.
 - **Whale watch.** Swaps over $10,000 on Solana's decentralized exchanges over 24 hours, for the 8 Solana-native tokens with the most on-chain trading, and which side won.
 - **New on Solana, screened.** The busiest tokens launched in the last 24 hours and the trending ones, each labelled passed, caution or red flags with the reasons: mint or freeze authority still held, a copied ticker, a creator holding most of the supply, a handful of holders behind millions in volume, or liquidity too large to be real.
 - **Safety check on Solana coin pages.** The same checks for any listed Solana token, using the holder and liquidity numbers shown on the page.
 - **Coin pages for Solana tokens.** Holder counts, top holders with CoinGecko's exchange and pool labels, on-chain trades, most profitable traders and liquidity pools on Solana.
+
+| New on Solana, screened | Safety check on a coin page | Tokens that can't be sold |
+| --- | --- | --- |
+| ![New on Solana](docs/screenshots/solana-new.png) | ![Safety check](docs/screenshots/coin-safety.png) | ![Hidden tokens](docs/screenshots/wallet-hidden.png) |
 
 Daybreak is read-only: it never asks for keys or signatures.
 
@@ -96,7 +105,7 @@ Open http://localhost:3000. The local database is created automatically at `data
 | `pnpm refresh` | Refreshes the cached heavy views (what the scheduled job runs) |
 | `pnpm fixtures` | Re-records the CoinGecko responses the schema tests use |
 | `pnpm audio` | Regenerates the synthesized music and sound effects in `public/audio` |
-| `pnpm check:market`, `check:coin`, `check:wallet`, `check:whales`, `check:stablecoins`, `check:unusual` | Live checks of each loader against the real API |
+| `pnpm check:market`, `check:coin`, `check:wallet`, `check:whales`, `check:stablecoins`, `check:unusual`, `check:solana` | Live checks of each loader against the real API |
 
 ## Deploy
 
@@ -107,7 +116,7 @@ Open http://localhost:3000. The local database is created automatically at `data
 ## Project layout
 
 ```
-src/app/                 Pages (Today, coin, briefing, wallet, methodology) and API routes
+src/app/                 Pages (Today, coin, briefing, wallet, methodology, terms) and API routes
 src/components/          UI, grouped by page
 src/lib/coingecko/       API client, endpoint fetchers and zod schemas
 src/lib/market/          Pure calculations (flows, unusual, stablecoins, leverage, sentiment, coin, wallet, activity)

@@ -22,8 +22,3 @@ export const tokens = {
 } as const;
 
 export type Tokens = typeof tokens;
-
-export function changeColor(pct: number, flat = 0.05): string {
-  if (!Number.isFinite(pct) || Math.abs(pct) < flat) return tokens.text2;
-  return pct > 0 ? tokens.up : tokens.down;
-}

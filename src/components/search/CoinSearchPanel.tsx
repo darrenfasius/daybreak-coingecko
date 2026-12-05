@@ -164,7 +164,7 @@ export function CoinSearchPanel({
               >
                 <CoinIcon src={h.thumb} symbol={h.symbol} size={24} />
                 <span className="font-medium">{h.symbol}</span>
-                {h.change24h !== null && <Delta pct={h.change24h} className="!px-1 !text-[11px]" />}
+                {h.change24h !== null && <Delta pct={h.change24h} size="xs" />}
               </button>
             ))}
           </div>

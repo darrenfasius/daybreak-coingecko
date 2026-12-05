@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { COINGECKO_API_URL } from "@/components/Attribution";
 
 export const metadata: Metadata = {
   title: "Methodology",
@@ -23,7 +24,7 @@ const METHODS: Method[] = [
     shows: "Total crypto market value, trading volume, Bitcoin dominance and how they changed over a day, a week and a month.",
     endpoints: ["/global", "/global/market_cap_chart"],
     how: [
-      "Changes compare the latest total market value with the value at the same time one day, seven days or thirty days earlier on CoinGecko's market cap chart.",
+      "The 24 hour change is CoinGecko's own figure from /global. The 7 and 30 day changes compare the latest total market value with the value at the same time seven or thirty days earlier on CoinGecko's market cap chart.",
       "The headline sentences on Today are written from these numbers by fixed rules, so the same data always produces the same words.",
     ],
   },
@@ -31,12 +32,12 @@ const METHODS: Method[] = [
     id: "unusual",
     title: "What's unusual today",
     shows: "Moves that stand out against their own recent history: a narrative rallying while Bitcoin falls, stablecoins leaving faster than usual, a sudden rush of trading into one narrative, or a sharp swing in sentiment.",
-    endpoints: ["/coins/categories", "/coins/markets", "/coins/{id}/market_chart", "/global/fear_and_greed_chart"],
+    endpoints: ["/coins/markets?category={category}", "/coins/{id}/market_chart", "/global/fear_and_greed_chart"],
     how: [
       "Each of the Top 20 narratives, the total stablecoin supply and the Fear & Greed index is compared with its own last 30 days. The usual daily move is the median size of the daily changes in that month.",
       "A move is unusual when it is at least 3 times the usual daily move, or the biggest one-day move in the month and at least twice the usual. Narratives also need to move at least 3%, stablecoin supply at least $250M and Fear & Greed at least 10 points, so quiet markets do not trigger on tiny changes.",
-      "A narrative moving the opposite way from Bitcoin is ranked higher, since that is the most surprising case. Bitcoin's move is its live 24 hour price change, the same figure as the Bitcoin card.",
-      "A rush of attention means a narrative's share of trading volume at least doubled since yesterday and grew by at least 2 points, measured among narratives outside Bitcoin, Ethereum and other Layer 1s.",
+      "A narrative moving the opposite way from Bitcoin is ranked higher, since that is the most surprising case; this needs Bitcoin itself to move at least 0.5%. Bitcoin's move is its live 24 hour price change, the same figure as the Bitcoin card.",
+      "A rush of attention means a narrative held at least 1% of trading volume yesterday, then its share at least doubled and grew by at least 2 points, measured among narratives outside Bitcoin, Ethereum and other Layer 1s.",
       "Up to four items are shown, most surprising first. On a calm day the section says nothing is unusual rather than inventing a story.",
     ],
     limits: ["The comparison window is one month, so a move that is normal over a year can still be flagged as unusual for this month."],
@@ -57,8 +58,8 @@ const METHODS: Method[] = [
     shows: "How much money sits in open futures bets on the 25 coins with the most of it, how that changed in 24 hours, and which way traders lean.",
     endpoints: ["/derivatives/underlyings"],
     how: [
-      "Total money in futures bets is the sum of open interest across the 25 coins. The 24 hour change rebuilds yesterday's total from each coin's own 24 hour change.",
-      "Which way traders lean comes from the funding rate, averaged with each coin's open interest as its weight. Positive means traders betting on a rise pay to keep their bets open; negative means the opposite.",
+      "Total money in futures bets is the sum of open interest across the 25 coins. The 24 hour change rebuilds yesterday's total from each coin's own 24 hour change. A coin CoinGecko reports without a price or open interest change is left out.",
+      "Which way traders lean comes from the funding rate, averaged with each coin's open interest as its weight, over the coins that report a funding rate. Positive means traders betting on a rise pay to keep their bets open; negative means the opposite.",
       "Each coin is read from its price move and its open interest move together: both up means new bets on a rise, price down with bets down means bets on a rise are closing, and so on. Moves under 0.75% in price or 2% in open interest count as no change. A drop in open interest of 7% or more while the price falls is labelled forced selling.",
     ],
     limits: ["CoinGecko does not publish liquidation data, so Daybreak never reports liquidations as a number."],
@@ -67,7 +68,7 @@ const METHODS: Method[] = [
     id: "mindshare",
     title: "Narrative mindshare",
     shows: "Which sectors take the largest share of the market's trading attention, and how that share moved since yesterday.",
-    endpoints: ["/coins/categories", "/coins/markets", "/coins/{id}/market_chart"],
+    endpoints: ["/coins/markets?category={category}", "/coins/{id}/market_chart"],
     how: [
       "Two lists are available. Main narratives uses the same twelve groups as Money flows. Top 20 narratives covers Stablecoins, Bitcoin, Ethereum, Quantum-Resistant, Privacy, Zero Knowledge, Oracles, Perpetuals, DEXs, Lending, Payments, AI Agents, AI, Prediction Markets, Real-world assets, Pump.fun, Memes, DePIN, Layer 2s and other Layer 1s, each mapped to its CoinGecko category.",
       "Attention share is each sector's share of 24 hour trading volume. Stablecoins are left out because they sit on one side of almost every trade.",
@@ -79,7 +80,7 @@ const METHODS: Method[] = [
     id: "flows",
     title: "Money flows",
     shows: "Where value is moving between parts of the market, and whether stablecoin supply grew or shrank.",
-    endpoints: ["/coins/categories", "/coins/markets", "/coins/{id}/market_chart"],
+    endpoints: ["/coins/markets?category={category}", "/coins/{id}/market_chart"],
     how: [
       "The market is split into twelve groups: Stablecoins, Bitcoin, Ethereum, other Layer 1s, Layer 2s, real-world assets, AI, DeFi, memes, exchange tokens, gaming and DePIN. Each group takes the top coins of its CoinGecko category.",
       "Every coin belongs to exactly one group, so nothing is counted twice. A coin tagged with several categories joins the one where it ranks highest by market value; ties go to the group earlier in the list. Wrapped, bridged and liquid staking copies of other coins are excluded.",
@@ -133,7 +134,7 @@ const METHODS: Method[] = [
     how: [
       "New today takes Solana pools created in the last 24 hours with at least $10,000 of liquidity and $100,000 traded, sorted by volume. Trending takes CoinGecko's trending Solana pools over 24 hours. Each list keeps one pool per token, the first 10 tokens.",
       "Each token is checked with its CoinGecko on-chain token data. Red flags: CoinGecko flags a honeypot; someone can still create more tokens (mint authority) or freeze holders' tokens (freeze authority); the ticker copies one of the 250 largest coins on CoinGecko; the creator holds 20% or more; fewer than 100 wallets hold it; or it reports $5 million or more of liquidity with fewer than 1,000 holders, which points to an inflated pool price.",
-      "Caution: the creator holds 5% or more; fewer than 1,000 wallets hold it; the 10 largest wallets hold 80% or more; liquidity is under $50,000; the GeckoTerminal trust score is under 40; or another new token in the list uses the same name.",
+      "Caution: the creator holds 5% or more; fewer than 1,000 wallets hold it; the 10 largest wallets hold 80% or more; liquidity is under $50,000; the GeckoTerminal trust score is under 40; or another token in the same list uses the same ticker.",
       "A token with any red flag is labelled red flags, one with only cautions is labelled caution, and the rest passed. The list is refreshed every 15 minutes.",
     ],
     limits: [
@@ -204,7 +205,7 @@ const METHODS: Method[] = [
     how: [
       "The token's chain and contract come from its CoinGecko listing, so on-chain sections only appear for coins that exist as a token.",
       "Ownership reads the share held by the 10 largest wallets: 60% or more is very concentrated, 35% or more fairly concentrated, 20% or more moderately concentrated, below that widely spread.",
-      "Each of the 10 largest wallets shows the label CoinGecko gives it, when there is one. Labels such as Hot Wallet or Cold Wallet are shown as exchange wallets, LP, pool and staking labels as pools, and non-circulating, timelock, vesting or team labels as locked. Exchange and pool wallets hold coins for many people, so their share is named and the ownership read is given without them. CoinGecko labels only some wallets, many on Ethereum and Base and few on Solana, so an unlabelled wallet can still be an exchange or a pool.",
+      "Each of the 10 largest wallets shows the label CoinGecko gives it, when there is one. Labels naming a hot, cold or deposit wallet or a known exchange (such as Binance or Coinbase) are shown as exchange wallets; pool, liquidity, LP, AMM and staking labels as pools; and non-circulating, lock, vesting, team, treasury, foundation, multisig, escrow or reserve labels as locked. Exchange and pool wallets hold coins for many people, so their share is named and the ownership read is given without them. CoinGecko labels only some wallets, many on Ethereum and Base and few on Solana, so an unlabelled wallet can still be an exchange or a pool.",
       "The safety check on Solana tokens uses the same rules as New on Solana, with holders, the 10 largest wallets and liquidity taken from the coin page itself, so the numbers match the sections below it. When exchange and pool wallets are among the 10 largest, their share is named.",
       "Big DEX trades use the same rule as whale watch: single swaps over $10,000 in the token's on-chain pools. When there are none, the largest swap over $1,000 is shown instead.",
       "Liquidity adds up the money in the token's on-chain pools: under $50,000 is very thin, under $500,000 thin, under $5 million moderate, above that deep.",
@@ -215,17 +216,25 @@ const METHODS: Method[] = [
   {
     id: "wallet",
     title: "Wallet lookup",
-    shows: "Holdings, today's change, holder trends and profit and loss for any Solana or EVM address you paste.",
+    shows: "Holdings, today's change, holder trends and profit and loss for any Solana or EVM address you paste, and what kind of address it is.",
     endpoints: [
       "/onchain/wallets/{address}/balances",
       "/onchain/wallets/{address}/pnl",
       "/onchain/networks/{network}/tokens/{address}/info",
+      "/onchain/networks/{network}/tokens/{address}/top_holders",
       "/coins/markets",
     ],
     how: [
       "EVM addresses are checked on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain and Avalanche. Holdings under $1 are left out.",
       "Today's change is the change in value from 24 hour price moves only. It does not count tokens bought or sold during the day, which balances cannot show.",
       "Tokens that cannot be sold are hidden from the total and listed separately with the reason: CoinGecko flags it as a honeypot; it is not listed on CoinGecko but uses the ticker of a top 250 coin; its pools hold less than twice the stake, so selling it would return less than half its claimed value; or it is not listed and its issuer can freeze transfers. Coins listed on CoinGecko are never hidden.",
+      "Token addresses: if the pasted address is a token contract (CoinGecko has token data for it on Solana, or on any of the EVM chains above), Daybreak says so and links to the token's page instead of reading it as a wallet.",
+      "Exchange, pool and locked wallets: Daybreak looks for the address among the largest holders (top 40 on Solana, 50 elsewhere) of the wallet's 5 largest tokens. If CoinGecko labels it there as an exchange wallet (such as Hot Wallet or Cold Wallet), a pool or staking contract, or a locked, team or treasury wallet, the page says so, using the same label rules as coin pages. Other labels are ignored.",
+      "Bot-like trading: an address with 50,000 or more DEX trades in its CoinGecko profit and loss data is described as most likely an automated trading bot or market maker. Active people rarely pass a few thousand trades; the market makers we checked had hundreds of thousands to millions.",
+    ],
+    limits: [
+      "Only addresses CoinGecko labels can be named. An unlabelled exchange wallet, or one that is not among the largest holders of its tokens, reads as a normal wallet.",
+      "The bot check counts trades only; it cannot tell a bot that trades rarely from a person.",
     ],
   },
   {
@@ -246,7 +255,7 @@ const METHODS: Method[] = [
     endpoints: [],
     how: [
       "CoinGecko responses are cached for as long as the data stays current: prices and markets for 1 to 5 minutes, news and insights for 10 to 15 minutes, holder charts for an hour, treasury transactions and category lists for 6 hours, and the list of companies for a day.",
-      "The heaviest views (money flows and both narrative lists, the TradFi comparison and whale watch) are refreshed every 15 minutes by a scheduled job, so no visitor waits for a cold calculation.",
+      "The heaviest views (money flows and both narrative lists, the TradFi comparison, whale watch and New on Solana) are recalculated every 15 minutes by a scheduled job, so visitors read a stored result instead of waiting for a cold calculation.",
       "When a source fails, that section says the data is unavailable instead of showing zeros or stale guesses.",
     ],
   },
@@ -318,7 +327,7 @@ export default function MethodologyPage() {
 
         <p className="mt-8 text-sm text-text-3">
           Data powered by{" "}
-          <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="text-text-2 underline decoration-line-strong underline-offset-2 hover:text-text">
+          <a href={COINGECKO_API_URL} target="_blank" rel="noopener" className="text-text-2 underline decoration-line-strong underline-offset-2 hover:text-text">
             CoinGecko API
           </a>
           . Back to{" "}

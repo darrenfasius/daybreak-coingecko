@@ -41,8 +41,8 @@ export function summarizeWhales(trades: readonly TradeInput[], symbol: string, t
   const buys = sum("buy");
   const sells = sum("sell");
   const net = buys.usd - sells.usd;
-  const oldest = Math.min(...ok.map((t) => Date.parse(t.block_timestamp)));
-  const hours = trades.length >= API_TRADE_CAP ? Math.max(1, Math.round((now - oldest) / HOUR)) : 24;
+  const oldest = Math.min(...trades.map((t) => Date.parse(t.block_timestamp)).filter(Number.isFinite));
+  const hours = trades.length >= API_TRADE_CAP && Number.isFinite(oldest) ? Math.max(1, Math.round((now - oldest) / HOUR)) : 24;
   const window = hours >= 24 ? "in the last 24 hours" : `in the last ${hours} hours`;
   const total = buys.usd + sells.usd;
   const lean = Math.abs(net) < total * 0.1 ? "about even" : net > 0 ? `${formatUsd(net)} more bought than sold` : `${formatUsd(-net)} more sold than bought`;
@@ -140,6 +140,8 @@ export interface LiquiditySummary {
   tone: "up" | "down" | "neutral";
 }
 
+/** /tokens/{address}/pools returns at most this many pools, the most active first. */
+const POOLS_PAGE_SIZE = 20;
 const VERY_THIN = 50_000;
 const THIN = 500_000;
 const DEEP = 5_000_000;
@@ -159,7 +161,7 @@ export function summarizeLiquidity(pools: readonly PoolInput[], symbol: string, 
   const total = ok.reduce((s, p) => s + p.liquidityUsd!, 0);
   const top = [...ok].sort((a, b) => b.liquidityUsd! - a.liquidityUsd!);
   const level = total < VERY_THIN ? "very thin" : total < THIN ? "thin" : total < DEEP ? "moderate" : "deep";
-  const where = `across ${ok.length === 20 ? "its 20 most active" : ok.length} pool${ok.length === 1 ? "" : "s"}`;
+  const where = `across ${pools.length >= POOLS_PAGE_SIZE ? `its ${ok.length} most active` : ok.length} pool${ok.length === 1 ? "" : "s"}`;
   const lead = top[0];
   const leadText = `${lead.name}${lead.dex ? ` on ${dexName(lead.dex)}` : ""}`;
   const text =
@@ -213,7 +215,7 @@ export function summarizeLockedSupply(s: SupplyInput, symbol: string): LockedSup
     wallets: ok.length,
     flagged: s.non_circulating_wallets.length - ok.length,
     groups: groups.slice(0, 6),
-    text: `Labelled ${plural(ok.length, "wallet").replace(/^\d+ /, "")} that aren't circulating yet hold ${lockedPct.toFixed(0)}% of all ${symbol}. The largest: ${lead.label} (${lead.pct.toFixed(1)}%).`,
+    text: `${ok.length === 1 ? "A labelled wallet that isn't circulating yet holds" : "Labelled wallets that aren't circulating yet hold"} ${lockedPct.toFixed(0)}% of all ${symbol}. The largest: ${lead.label} (${lead.pct.toFixed(1)}%).`,
   };
 }
 

@@ -148,7 +148,6 @@ export const TopTradersSchema = z.object({
     }),
   }),
 });
-export type TopTrader = z.infer<typeof TopTradersSchema>["data"]["attributes"]["traders"][number];
 export async function getTopTraders(network: string, token: string, count = 20) {
   return TopTradersSchema.parse(
     await cgGet(`/onchain/networks/${network}/tokens/${token}/top_traders`, { traders: count, sort: "realized_pnl_usd_desc", include_address_label: true }, 3600),
@@ -170,7 +169,6 @@ export const TokenTradesSchema = z.object({
     }),
   ),
 });
-export type TokenTrade = z.infer<typeof TokenTradesSchema>["data"][number]["attributes"];
 export async function getTokenTrades(network: string, token: string, minUsd: number) {
   return TokenTradesSchema.parse(await cgGet(`/onchain/networks/${network}/tokens/${token}/trades`, { trade_volume_in_usd_greater_than: minUsd }, 600)).data.map(
     (t) => t.attributes,
@@ -213,8 +211,12 @@ export const OnchainTokensSchema = z.object({
   ),
 });
 
+/** The most addresses /tokens/multi accepts in one call. */
+export const MULTI_TOKEN_LIMIT = 30;
+
 export async function getOnchainTokens(network: string, addresses: readonly string[]) {
   if (addresses.length === 0) return [];
-  const parsed = OnchainTokensSchema.parse(await cgGet(`/onchain/networks/${network}/tokens/multi/${addresses.slice(0, 30).join(",")}`, {}, 900));
+  if (addresses.length > MULTI_TOKEN_LIMIT) throw new Error(`/tokens/multi takes at most ${MULTI_TOKEN_LIMIT} addresses`);
+  const parsed = OnchainTokensSchema.parse(await cgGet(`/onchain/networks/${network}/tokens/multi/${addresses.join(",")}`, {}, 900));
   return parsed.data.map((t) => ({ address: t.attributes.address, dexVolume24h: t.attributes.volume_usd?.h24 ?? null, liquidityUsd: t.attributes.total_reserve_in_usd ?? null }));
 }

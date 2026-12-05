@@ -40,6 +40,14 @@ describe("aggregateOi", () => {
     expect(r.change24hPct).toBeCloseTo(0, 9);
     expect(r.weightedFunding).toBeCloseTo((0.01 * 90 - 0.01 * 110) / 200, 12);
   });
+  it("weights funding only over coins that report a funding rate", () => {
+    const r = aggregateOi([
+      { id: "a", symbol: "A", openInterest: 100, oiChange24hPct: 0, priceChange24hPct: 0, fundingRate: 0.02 },
+      { id: "b", symbol: "B", openInterest: 300, oiChange24hPct: 0, priceChange24hPct: 0, fundingRate: NaN },
+    ]);
+    expect(r.total).toBe(400);
+    expect(r.weightedFunding).toBeCloseTo(0.02, 12);
+  });
 });
 
 describe("fear & greed", () => {

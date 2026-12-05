@@ -6,6 +6,7 @@ import { formatPrice } from "@/lib/format";
 import type { PulseItem } from "@/lib/market/data/overview";
 import { Sparkline } from "../charts/Sparkline";
 import { CoinIcon } from "../ui/CoinIcon";
+import { CoinLink } from "../ui/CoinLink";
 import { Delta, DeltaText } from "../ui/Delta";
 
 export function PulseView({ items }: { items: PulseItem[] }) {
@@ -15,7 +16,7 @@ export function PulseView({ items }: { items: PulseItem[] }) {
       {items.map((c, i) => (
         <motion.li
           key={c.id}
-          className="card flex min-w-0 flex-col gap-3 p-4"
+          className="card relative flex min-w-0 flex-col gap-3 p-4 transition-colors hover:border-line-strong"
           initial={reduce ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 + i * 0.07, ease: tokens.easeOut }}
@@ -23,7 +24,9 @@ export function PulseView({ items }: { items: PulseItem[] }) {
           <div className="flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2">
               <CoinIcon src={c.image} symbol={c.symbol} size={20} />
-              <span className="truncate text-sm text-text-2">{c.name}</span>
+              <CoinLink id={c.id} stretch className="truncate text-sm text-text-2">
+                {c.name}
+              </CoinLink>
             </span>
             <Delta pct={c.change24h} />
           </div>
