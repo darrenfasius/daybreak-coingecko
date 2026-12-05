@@ -9,11 +9,18 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 - **Methodology:** every number explained at `/methodology` in the app
 - **Terms of Service:** at `/terms` in the app
 
+**How it fits the Analytics, Data & Media track:**
+
+- **Made to share:** every chart, table and section exports as a PNG that carries its own context and the CoinGecko attribution ([Share anything](#share-anything)).
+- **Daily market recap video:** built from the day's data, including CoinGecko's AI insight and news, exported as an MP4 for X, Shorts or Reels.
+- **Original insight, not a dashboard copy:** what's unusual today, a narrative rotation heatmap with attention share, a company treasury tracker, and plain-language briefs written from the numbers by fixed, public rules.
+- **Real Solana use:** safety checks on new and trending Solana tokens and on every Solana coin, whale watch on Solana DEXs, and Solana wallet lookups.
+
 ![Today](docs/screenshots/today.png)
 
 ## What it does
 
-**Today** reads the whole market in plain words: a written brief generated from the numbers, what's unusual today (moves that stand out against their own last month, like a narrative rallying while Bitcoin falls), total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share for the main narratives or the top 20, where value moved, whether stablecoin supply is growing or shrinking, top movers, whale watch (big DEX trades on Solana), new and trending Solana tokens screened for warning signs, new listings, trending searches, Bitcoin against up to three stocks, indexes or commodities, company treasuries, CoinGecko AI insights and news. Every section can be copied or downloaded as an image for X, and so can a single chart or table on its own: the image keeps the section name, what the chart shows, the period and any legend, so it still makes sense out of context.
+**Today** reads the whole market in plain words: a written brief generated from the numbers, what's unusual today (moves that stand out against their own last month, like a narrative rallying while Bitcoin falls), total market value, Bitcoin, Fear & Greed, futures bets and which way traders lean, a narrative heatmap and attention share for the main narratives or the top 20, where value moved, whether stablecoin supply is growing or shrinking, top movers, whale watch (big DEX trades on Solana), new and trending Solana tokens screened for warning signs, new listings, trending searches, Bitcoin against up to three stocks, indexes or commodities, company treasuries, CoinGecko AI insights and news. Every section, chart and table can be shared as an image (see [Share anything](#share-anything)).
 
 **Coin pages** (search any coin with ⌘K, or click any coin's icon or name anywhere in the app) explain one coin: price, a safety check for Solana tokens, holder trend, who owns the supply, how it moved next to Bitcoin, futures bets, big on-chain trades, the most profitable traders, liquidity, locked supply, AI insights and news.
 
@@ -28,6 +35,20 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 | What's unusual today | Narrative heatmap | An exchange wallet, recognised |
 | --- | --- | --- |
 | ![What's unusual today](docs/screenshots/unusual.png) | ![Narrative heatmap](docs/screenshots/mindshare.png) | ![Exchange wallet](docs/screenshots/wallet-exchange.png) |
+
+## Share anything
+
+Every section on Today, coin pages and wallet lookups, and every chart or table inside one, has two buttons: **Copy as image** and **Download as image**. Copy puts a PNG on your clipboard, ready to paste into X, Telegram or Discord. Download saves it as a file. If the browser blocks clipboard access, the image is downloaded instead.
+
+The image is built to make sense on its own once it leaves the app. It keeps the section name, what the chart shows, the period, any legend, the date, the Daybreak logo and "Data: CoinGecko API". That includes the New on Solana screen, with each token's warning signs, and a coin's safety check.
+
+For video, Briefing exports today's market or any coin as an MP4 in 16:9, 9:16 or 1:1, rendered in the browser with nothing uploaded.
+
+These two images are real exports from the app, unedited:
+
+| A single chart, copied | A whole section, downloaded |
+| --- | --- |
+| ![Total crypto market chart, exported as an image](docs/screenshots/share-chart.png) | ![What's unusual today section, exported as an image](docs/screenshots/share-section.png) |
 
 ## How CoinGecko API is used
 
