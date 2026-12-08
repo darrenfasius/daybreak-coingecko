@@ -28,13 +28,9 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 **Wallet** looks up any Solana or EVM address: holdings, today's change from price moves, holder trends, profit and loss, and tokens that can't be sold (honeypots, copycats, empty pools) kept out of the total with the reason shown. It also says what kind of address it is: a token contract pasted by mistake (with a link to the token's page), an exchange, pool or locked wallet when CoinGecko labels it, or a bot-like trader with 50,000 or more DEX trades.
 
-| Coin page | Video briefing | Wallet |
-| --- | --- | --- |
-| ![Coin page](docs/screenshots/coin.png) | ![Briefing](docs/screenshots/briefing.png) | ![Wallet](docs/screenshots/wallet.png) |
+![Video briefing](docs/screenshots/briefing.png)
 
-| What's unusual today | Narrative heatmap | An exchange wallet, recognised |
-| --- | --- | --- |
-| ![What's unusual today](docs/screenshots/unusual.png) | ![Narrative heatmap](docs/screenshots/mindshare.png) | ![Exchange wallet](docs/screenshots/wallet-exchange.png) |
+More screenshots are in [`docs/screenshots`](docs/screenshots): [a coin page](docs/screenshots/coin.png), [a wallet](docs/screenshots/wallet.png), [an exchange wallet, recognised](docs/screenshots/wallet-exchange.png), [what's unusual today](docs/screenshots/unusual.png), [the narrative heatmap](docs/screenshots/mindshare.png) and [the Methodology page](docs/screenshots/methodology.png).
 
 ## Share anything
 
@@ -44,11 +40,9 @@ The image is built to make sense on its own once it leaves the app. It keeps the
 
 For video, Briefing exports today's market or any coin as an MP4 in 16:9, 9:16 or 1:1, rendered in the browser with nothing uploaded.
 
-These two images are real exports from the app, unedited:
+This image is a real export from the app, unedited: the New on Solana section, downloaded with one click. A single chart exports the same way ([example](docs/screenshots/share-chart.png)).
 
-| A single chart, copied | A whole section, downloaded |
-| --- | --- |
-| ![Total crypto market chart, exported as an image](docs/screenshots/share-chart.png) | ![New on Solana section, exported as an image](docs/screenshots/share-section.png) |
+![New on Solana section, exported as an image](docs/screenshots/share-section.png)
 
 ## How CoinGecko API is used
 
@@ -92,9 +86,9 @@ Daybreak reads Solana on-chain data through CoinGecko's on-chain API:
 - **Safety check on Solana coin pages.** The same checks for any listed Solana token, using the holder and liquidity numbers shown on the page.
 - **Coin pages for Solana tokens.** Holder counts, top holders with CoinGecko's exchange and pool labels, on-chain trades, most profitable traders and liquidity pools on Solana.
 
-| New on Solana, screened | Safety check on a coin page | Tokens that can't be sold |
-| --- | --- | --- |
-| ![New on Solana](docs/screenshots/solana-new.png) | ![Safety check](docs/screenshots/coin-safety.png) | ![Hidden tokens](docs/screenshots/wallet-hidden.png) |
+![Tokens that can't be sold, hidden from a Solana wallet's total](docs/screenshots/wallet-hidden.png)
+
+More Solana screenshots: [New on Solana on the Today page](docs/screenshots/solana-new.png) and [the safety check on a coin page](docs/screenshots/coin-safety.png).
 
 Daybreak is read-only: it never asks for keys or signatures.
 
