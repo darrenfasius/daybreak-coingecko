@@ -40,7 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
-# raw key file from setup — never commit
+# raw key file from setup, never commit
 /env
 # local database
 *.db
@@ -49,7 +49,7 @@ next-env.d.ts
 # remotion
 /out-videos/
 
-# hackathon notes, demo video and local tooling — not part of the app
+# hackathon notes, demo video and local tooling, not part of the app
 /FINISHING.md
 /docs/DEMO_SCRIPT.md
 /demo-video/

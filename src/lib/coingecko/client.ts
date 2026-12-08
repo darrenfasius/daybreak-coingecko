@@ -21,7 +21,8 @@ function config() {
   };
 }
 
-const RPM = Number(process.env.COINGECKO_RPM || 400);
+const configuredRpm = Number(process.env.COINGECKO_RPM);
+const RPM = Number.isFinite(configuredRpm) && configuredRpm > 0 ? configuredRpm : 400;
 let tokens = RPM;
 let lastRefill = Date.now();
 async function takeToken() {
@@ -118,7 +119,11 @@ async function writeCache(key: string, body: unknown, ttlSeconds: number) {
             ON CONFLICT(key) DO UPDATE SET body = excluded.body, fetched_at = excluded.fetched_at, expires_at = excluded.expires_at`,
       args: [key, JSON.stringify(body), now, now + ttlSeconds * 1000],
     });
-  } catch {
-    // The cache is best-effort: a failed write only means the next request fetches again.
-  }
+  } catch {}
+}
+
+export async function pruneApiCache(now = Date.now()): Promise<number> {
+  await migrate();
+  const r = await db().execute({ sql: "DELETE FROM api_cache WHERE expires_at <= ?", args: [now] });
+  return r.rowsAffected;
 }

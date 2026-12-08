@@ -1,4 +1,4 @@
-import { stats } from "./coingecko/client";
+import { pruneApiCache, stats } from "./coingecko/client";
 import { getFlows } from "./market/data/flows";
 import { getTradfi } from "./market/data/sections";
 import { getSolanaScreen } from "./market/data/solana-screen";
@@ -39,12 +39,13 @@ export async function refreshCaches() {
       return { fresh: s.fresh?.tokens.length ?? 0, trending: s.trending?.tokens.length ?? 0 };
     }),
   ]);
-  await pruneRateLimits();
+  const [prunedCacheRows] = await Promise.all([pruneApiCache(), pruneRateLimits()]);
   return {
     startedAt: new Date(started).toISOString(),
     ms: Date.now() - started,
     apiCalls: stats.calls - calls0,
     cacheHits: stats.cacheHits - hits0,
+    prunedCacheRows,
     views: { flows, narratives, tradfi, whales, solana },
   };
 }

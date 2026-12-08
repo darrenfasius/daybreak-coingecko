@@ -9,8 +9,6 @@ const noSubscribe = () => () => {};
 
 export function CoinSearch() {
   const [open, setOpen] = useState(false);
-  // The dialog is portalled to <body>: the header's backdrop blur would otherwise
-  // contain its fixed overlay, leaving the page undimmed and outside clicks ignored.
   const mounted = useSyncExternalStore(
     noSubscribe,
     () => true,

@@ -54,15 +54,11 @@ export function walletKind(address: string): WalletKind | null {
 }
 
 const HOLDER_TRENDS = 8;
-/** The address the balances endpoint uses for native SOL, which has no token holders chart. */
 const NATIVE_SOL = "11111111111111111111111111111111";
 const UNLISTED_CHECKS = 30;
-/** How many of the wallet's largest tokens to search for the wallet among their labelled top holders. */
 const ROLE_CHECKS = 5;
-/** The most holders /top_holders returns per call: 40 on Solana, 50 elsewhere. */
 const topHoldersMax = (network: string) => (network === "solana" ? 40 : 50);
 
-/** A token contract's address answers /tokens/{address}/info; a wallet's address returns 404 on every network. */
 async function tokenAt(address: string, kind: WalletKind): Promise<TokenAddress | null> {
   const networks = kind === "solana" ? ["solana"] : [...EVM_NETWORKS];
   const results = await mapLimit(networks, networks.length, (network) => getTokenInfo(network, address));

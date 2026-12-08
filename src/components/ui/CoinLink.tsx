@@ -10,7 +10,6 @@ export function CoinLink({
   id: string;
   children: React.ReactNode;
   stretch?: boolean;
-  /** A second link to a page already linked next to it (such as a coin icon): kept out of the tab order and the accessibility tree. */
   decorative?: boolean;
   className?: string;
 }) {

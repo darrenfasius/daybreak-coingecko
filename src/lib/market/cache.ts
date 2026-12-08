@@ -4,7 +4,6 @@ import { db, migrate } from "../db";
 const inflight = new Map<string, Promise<unknown>>();
 
 export interface CacheOptions {
-  /** Recompute and store even when the cached value is still fresh (used by the scheduled refresh). */
   fresh?: boolean;
 }
 

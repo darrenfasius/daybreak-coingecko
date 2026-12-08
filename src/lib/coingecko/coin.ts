@@ -211,7 +211,6 @@ export const OnchainTokensSchema = z.object({
   ),
 });
 
-/** The most addresses /tokens/multi accepts in one call. */
 export const MULTI_TOKEN_LIMIT = 30;
 
 export async function getOnchainTokens(network: string, addresses: readonly string[]) {

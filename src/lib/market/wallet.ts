@@ -135,11 +135,6 @@ export interface AddressRole {
 
 const sameAddress = (a: string, b: string) => (a.startsWith("0x") ? a.toLowerCase() === b.toLowerCase() : a === b);
 
-/**
- * CoinGecko labels some addresses in a token's list of largest holders. When the wallet appears there with a label that
- * clearly marks an exchange, pool or locked wallet, that is what the address is. Other labels ("1", "Wallet 3", contract
- * names) say nothing reliable about the owner, so they are ignored. Lists are checked in order, largest holding first.
- */
 export function addressRole(address: string, lists: readonly { symbol: string; holders: readonly { address: string; label?: string | null }[] }[]): AddressRole | null {
   for (const list of lists) {
     const match = list.holders.find((h) => sameAddress(address, h.address));
@@ -149,7 +144,6 @@ export function addressRole(address: string, lists: readonly { symbol: string; h
   return null;
 }
 
-/** All-time DEX trades above which an address almost certainly trades by machine: people rarely make more than a few thousand. */
 export const BOT_TRADES = 50_000;
 
 export interface BotActivity {

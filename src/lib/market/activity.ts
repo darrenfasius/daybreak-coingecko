@@ -140,7 +140,6 @@ export interface LiquiditySummary {
   tone: "up" | "down" | "neutral";
 }
 
-/** /tokens/{address}/pools returns at most this many pools, the most active first. */
 const POOLS_PAGE_SIZE = 20;
 const VERY_THIN = 50_000;
 const THIN = 500_000;
