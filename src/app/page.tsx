@@ -183,7 +183,7 @@ async function Hero() {
   ]);
   if (!overview) return <SectionError title="Market overview" />;
   const digest = buildDigest({
-    market: { totalMarketCap: overview.totalMarketCap, changePct: overview.change["1D"]?.pct ?? 0 },
+    market: overview.change["1D"] ? { totalMarketCap: overview.totalMarketCap, changePct: overview.change["1D"].pct } : undefined,
     bitcoin: bitcoin?.change["1D"] ? { price: bitcoin.price, changePct: bitcoin.change["1D"].pct } : undefined,
     sentiment: sentiment
       ? { value: sentiment.value, label: sentiment.label, weekAgo: sentiment.compare["1W"]?.from, weekAgoLabel: sentiment.compare["1W"]?.label }
@@ -338,6 +338,7 @@ async function WhaleWatchSection() {
   return (
     <Section
       id="whales"
+      source="both"
       eyebrow="Whale watch · Solana DEXs · 24h"
       title="Big DEX trades on Solana"
       takeaway="Swaps over $10,000 in Solana's on-chain pools for the 8 tokens with the most DEX trading, and which side won."
@@ -353,6 +354,7 @@ async function SolanaScreenSection() {
   return (
     <Section
       id="solana-new"
+      source="both"
       eyebrow="New on Solana · screened · 24h"
       title="Which new Solana tokens show warning signs?"
       takeaway="The busiest new tokens and the trending ones, each run through the same safety checks as a coin page, with the reasons shown."

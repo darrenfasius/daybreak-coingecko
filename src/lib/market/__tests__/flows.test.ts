@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignMembers, attentionShares, BUCKETS, computeFlows, detectGlitch, downsample, historyProblem, NARRATIVE_SETS, TOP_NARRATIVES, type BucketInput } from "../flows";
+import { assignMembers, attentionGaps, attentionShares, BUCKETS, computeFlows, detectGlitch, downsample, historyProblem, NARRATIVE_SETS, TOP_NARRATIVES, type BucketInput } from "../flows";
 import type { Series } from "../series";
 
 const H = 3_600_000;
@@ -159,6 +159,15 @@ describe("attentionShares", () => {
     expect(b.deltaPts).toBeCloseTo((0.4 - expectedThen) * 100, 9);
     expect(b.deltaPts!).toBeGreaterThan(0);
     expect(m.find((x) => x.id === "a")!.deltaPts!).toBeLessThan(0);
+  });
+
+  it("names the sectors whose volume history has a gap at the comparison time", () => {
+    const gappy = vol(() => 30).filter(([t]) => Math.abs(t - (ref[ref.length - 1][0] - 24 * 3_600_000)) > 3 * 3_600_000);
+    const withGap = computeFlows([inputs[0], { def: { id: "d", label: "D" }, members: [{ ...member("d1", series(() => 1e9)), volumes: gappy }] }], ref);
+    expect(attentionGaps(withGap.buckets, () => true, "1D")).toEqual(["D"]);
+    expect(attentionShares(withGap.buckets, () => true, "1D").every((s) => s.deltaPts === undefined)).toBe(true);
+    expect(attentionGaps(withGap.buckets, () => true, "1W")).toEqual([]);
+    expect(attentionGaps(r.buckets, () => true, "1D")).toEqual([]);
   });
 });
 

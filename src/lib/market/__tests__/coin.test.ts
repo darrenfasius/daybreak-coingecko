@@ -79,7 +79,9 @@ describe("holder labels", () => {
     expect(holderKind("Non-Circulating Supply")).toBe("locked");
     expect(holderKind("RBACTimelock")).toBe("locked");
     expect(holderKind("Jupiter Team")).toBe("locked");
-    expect(holderKind("Wallet 3")).toBe("other");
+    expect(holderKind("Wallet 3")).toBeNull();
+    expect(holderKind("1")).toBeNull();
+    expect(holderKind("#12")).toBeNull();
     expect(holderKind("Aave Ethereum LINK (aEthLINK)")).toBe("other");
     expect(holderKind(null)).toBeNull();
     expect(holderKind("  ")).toBeNull();

@@ -17,7 +17,7 @@ import { PERIOD_LABEL, PERIOD_SPAN, type Period } from "@/lib/market/series";
 const TONE = { up: "bg-up", down: "bg-down", neutral: "bg-text-3" } as const;
 
 export function HeroView({ overview, digest, dateLabel }: { overview: Overview; digest: DigestLine[]; dateLabel: string }) {
-  const [period, setPeriod] = useState<Period>("1D");
+  const [period, setPeriod] = useState<Period>(() => (["1D", "1W", "1M"] as Period[]).find((p) => overview.change[p]) ?? "1D");
   const reduce = useReducedMotion();
   const change = overview.change[period];
   const available = (["1D", "1W", "1M"] as Period[]).filter((p) => overview.change[p]);
@@ -90,6 +90,13 @@ export function HeroView({ overview, digest, dateLabel }: { overview: Overview; 
           <Stat label="ETH dominance" value={`${overview.dominance.eth.toFixed(1)}%`} sub="of total market cap" />
           <Stat label="Coins tracked" value={overview.activeCoins.toLocaleString("en-US")} sub={`${overview.markets.toLocaleString("en-US")} exchanges`} />
         </dl>
+        {overview.totalSource === "chart" && (
+          <p className="mt-4 text-[11px] leading-relaxed text-text-3">
+            CoinGecko&apos;s live market total didn&apos;t match its own top 100 coins, so this uses its hourly chart from{" "}
+            {formatTimeUtc(overview.updatedAt)} instead.
+            {!overview.change["1D"] && " That chart's 24 hour change didn't match the top 100 coins either, so the change since yesterday is left out."}
+          </p>
+        )}
       </div>
     </section>
   );

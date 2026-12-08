@@ -22,9 +22,10 @@ const METHODS: Method[] = [
     id: "market",
     title: "Market overview",
     shows: "Total crypto market value, trading volume, Bitcoin dominance and how they changed over a day, a week and a month.",
-    endpoints: ["/global", "/global/market_cap_chart"],
+    endpoints: ["/global", "/global/market_cap_chart", "/coins/markets"],
     how: [
       "The 24 hour change is CoinGecko's own figure from /global. The 7 and 30 day changes compare the latest total market value with the value at the same time seven or thirty days earlier on CoinGecko's market cap chart.",
+      "Every load checks /global against the top 100 coins: their combined 24 hour change, weighted by market value. If the two differ by more than 1 percentage point, /global is treated as a data error. The total then comes from the latest point of CoinGecko's hourly market cap chart, as long as that point is under 3 hours old, and the page says so. The chart's own 24 hour change is used only if it passes the same 1 point check; otherwise the change since yesterday is left out rather than guessed.",
       "The headline sentences on Today are written from these numbers by fixed rules, so the same data always produces the same words.",
     ],
   },
@@ -74,6 +75,9 @@ const METHODS: Method[] = [
       "Attention share is each sector's share of 24 hour trading volume. Stablecoins are left out because they sit on one side of almost every trade.",
       "Bitcoin, Ethereum and other Layer 1s can be switched off to see the smaller narratives underneath; shares are recalculated over what remains.",
       "In the heatmap, each tile is a coin, grouped by sector, sized by 24 hour volume or market value (your choice) and coloured by its 24 hour price change.",
+    ],
+    limits: [
+      "The change in attention share needs every sector's volume at the comparison time. When CoinGecko's volume history for any sector has a gap of more than 90 minutes there, the change is left out for all sectors and the page names the sector with the gap.",
     ],
   },
   {
@@ -205,7 +209,7 @@ const METHODS: Method[] = [
     how: [
       "The token's chain and contract come from its CoinGecko listing, so on-chain sections only appear for coins that exist as a token.",
       "Ownership reads the share held by the 10 largest wallets: 60% or more is very concentrated, 35% or more fairly concentrated, 20% or more moderately concentrated, below that widely spread.",
-      "Each of the 10 largest wallets shows the label CoinGecko gives it, when there is one. Labels naming a hot, cold or deposit wallet or a known exchange (such as Binance or Coinbase) are shown as exchange wallets; pool, liquidity, LP, AMM and staking labels as pools; and non-circulating, lock, vesting, team, treasury, foundation, multisig, escrow or reserve labels as locked. Exchange and pool wallets hold coins for many people, so their share is named and the ownership read is given without them. CoinGecko labels only some wallets, many on Ethereum and Base and few on Solana, so an unlabelled wallet can still be an exchange or a pool.",
+      "Each of the 10 largest wallets shows the label CoinGecko gives it, when there is one. Labels naming a hot, cold or deposit wallet or a known exchange (such as Binance or Coinbase) are shown as exchange wallets; pool, liquidity, LP, AMM and staking labels as pools; and non-circulating, lock, vesting, team, treasury, foundation, multisig, escrow or reserve labels as locked. Exchange and pool wallets hold coins for many people, so their share is named and the ownership read is given without them. Labels that only number a wallet, such as \"Wallet 3\", say nothing about it and are not shown. CoinGecko labels only some wallets, many on Ethereum and Base and few on Solana, so an unlabelled wallet can still be an exchange or a pool.",
       "The safety check on Solana tokens uses the same rules as New on Solana, with holders, the 10 largest wallets and liquidity taken from the coin page itself, so the numbers match the sections below it. When exchange and pool wallets are among the 10 largest, their share is named.",
       "Big DEX trades use the same rule as whale watch: single swaps over $10,000 in the token's on-chain pools. When there are none, the largest swap over $1,000 is shown instead.",
       "Liquidity adds up the money in the token's on-chain pools: under $50,000 is very thin, under $500,000 thin, under $5 million moderate, above that deep.",

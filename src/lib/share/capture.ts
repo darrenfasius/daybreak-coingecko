@@ -78,9 +78,22 @@ function drawSun(ctx: CanvasRenderingContext2D, x: number, y: number, size: numb
   ctx.restore();
 }
 
+export const SHARE_SOURCE = "Powered by CoinGecko API";
+
 export function composeShareImage(card: HTMLCanvasElement, opts: { date: string; fontFamily: string }): HTMLCanvasElement {
+  const brandFont = `600 ${17 * SCALE}px ${opts.fontFamily}`;
+  const smallFont = `400 ${14 * SCALE}px ${opts.fontFamily}`;
+  const measure = document.createElement("canvas").getContext("2d");
+  if (!measure) throw new Error("Canvas is not available in this browser");
+  measure.font = brandFont;
+  const brandW = measure.measureText("Daybreak").width;
+  measure.font = smallFont;
+  const dateText = `· ${opts.date}`;
+  const brandBlockW = 36 * SCALE + brandW + 8 * SCALE + measure.measureText(dateText).width;
+  const stacked = brandBlockW + 24 * SCALE + measure.measureText(SHARE_SOURCE).width > card.width;
+  const LINE = 28 * SCALE;
   const W = card.width + PAD * 2;
-  const H = card.height + PAD + PAD * 0.6 + FOOTER;
+  const H = card.height + PAD + PAD * 0.6 + FOOTER + (stacked ? LINE : 0);
   const out = document.createElement("canvas");
   out.width = W;
   out.height = H;
@@ -130,14 +143,17 @@ export function composeShareImage(card: HTMLCanvasElement, opts: { date: string;
   drawSun(ctx, PAD, fy - 15 * SCALE, 28 * SCALE);
   ctx.textBaseline = "middle";
   ctx.fillStyle = tokens.text;
-  ctx.font = `600 ${17 * SCALE}px ${opts.fontFamily}`;
+  ctx.font = brandFont;
   ctx.fillText("Daybreak", PAD + 36 * SCALE, fy);
-  const brandW = ctx.measureText("Daybreak").width;
   ctx.fillStyle = tokens.text3;
-  ctx.font = `400 ${14 * SCALE}px ${opts.fontFamily}`;
-  ctx.fillText(`· ${opts.date}`, PAD + 36 * SCALE + brandW + 8 * SCALE, fy);
-  ctx.textAlign = "right";
-  ctx.fillText("Data: CoinGecko API", W - PAD, fy);
+  ctx.font = smallFont;
+  ctx.fillText(dateText, PAD + 36 * SCALE + brandW + 8 * SCALE, fy);
+  if (stacked) {
+    ctx.fillText(SHARE_SOURCE, PAD + 36 * SCALE, fy + LINE);
+  } else {
+    ctx.textAlign = "right";
+    ctx.fillText(SHARE_SOURCE, W - PAD, fy);
+  }
   return out;
 }
 
@@ -145,10 +161,58 @@ export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode image"))), "image/png"));
 }
 
+export function freezeControls(root: HTMLElement): void {
+  for (const group of Array.from(root.querySelectorAll<HTMLElement>('[role="group"]'))) {
+    const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button"));
+    if (buttons.length === 0) continue;
+    const chosen = buttons
+      .filter((b) => b.getAttribute("aria-pressed") === "true")
+      .map((b) => b.textContent?.trim())
+      .filter((t): t is string => !!t);
+    if (chosen.length === 0) {
+      group.remove();
+      continue;
+    }
+    const label = document.createElement("span");
+    const name = group.getAttribute("aria-label");
+    label.textContent = `${name ? `${name}: ` : ""}${chosen.join(", ")}`;
+    Object.assign(label.style, {
+      display: "inline-block",
+      alignSelf: "flex-start",
+      padding: "3px 9px",
+      border: `1px solid ${tokens.line}`,
+      borderRadius: "6px",
+      fontSize: "12px",
+      lineHeight: "18px",
+      color: tokens.text2,
+      whiteSpace: "nowrap",
+    });
+    group.replaceWith(label);
+  }
+}
+
 export async function renderShareImage(el: HTMLElement, date: string): Promise<Blob> {
   const fontFamily = getComputedStyle(document.body).fontFamily;
-  const card = await captureCard(el);
-  return canvasToBlob(composeShareImage(card, { date, fontFamily }));
+  const clone = el.cloneNode(true) as HTMLElement;
+  clone.removeAttribute("id");
+  freezeControls(clone);
+  Object.assign(clone.style, {
+    position: "fixed",
+    left: "-100000px",
+    top: "0",
+    width: `${el.getBoundingClientRect().width}px`,
+    height: "auto",
+    minHeight: "0",
+    maxHeight: "none",
+    margin: "0",
+  });
+  document.body.append(clone);
+  try {
+    const card = await captureCard(clone);
+    return await canvasToBlob(composeShareImage(card, { date, fontFamily }));
+  } finally {
+    clone.remove();
+  }
 }
 
 export interface PartContext {
@@ -196,6 +260,7 @@ export async function renderPartImage(part: HTMLElement, context: PartContext, d
   frame.append(header);
   const clone = part.cloneNode(true) as HTMLElement;
   clone.style.width = `${width}px`;
+  freezeControls(clone);
   frame.append(clone);
   if (context.note) frame.append(line(context.note, { marginTop: "16px", fontSize: "11px", lineHeight: "1.5", color: tokens.text3 }));
   document.body.append(frame);

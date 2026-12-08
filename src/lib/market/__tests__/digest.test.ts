@@ -30,6 +30,13 @@ describe("buildDigest", () => {
     );
   });
 
+  it("compares sentiment with the real reading a week ago", () => {
+    const sentence = (value: number, weekAgo: number, weekAgoLabel: string) =>
+      buildDigest({ sentiment: { value, label: "Extreme fear", weekAgo, weekAgoLabel } })[0].text;
+    expect(sentence(12, 22, "Extreme fear")).toBe("Sentiment reads extreme fear at 12 out of 100, down from 22 a week ago.");
+    expect(sentence(12, 12.3, "Extreme fear")).toBe("Sentiment reads extreme fear at 12 out of 100, the same as a week ago.");
+  });
+
   it("tags tone for color", () => {
     expect(lines.find((l) => l.topic === "market")!.tone).toBe("down");
     expect(lines.find((l) => l.topic === "flows")!.tone).toBe("up");

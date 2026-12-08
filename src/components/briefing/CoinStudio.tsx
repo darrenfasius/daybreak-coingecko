@@ -55,7 +55,7 @@ export function CoinStudio({ data }: { data: CoinVideoData }) {
       onFormat={(f) => setChoices({ ...choices, format: f })}
       sound={sound}
       onSound={(s) => setChoices({ ...choices, sound: s })}
-      topics={COIN_TOPICS.map((t) => ({ key: t, label: COIN_TOPIC_LABEL[t], on: topics.includes(t), missing: data[t] === null }))}
+      topics={COIN_TOPICS.map((t) => ({ key: t, label: COIN_TOPIC_LABEL[t], on: topics.includes(t), missing: data[t] === null, emptyNote: "No data for this coin from CoinGecko" }))}
       onToggle={(t) => setTopics((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))}
       fileName={`daybreak-${data.symbol.toLowerCase()}-${new Date(data.generatedAt).toISOString().slice(0, 10)}-${format}.mp4`}
       before={

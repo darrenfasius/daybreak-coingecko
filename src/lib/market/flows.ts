@@ -241,6 +241,12 @@ export function attentionShares(buckets: BucketResult[], include: (id: string) =
     .sort((a, b) => b.share - a.share);
 }
 
+export function attentionGaps(buckets: BucketResult[], include: (id: string) => boolean, period: Period): string[] {
+  return buckets
+    .filter((b) => !b.excludeFromVolumeShare && include(b.id) && (b.volumeAt.now ?? 0) > 0 && b.volumeAt[period] === undefined)
+    .map((b) => b.label);
+}
+
 export function downsample(series: Series, stepMs: number): Series {
   if (series.length === 0) return [];
   const out: Series = [series[0]];

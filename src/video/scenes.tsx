@@ -231,7 +231,11 @@ export function SentimentScene({ d }: { d: NonNullable<BriefingData["sentiment"]
   const frame = useCurrentFrame();
   const { u } = useUnit();
   const since =
-    d.weekAgo === null ? null : d.weekAgoLabel === d.label ? `Same as a week ago (${Math.round(d.weekAgo)})` : `A week ago: ${Math.round(d.weekAgo)}, ${d.weekAgoLabel?.toLowerCase()}`;
+    d.weekAgo === null
+      ? null
+      : Math.round(d.weekAgo) === Math.round(d.value)
+        ? `Same as a week ago (${Math.round(d.weekAgo)})`
+        : `A week ago: ${Math.round(d.weekAgo)}, ${d.weekAgoLabel === d.label ? "also " : ""}${d.weekAgoLabel?.toLowerCase()}`;
   return (
     <Layout
       eyebrow="Sentiment · Fear & Greed"

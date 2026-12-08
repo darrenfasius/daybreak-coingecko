@@ -12,7 +12,7 @@ import { CoinIcon } from "@/components/ui/CoinIcon";
 import { Section } from "@/components/ui/Section";
 import { ShareButtons } from "@/components/ui/ShareButtons";
 import { serverNow } from "@/lib/clock";
-import { formatAgo, formatPct, formatSignedUsd, formatUsd } from "@/lib/format";
+import { formatAgo, formatPct, formatSignedUsd, formatUsd, networkName } from "@/lib/format";
 import { readFunding } from "@/lib/market/leverage";
 import { CoinNotFound, getCoinPage, type CoinPage } from "@/lib/market/data/coin";
 
@@ -55,7 +55,7 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
                 </h1>
                 <p className="text-xs text-text-3">
                   {c.rank ? `Rank #${c.rank} by market cap` : "Unranked"}
-                  {c.onchain && ` · on ${c.onchain.network}`}
+                  {c.onchain && ` · on ${networkName(c.onchain.network)}`}
                 </p>
               </div>
             </div>
@@ -127,6 +127,7 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
           <Section
             badge={badge}
             shareName={`${c.symbol} safety check`}
+            source="both"
             eyebrow="Safety check · Solana"
             title={`Can ${c.symbol} hurt you?`}
             takeaway="The common warning signs for a Solana token: who can create or freeze tokens, how much the creator holds, how spread out holders are and how much liquidity backs the price."
@@ -138,7 +139,7 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="flex min-w-0 flex-col lg:col-span-2 [&>*]:flex-1">
             {c.holders ? (
-              <Section badge={badge} shareName={`${c.symbol} holders`} eyebrow="Holders" title="Is the holder base growing?" takeaway="Wallets holding the token on-chain, and how much the largest ones own.">
+              <Section badge={badge} shareName={`${c.symbol} holders`} source="onchain" eyebrow="Holders" title="Is the holder base growing?" takeaway="Wallets holding the token on-chain, and how much the largest ones own.">
                 <HoldersView c={c} />
               </Section>
             ) : (
@@ -186,6 +187,7 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
               <Section
                 badge={badge}
                 shareName={`${c.symbol} big DEX trades`}
+                source="onchain"
                 eyebrow="Whale moves · DEX · 24h"
                 title={`Big ${c.symbol} DEX trades`}
                 takeaway={`Swaps over ${formatUsd(c.dexTrades.threshold)} in ${c.symbol}'s on-chain pools. Trades on centralized exchanges aren't included.`}
@@ -206,7 +208,7 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
               </Section>
             )}
             {c.traders && (
-              <Section badge={badge} shareName={`${c.symbol} smart money`} eyebrow="Smart money" title={`Who made the most trading ${c.symbol}`} takeaway="The wallets with the biggest realized profit on this token, all time.">
+              <Section badge={badge} shareName={`${c.symbol} smart money`} source="onchain" eyebrow="Smart money" title={`Who made the most trading ${c.symbol}`} takeaway="The wallets with the biggest realized profit on this token, all time.">
                 <TradersView t={c.traders} symbol={c.symbol} />
               </Section>
             )}
@@ -216,7 +218,7 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
         {(c.liquidity || c.lockedSupply) && (
           <div className="grid gap-6 lg:grid-cols-2">
             {c.liquidity && (
-              <Section badge={badge} shareName={`${c.symbol} liquidity`} eyebrow="Liquidity" title={`How easy ${c.symbol} is to trade`} takeaway="Money sitting in on-chain trading pools. Less of it means big trades move the price more.">
+              <Section badge={badge} shareName={`${c.symbol} liquidity`} source="onchain" eyebrow="Liquidity" title={`How easy ${c.symbol} is to trade`} takeaway="Money sitting in on-chain trading pools. Less of it means big trades move the price more.">
                 <LiquidityView l={c.liquidity} />
               </Section>
             )}

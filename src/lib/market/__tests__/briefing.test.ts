@@ -40,6 +40,7 @@ const base: BriefingInputs = {
     markets: 1,
     chart: { "1D": [[1, 2.15e12], [2, 2.08e12]], "1W": [], "1M": [] },
     updatedAt: 0,
+    totalSource: "global",
   },
   bitcoin: {
     id: "bitcoin",

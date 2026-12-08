@@ -40,7 +40,7 @@ Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & 
 
 Every section on Today, coin pages and wallet lookups, and every chart or table inside one, has two buttons: **Copy as image** and **Download as image**. Copy puts a PNG on your clipboard, ready to paste into X, Telegram or Discord. Download saves it as a file. If the browser blocks clipboard access, the image is downloaded instead.
 
-The image is built to make sense on its own once it leaves the app. It keeps the section name, what the chart shows, the period, any legend, the date, the Daybreak logo and "Data: CoinGecko API". That includes the New on Solana screen, with each token's warning signs, and a coin's safety check.
+The image is built to make sense on its own once it leaves the app. It keeps the section name, what the chart shows, the period, any legend, the date, the Daybreak logo and "Powered by CoinGecko API". That includes the New on Solana screen, with each token's warning signs, and a coin's safety check. Buttons never appear in the image: switches such as the period or the narrative list are replaced by a plain label of what was chosen, and each section is captured at its own height.
 
 For video, Briefing exports today's market or any coin as an MP4 in 16:9, 9:16 or 1:1, rendered in the browser with nothing uploaded.
 
@@ -48,7 +48,7 @@ These two images are real exports from the app, unedited:
 
 | A single chart, copied | A whole section, downloaded |
 | --- | --- |
-| ![Total crypto market chart, exported as an image](docs/screenshots/share-chart.png) | ![What's unusual today section, exported as an image](docs/screenshots/share-section.png) |
+| ![Total crypto market chart, exported as an image](docs/screenshots/share-chart.png) | ![New on Solana section, exported as an image](docs/screenshots/share-section.png) |
 
 ## How CoinGecko API is used
 
@@ -77,7 +77,7 @@ How the data is handled:
 - **Derived, not invented.** Plain-language sentences, leverage readings, flows, what's unusual today, whale summaries and wallet checks are pure functions of the fetched numbers, each covered by unit tests. When a source fails, the section says the data is unavailable.
 - **Guarded against bad history.** A coin whose chart has a sudden jump that looks like a data error, has stopped updating, or is too new for a 30 day comparison is left out of the sector totals, so one bad series cannot shift every number.
 - **Efficient.** A rate-limited client (400 requests a minute, retries on 429 and 5xx, in-flight deduplication) and a database cache with a time-to-live per endpoint. The heaviest views (money flows, both narrative lists, the TradFi comparison, whale watch and New on Solana) are recalculated every 15 minutes by a scheduled job, so visitors read a stored result. The same job deletes expired cache entries so the database stays small.
-- **Attributed.** "Data powered by CoinGecko API" appears in the footer of every page, on every data section, on every shared image and on every video frame.
+- **Attributed,** following CoinGecko's attribution guide. Every page footer says "Data powered by CoinGecko API". Every data section links its source: "Source: CoinGecko", plus "On-chain data: GeckoTerminal" where it shows on-chain data. Every shared image and video frame carries "Powered by CoinGecko API".
 
 The [Methodology page](src/app/methodology/page.tsx) lists, per section, the endpoints it calls, how each number is calculated with the exact thresholds, and what it leaves out.
 

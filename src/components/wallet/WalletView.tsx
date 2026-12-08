@@ -69,7 +69,7 @@ export function WalletView({ data }: { data: WalletOverview }) {
           </div>
         )}
         <footer className="mt-5 flex justify-end">
-          <SourceLink />
+          <SourceLink source="both" />
         </footer>
       </section>
 
@@ -131,7 +131,7 @@ export function WalletView({ data }: { data: WalletOverview }) {
           </details>
         )}
         <footer className="mt-5 flex justify-end">
-          <SourceLink />
+          <SourceLink source="both" />
         </footer>
       </section>
 
@@ -178,7 +178,7 @@ export function TokenAddressView({ data }: { data: TokenAddressLookup }) {
         )}
       </div>
       <footer className="mt-5 flex justify-end">
-        <SourceLink />
+        <SourceLink source="both" />
       </footer>
     </section>
   );
@@ -299,7 +299,7 @@ function PnlCard({ data }: { data: WalletOverview }) {
         </>
       )}
       <footer className="mt-5 flex justify-end">
-        <SourceLink />
+        <SourceLink source="both" />
       </footer>
     </section>
   );

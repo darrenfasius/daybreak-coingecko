@@ -14,13 +14,25 @@ export function Attribution({ className = "" }: { className?: string }) {
   );
 }
 
-export function SourceLink({ className = "" }: { className?: string }) {
+export const GECKOTERMINAL_URL = "https://www.geckoterminal.com/?utm_source=daybreak&utm_medium=referral";
+
+export type DataSource = "coingecko" | "onchain" | "both";
+
+export function SourceLink({ source = "coingecko", className = "" }: { source?: DataSource; className?: string }) {
+  const coingecko = (
+    <a href={COINGECKO_URL} target="_blank" rel="noopener" className={link}>
+      CoinGecko
+    </a>
+  );
+  const geckoterminal = (
+    <a href={GECKOTERMINAL_URL} target="_blank" rel="noopener" className={link}>
+      GeckoTerminal
+    </a>
+  );
   return (
     <span className={`text-[11px] text-text-3 ${className}`}>
-      Source:{" "}
-      <a href={COINGECKO_URL} target="_blank" rel="noopener" className={link}>
-        CoinGecko
-      </a>
+      {source === "onchain" ? <>On-chain data: {geckoterminal}</> : <>Source: {coingecko}</>}
+      {source === "both" && <>, on-chain data: {geckoterminal}</>}
     </span>
   );
 }

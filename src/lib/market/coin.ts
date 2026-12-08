@@ -37,8 +37,10 @@ const LOCKED_LABEL = /non-circulating|timelock|vesting|\block|treasury|\bteam\b|
 const POOL_LABEL = /pool|liquidity|\blp\b|\bamm\b|staking/i;
 const EXCHANGE_LABEL = /hot wallet|cold wallet|exchange|deposit|\b(binance|coinbase|kraken|okx|bybit|bitget|kucoin|gate\.io|htx|huobi|upbit|bitfinex|crypto\.com|robinhood|mexc)\b/i;
 
+const NUMBERED_LABEL = /^(wallet|holder|address|account)?\s*#?\d+$/i;
+
 export function holderKind(label: string | null | undefined): HolderKind | null {
-  if (!label?.trim()) return null;
+  if (!label?.trim() || NUMBERED_LABEL.test(label.trim())) return null;
   if (LOCKED_LABEL.test(label)) return "locked";
   if (POOL_LABEL.test(label)) return "pool";
   if (EXCHANGE_LABEL.test(label)) return "exchange";

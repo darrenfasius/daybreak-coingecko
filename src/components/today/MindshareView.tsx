@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
 import { tokens } from "@/lib/design/tokens";
-import { attentionShares, NARRATIVE_SETS, type FlowsResult, type NarrativeSet } from "@/lib/market/flows";
+import { attentionGaps, attentionShares, NARRATIVE_SETS, type FlowsResult, type NarrativeSet } from "@/lib/market/flows";
 import { PERIOD_LABEL, PERIOD_SPAN, type Period } from "@/lib/market/series";
 import { PeriodSwitch } from "../ui/PeriodSwitch";
 import { SharePart } from "../ui/SharePart";
@@ -27,6 +27,7 @@ export function MindshareView({ sets }: { sets: Record<NarrativeSet, FlowsResult
 
   const include = useCallback((id: string) => (id in on ? on[id] : true), [on]);
   const shares = useMemo(() => attentionShares(flows.buckets, include, period), [flows, include, period]);
+  const gaps = useMemo(() => attentionGaps(flows.buckets, include, period), [flows, include, period]);
   const max = shares[0]?.share ?? 1;
   const riser = [...shares].filter((s) => s.deltaPts !== undefined).sort((a, b) => b.deltaPts! - a.deltaPts!)[0];
   const faller = [...shares].filter((s) => s.deltaPts !== undefined).sort((a, b) => a.deltaPts! - b.deltaPts!)[0];
@@ -83,10 +84,18 @@ export function MindshareView({ sets }: { sets: Record<NarrativeSet, FlowsResult
         </SharePart>
 
         <SharePart
-          label={`Share of trading attention · ${NARRATIVE_SETS[chosen].label} · change ${PERIOD_LABEL[period]}`}
+          label={`Share of trading attention · ${NARRATIVE_SETS[chosen].label}${gaps.length ? "" : ` · change ${PERIOD_LABEL[period]}`}`}
           note={`Each sector's share of 24h trading volume among the sectors shown. Stablecoins are left out.${hidden}`}
         >
-          <p className="text-[11px] text-text-3">Share of trading attention · change {PERIOD_LABEL[period]}</p>
+          <p className="text-[11px] text-text-3">
+            Share of trading attention{gaps.length ? "" : ` · change ${PERIOD_LABEL[period]}`}
+          </p>
+          {gaps.length > 0 && (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-text-3">
+              Change {PERIOD_LABEL[period]} isn&apos;t shown: CoinGecko&apos;s volume history for {gaps.join(", ")} has a gap at that time, so the
+              shares then can&apos;t be compared fairly.
+            </p>
+          )}
           {riser && faller && riser.id !== faller.id && (
             <p className="mt-1.5 text-sm leading-snug text-text-2">
               <span className="text-text">{riser.label}</span> is gaining attention, <span className="text-text">{faller.label}</span> is losing it.
@@ -108,7 +117,7 @@ export function MindshareView({ sets }: { sets: Record<NarrativeSet, FlowsResult
                     <span className="text-text-2">{s.label}</span>
                     <span className="flex items-baseline gap-2">
                       <span className="num text-text">{(s.share * 100).toFixed(1)}%</span>
-                      <PtsDelta pts={s.deltaPts} />
+                      {gaps.length === 0 && <PtsDelta pts={s.deltaPts} />}
                     </span>
                   </div>
                   <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface-3">

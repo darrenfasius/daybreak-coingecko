@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SourceLink } from "../Attribution";
+import { SourceLink, type DataSource } from "../Attribution";
 import { ShareButtons } from "./ShareButtons";
 
 export function Section({
@@ -10,7 +10,7 @@ export function Section({
   actions,
   children,
   className = "",
-  source = true,
+  source = "coingecko",
   badge,
   shareName,
 }: {
@@ -21,7 +21,7 @@ export function Section({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
-  source?: boolean;
+  source?: DataSource | false;
   badge?: ReactNode;
   shareName?: string;
 }) {
@@ -44,7 +44,7 @@ export function Section({
       <div className="flex-1">{children}</div>
       {source && (
         <footer className="mt-5 flex justify-end">
-          <SourceLink />
+          <SourceLink source={source} />
         </footer>
       )}
     </section>

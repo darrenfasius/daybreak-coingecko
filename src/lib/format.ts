@@ -74,3 +74,21 @@ export function formatAgo(ms: number, now = Date.now()): string {
   if (days < 730) return `${Math.floor(days / 30.44)}mo ago`;
   return `${Math.floor(days / 365.25)}y ago`;
 }
+
+const NETWORK_NAMES: Record<string, string> = {
+  solana: "Solana",
+  eth: "Ethereum",
+  base: "Base",
+  arbitrum: "Arbitrum",
+  optimism: "Optimism",
+  polygon_pos: "Polygon",
+  bsc: "BNB Chain",
+  avax: "Avalanche",
+  ton: "TON",
+  sui: "Sui",
+  tron: "Tron",
+};
+
+export function networkName(id: string): string {
+  return NETWORK_NAMES[id] ?? id.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+}

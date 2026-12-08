@@ -91,7 +91,7 @@ export function Footer({ date }: { date: string }) {
         <span style={{ fontWeight: 600, letterSpacing: "-0.02em", color: tokens.text }}>Daybreak</span>
         <span>· {date}</span>
       </span>
-      <span>Data: CoinGecko API</span>
+      <span>Powered by CoinGecko API</span>
     </div>
   );
 }

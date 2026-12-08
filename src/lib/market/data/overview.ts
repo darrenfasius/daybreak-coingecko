@@ -2,6 +2,7 @@ import "server-only";
 import { getCoinChart, getCoinMarkets, getGlobalRaw, getMarketCapChart, type CoinMarket } from "../../coingecko/market";
 import { changeOver, clean, PERIOD_MS, valueAt, window, type Period, type Series } from "../series";
 import { downsample } from "../flows";
+import { pickMarketTotal } from "../market-total";
 
 export interface PeriodChange {
   pct: number;
@@ -19,20 +20,25 @@ export interface Overview {
   markets: number;
   chart: Record<Period, Series>;
   updatedAt: number;
+  totalSource: "global" | "chart";
 }
 
 export async function getOverview(): Promise<Overview> {
-  const [g, day, month] = await Promise.all([getGlobalRaw(), getMarketCapChart(1), getMarketCapChart(31)]);
-  const total = g.total_market_cap.usd;
-  const now = g.updated_at * 1000;
+  const [g, day, month, top] = await Promise.all([getGlobalRaw(), getMarketCapChart(1), getMarketCapChart(31), getCoinMarkets({ perPage: 100, ttl: 120 })]);
+  const intraday = clean(day.market_cap);
+  const picked = pickMarketTotal({
+    global: { total: g.total_market_cap.usd, change24hPct: g.market_cap_change_percentage_24h_usd, at: g.updated_at * 1000 },
+    day: intraday,
+    top: top.map((c) => ({ marketCap: c.market_cap, change24hPct: c.price_change_percentage_24h })),
+  });
+  if (!picked) throw new Error("CoinGecko's total market value disagrees with its own top 100 coins and its hourly chart is out of date");
+  const total = picked.total;
+  const now = picked.at;
+  const scale = g.total_market_cap.usd / total;
   const daily = clean(month.market_cap);
-  const change: Overview["change"] = {
-    "1D": {
-      pct: g.market_cap_change_percentage_24h_usd,
-      abs: total - total / (1 + g.market_cap_change_percentage_24h_usd / 100),
-      fromT: now - PERIOD_MS["1D"],
-    },
-  };
+  const day1 = picked.change24hPct;
+  const change: Overview["change"] =
+    day1 === null ? {} : { "1D": { pct: day1, abs: total - total / (1 + day1 / 100), fromT: now - PERIOD_MS["1D"] } };
   for (const p of ["1W", "1M"] as Period[]) {
     const target = now - PERIOD_MS[p];
     const from = valueAt(daily, target, 12 * 3_600_000);
@@ -45,15 +51,16 @@ export async function getOverview(): Promise<Overview> {
     totalVolume: g.total_volume.usd,
     volumeChange24hPct: g.volume_change_percentage_24h_usd ?? null,
     change,
-    dominance: { btc: g.market_cap_percentage.btc ?? NaN, eth: g.market_cap_percentage.eth ?? NaN },
+    dominance: { btc: (g.market_cap_percentage.btc ?? NaN) * scale, eth: (g.market_cap_percentage.eth ?? NaN) * scale },
     activeCoins: g.active_cryptocurrencies,
     markets: g.markets,
     chart: {
-      "1D": withLive(clean(day.market_cap)),
+      "1D": withLive(intraday),
       "1W": withLive(window(daily, "1W")),
       "1M": withLive(window(daily, "1M")),
     },
     updatedAt: now,
+    totalSource: picked.source,
   };
 }
 

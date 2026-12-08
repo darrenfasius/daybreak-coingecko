@@ -225,7 +225,7 @@ export function CoinSearchPanel({
               <kbd className="rounded border border-line px-1">↵</kbd> to open
             </span>
           </span>
-          <span>Data: CoinGecko API</span>
+          <span>Powered by CoinGecko API</span>
         </div>
       )}
     </div>

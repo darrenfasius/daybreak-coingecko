@@ -49,9 +49,11 @@ export function buildDigest(d: DigestInput): DigestLine[] {
     const since =
       weekAgo === undefined
         ? ""
-        : weekAgoLabel === label
+        : Math.round(weekAgo) === Math.round(value)
           ? `, the same as a week ago`
-          : `, ${value > weekAgo ? "up" : "down"} from ${weekAgoLabel?.toLowerCase()} (${Math.round(weekAgo)}) a week ago`;
+          : weekAgoLabel === label
+            ? `, ${value > weekAgo ? "up" : "down"} from ${Math.round(weekAgo)} a week ago`
+            : `, ${value > weekAgo ? "up" : "down"} from ${weekAgoLabel?.toLowerCase()} (${Math.round(weekAgo)}) a week ago`;
     lines.push({
       topic: "sentiment",
       text: `Sentiment reads ${label.toLowerCase()} at ${Math.round(value)} out of 100${since}.`,
