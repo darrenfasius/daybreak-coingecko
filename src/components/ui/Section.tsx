@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { SourceLink, type DataSource } from "../Attribution";
 import { ShareButtons } from "./ShareButtons";
 
@@ -51,12 +51,13 @@ export function Section({
   );
 }
 
-export function SectionSkeleton({ className = "", height = 280 }: { className?: string; height?: number }) {
+export function SectionSkeleton({ className = "", height = 280, mobileHeight = height }: { className?: string; height?: number; mobileHeight?: number }) {
+  const body = { "--sk-lg": `${height - 120}px`, "--sk-sm": `${mobileHeight - 120}px` } as CSSProperties;
   return (
     <div className={`card p-6 ${className}`} aria-busy="true" aria-label="Loading">
       <div className="skeleton h-3 w-24" />
       <div className="skeleton mt-3 h-5 w-48" />
-      <div className="skeleton mt-6 w-full" style={{ height: height - 120 }} />
+      <div className="skeleton mt-6 h-(--sk-sm) w-full lg:h-(--sk-lg)" style={body} />
     </div>
   );
 }

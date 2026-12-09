@@ -5,6 +5,7 @@ import { TrendingView } from "@/components/today/TrendingView";
 import { InsightsView, NewListingsView, NewsView } from "@/components/today/FeedViews";
 import { FlowsView } from "@/components/today/FlowsView";
 import { HeroView } from "@/components/today/HeroView";
+import { HeroSkeleton, PulseSkeleton } from "@/components/today/TodaySkeletons";
 import { LeverageView } from "@/components/today/LeverageView";
 import { MoversView } from "@/components/today/MoversView";
 import { SentimentView } from "@/components/today/SentimentView";
@@ -76,10 +77,10 @@ export default function TodayPage() {
         <div className="daybreak-glow" aria-hidden />
         <div className="relative mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
           <div id="overview" className="scroll-mt-28 space-y-6">
-            <Suspense fallback={<SectionSkeleton height={420} />}>
+            <Suspense fallback={<HeroSkeleton />}>
               <Hero />
             </Suspense>
-            <Suspense fallback={<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-[118px]" />)}</div>}>
+            <Suspense fallback={<PulseSkeleton />}>
               <Pulse />
             </Suspense>
           </div>
@@ -88,70 +89,70 @@ export default function TodayPage() {
 
           <JumpNav items={JUMP} />
 
-          <Slot height={260}>
+          <Slot height={300} mobileHeight={413}>
             <Unusual />
           </Slot>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <Slot>
+            <Slot height={920} mobileHeight={663}>
               <Bitcoin />
             </Slot>
-            <Slot>
+            <Slot height={920} mobileHeight={640}>
               <Sentiment />
             </Slot>
-            <Slot>
+            <Slot height={920} mobileHeight={1012}>
               <LeverageSection />
             </Slot>
           </div>
 
-          <Slot height={640}>
+          <Slot height={860} mobileHeight={1609}>
             <Mindshare />
           </Slot>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <Slot className="lg:col-span-2" height={560}>
+            <Slot className="lg:col-span-2" height={1030} mobileHeight={1270}>
               <Flows />
             </Slot>
-            <Slot height={560}>
+            <Slot height={1030} mobileHeight={617}>
               <Trending />
             </Slot>
           </div>
 
-          <Slot height={520}>
+          <Slot height={950} mobileHeight={1726}>
             <Stablecoins />
           </Slot>
 
-          <Slot height={460}>
+          <Slot height={600} mobileHeight={1104}>
             <Tradfi />
           </Slot>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <Slot className="lg:col-span-2" height={420}>
+            <Slot className="lg:col-span-2" height={740} mobileHeight={952}>
               <MoversSection />
             </Slot>
-            <Slot height={420}>
+            <Slot height={740} mobileHeight={733}>
               <NewListings />
             </Slot>
           </div>
 
-          <Slot height={420}>
+          <Slot height={870} mobileHeight={1193}>
             <WhaleWatchSection />
           </Slot>
 
-          <Slot height={640}>
+          <Slot height={1340} mobileHeight={2870}>
             <SolanaScreenSection />
           </Slot>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <Slot className="lg:col-span-2" height={460}>
+            <Slot className="lg:col-span-2" height={800} mobileHeight={921}>
               <Treasuries />
             </Slot>
-            <Slot height={460}>
+            <Slot height={800} mobileHeight={819}>
               <Insights />
             </Slot>
           </div>
 
-          <Slot height={360}>
+          <Slot height={360} mobileHeight={808}>
             <News />
           </Slot>
         </div>
@@ -160,10 +161,12 @@ export default function TodayPage() {
   );
 }
 
-function Slot({ children, className = "", height = 380 }: { children: ReactNode; className?: string; height?: number }) {
+function Slot({ children, className = "", height = 380, mobileHeight = height }: { children: ReactNode; className?: string; height?: number; mobileHeight?: number }) {
   return (
     <div className={`flex min-w-0 flex-col [&>*]:min-w-0 [&>*]:flex-1 ${className}`}>
-      <Suspense fallback={<SectionSkeleton height={height} />}>{children}</Suspense>
+      <Suspense fallback={<SectionSkeleton height={height} mobileHeight={mobileHeight} />}>
+        <div className="appear flex min-w-0 flex-col [&>*]:min-w-0 [&>*]:flex-1">{children}</div>
+      </Suspense>
     </div>
   );
 }

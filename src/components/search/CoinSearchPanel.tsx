@@ -143,7 +143,7 @@ export function CoinSearchPanel({
         {result.status === "loading" && !hits.length && (
           <div className={chips ? "flex flex-wrap gap-2 px-1" : "space-y-1"}>
             {Array.from({ length: chips ? 6 : 4 }, (_, i) => (
-              <div key={i} className={`skeleton ${chips ? "h-9 w-28 rounded-full" : "h-14 rounded-xl"}`} />
+              <div key={i} className={`skeleton ${chips ? "h-[34px] w-[8.5rem] rounded-full" : "h-14 rounded-xl"}`} />
             ))}
           </div>
         )}
