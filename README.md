@@ -4,10 +4,10 @@
 
 Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & Media track.
 
-- **Live demo:** add the deployed URL here
-- **Demo video (under 3 minutes):** add the video link here
-- **Methodology:** every number explained at `/methodology` in the app
-- **Terms of Service:** at `/terms` in the app
+- **Live demo:** [daybreak-coingecko.vercel.app](https://daybreak-coingecko.vercel.app)
+- **Demo video (under 3 minutes):** [watch on YouTube](https://www.youtube.com/watch?v=zR7t8-xVEsw)
+- **Methodology:** every number explained at [/methodology](https://daybreak-coingecko.vercel.app/methodology)
+- **Terms of Service:** at [/terms](https://daybreak-coingecko.vercel.app/terms)
 
 **How it fits the Analytics, Data & Media track:**
 
