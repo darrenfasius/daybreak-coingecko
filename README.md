@@ -5,8 +5,8 @@
 Built for the CoinGecko × Superteam **Long Tail** hackathon, Analytics, Data & Media track.
 
 - **Live demo:** [daybreak-coingecko.vercel.app](https://daybreak-coingecko.vercel.app)
-- **Demo video (under 3 minutes):** [watch on YouTube](https://www.youtube.com/watch?v=zR7t8-xVEsw)
-- **Post on X:** [x.com/darren_fasius](https://x.com/darren_fasius/status/2130624079791305135)
+- **Demo video:** [watch on YouTube](https://www.youtube.com/watch?v=zR7t8-xVEsw)
+- **Post on X:** [read the post](https://x.com/darren_fasius/status/2130624079791305135)
 - **Methodology:** every number explained at [/methodology](https://daybreak-coingecko.vercel.app/methodology)
 - **Terms of Service:** at [/terms](https://daybreak-coingecko.vercel.app/terms)
 
@@ -71,10 +71,10 @@ How the data is handled:
 - **Validated.** Every response is parsed with a zod schema, and those schemas are tested against recorded real responses (`pnpm fixtures`), so a change in CoinGecko's shape fails a test instead of showing wrong numbers.
 - **Derived, not invented.** Plain-language sentences, leverage readings, flows, what's unusual today, whale summaries and wallet checks are pure functions of the fetched numbers, each covered by unit tests. When a source fails, the section says the data is unavailable.
 - **Guarded against bad history.** A coin whose chart has a sudden jump that looks like a data error, has stopped updating, or is too new for a 30 day comparison is left out of the sector totals, so one bad series cannot shift every number.
-- **Efficient.** A rate-limited client (400 requests a minute, retries on 429 and 5xx, in-flight deduplication) and a database cache with a time-to-live per endpoint. The heaviest views (money flows, both narrative lists, the TradFi comparison, whale watch and New on Solana) are recalculated every 15 minutes by a scheduled job, so visitors read a stored result. The same job deletes expired cache entries so the database stays small.
+- **Efficient.** A rate-limited client (400 requests a minute, retries on 429 and 5xx, in-flight deduplication) and a database cache with a time-to-live per endpoint. The heaviest views (money flows, both narrative lists, the TradFi comparison, whale watch and New on Solana) are recalculated by a scheduled job set to run every 15 minutes, so visitors read a stored result. The same job deletes expired cache entries so the database stays small.
 - **Attributed,** following CoinGecko's attribution guide. Every page footer says "Data powered by CoinGecko API". Every data section links its source: "Source: CoinGecko", plus "On-chain data: GeckoTerminal" where it shows on-chain data. Every shared image and video frame carries "Powered by CoinGecko API".
 
-The [Methodology page](src/app/methodology/page.tsx) lists, per section, the endpoints it calls, how each number is calculated with the exact thresholds, and what it leaves out.
+The [Methodology page](https://daybreak-coingecko.vercel.app/methodology) lists, per section, the endpoints it calls, how each number is calculated with the exact thresholds, and what it leaves out.
 
 ## How Solana is used
 
@@ -98,8 +98,8 @@ Daybreak is read-only: it never asks for keys or signatures.
 Requirements: Node 20 or newer, pnpm, and a CoinGecko API key. Daybreak is built for a paid plan (Analyst or above); with a Demo key, sections that need paid endpoints show as unavailable.
 
 ```bash
-git clone <this repository>
-cd <the cloned folder>
+git clone https://github.com/darrenfasius/daybreak-coingecko.git
+cd daybreak-coingecko
 pnpm install
 cp .env.example .env.local
 ```
@@ -127,7 +127,7 @@ Open http://localhost:3000. The local database is created automatically at `data
 
 1. Create a database on [Turso](https://turso.tech) (any libSQL URL works).
 2. Deploy to Vercel and set `COINGECKO_API_KEY`, `COINGECKO_PLAN`, `DATABASE_URL`, `DATABASE_AUTH_TOKEN` and `CRON_SECRET`.
-3. In the GitHub repository, add the variable `DAYBREAK_URL` (the deployed URL) and the secret `CRON_SECRET`. The `refresh` workflow then calls `/api/refresh` every 15 minutes.
+3. In the GitHub repository, add the variable `DAYBREAK_URL` (the deployed URL) and the secret `CRON_SECRET`. The `refresh` workflow then calls `/api/refresh` on a 15 minute schedule. GitHub runs scheduled workflows when it has capacity, so runs can come late; any cron service that sends the same request works too.
 
 ## Project layout
 
@@ -145,6 +145,5 @@ scripts/                 Fixtures, live checks, cache refresh and audio synthesi
 
 - Videos are rendered in the browser with [Remotion](https://www.remotion.dev) under its free license for individuals. Remotion's web renderer reports usage to Remotion, including the page's origin.
 - The music and sound effects are synthesized by `scripts/make-audio.mts`; no third-party audio is used.
-- Never commit `.env.local`; it is ignored by git.
 
 Data powered by [CoinGecko API](https://www.coingecko.com/en/api).
