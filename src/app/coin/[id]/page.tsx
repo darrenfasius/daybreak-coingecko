@@ -39,6 +39,7 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
     throw e;
   });
   const now = serverNow();
+  const hasSide = Object.keys(c.vsBtc).length > 0 || c.openInterest !== null;
   const badge = <CoinBadge image={c.image} name={c.name} symbol={c.symbol} />;
 
   return (
@@ -137,7 +138,7 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
         )}
 
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="flex min-w-0 flex-col lg:col-span-2 [&>*]:flex-1">
+          <div className={`flex min-w-0 flex-col [&>*]:flex-1 ${hasSide ? "lg:col-span-2" : "lg:col-span-3"}`}>
             {c.holders ? (
               <Section badge={badge} shareName={`${c.symbol} holders`} source="onchain" eyebrow="Holders" title="Is the holder base growing?" takeaway="Wallets holding the token on-chain, and how much the largest ones own.">
                 <HoldersView c={c} />
@@ -152,37 +153,39 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
               </Section>
             )}
           </div>
-          <div className="flex min-w-0 flex-col gap-6 [&>*]:flex-1">
-            {Object.keys(c.vsBtc).length > 0 && (
-              <Section badge={badge} shareName={`${c.symbol} relative`} eyebrow="Relative" title={`${c.symbol} vs Bitcoin`} takeaway="How its price moved next to Bitcoin over the same periods.">
-                <VsBtcView c={c} />
-              </Section>
-            )}
-            {c.openInterest && (
-              <Section badge={badge} shareName={`${c.symbol} futures`} eyebrow="Futures" title="Trader bets on the price">
-                <dl className="grid grid-cols-2 gap-4">
-                  <div>
-                    <dt className="text-[11px] text-text-3">Money in futures bets</dt>
-                    <dd className="num text-xl">{formatUsd(c.openInterest.usd)}</dd>
-                    {c.openInterest.change24hPct !== null && (
-                      <dd className="num text-[11px] text-text-3">
-                        {formatPct(c.openInterest.change24hPct)} · {formatSignedUsd(c.openInterest.usd - c.openInterest.usd / (1 + c.openInterest.change24hPct / 100))} in 24h
-                      </dd>
-                    )}
-                  </div>
-                  <div>
-                    <dt className="text-[11px] text-text-3">Which way traders lean</dt>
-                    <dd className="mt-0.5 text-sm leading-snug text-text">{c.openInterest.fundingRate === null ? "No data" : readFunding(c.openInterest.fundingRate)}</dd>
-                    {c.openInterest.fundingRate !== null && <dd className="num text-[11px] text-text-3">funding {c.openInterest.fundingRate.toFixed(4)}% / 8h</dd>}
-                  </div>
-                </dl>
-              </Section>
-            )}
-          </div>
+          {hasSide && (
+            <div className="flex min-w-0 flex-col gap-6 [&>*]:flex-1">
+              {Object.keys(c.vsBtc).length > 0 && (
+                <Section badge={badge} shareName={`${c.symbol} relative`} eyebrow="Relative" title={`${c.symbol} vs Bitcoin`} takeaway="How its price moved next to Bitcoin over the same periods.">
+                  <VsBtcView c={c} />
+                </Section>
+              )}
+              {c.openInterest && (
+                <Section badge={badge} shareName={`${c.symbol} futures`} eyebrow="Futures" title="Trader bets on the price">
+                  <dl className="grid grid-cols-2 gap-4">
+                    <div>
+                      <dt className="text-[11px] text-text-3">Money in futures bets</dt>
+                      <dd className="num text-xl">{formatUsd(c.openInterest.usd)}</dd>
+                      {c.openInterest.change24hPct !== null && (
+                        <dd className="num text-[11px] text-text-3">
+                          {formatPct(c.openInterest.change24hPct)} · {formatSignedUsd(c.openInterest.usd - c.openInterest.usd / (1 + c.openInterest.change24hPct / 100))} in 24h
+                        </dd>
+                      )}
+                    </div>
+                    <div>
+                      <dt className="text-[11px] text-text-3">Which way traders lean</dt>
+                      <dd className="mt-0.5 text-sm leading-snug text-text">{c.openInterest.fundingRate === null ? "No data" : readFunding(c.openInterest.fundingRate)}</dd>
+                      {c.openInterest.fundingRate !== null && <dd className="num text-[11px] text-text-3">funding {c.openInterest.fundingRate.toFixed(4)}% / 8h</dd>}
+                    </div>
+                  </dl>
+                </Section>
+              )}
+            </div>
+          )}
         </div>
 
-        {(c.dexTrades || c.traders) && (
-          <div className="grid gap-6 lg:grid-cols-2">
+        {(c.dexTrades || c.traders || c.liquidity || c.lockedSupply) && (
+          <div className="grid gap-6 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
             {c.dexTrades && (
               <Section
                 badge={badge}
@@ -212,11 +215,6 @@ export default async function CoinPageRoute({ params }: PageProps<"/coin/[id]">)
                 <TradersView t={c.traders} symbol={c.symbol} />
               </Section>
             )}
-          </div>
-        )}
-
-        {(c.liquidity || c.lockedSupply) && (
-          <div className="grid gap-6 lg:grid-cols-2">
             {c.liquidity && (
               <Section badge={badge} shareName={`${c.symbol} liquidity`} source="onchain" eyebrow="Liquidity" title={`How easy ${c.symbol} is to trade`} takeaway="Money sitting in on-chain trading pools. Less of it means big trades move the price more.">
                 <LiquidityView l={c.liquidity} />
