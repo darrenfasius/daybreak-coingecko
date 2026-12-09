@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { BriefingStudio } from "@/components/briefing/BriefingStudio";
 import { CoinStudio, CoinStudioEmpty } from "@/components/briefing/CoinStudio";
+import { StudioSkeleton } from "@/components/briefing/StudioSkeleton";
 import { serverNow } from "@/lib/clock";
 import { buildCoinVideo } from "@/lib/market/coin-video";
 import { getBriefingData } from "@/lib/market/data/briefing";
@@ -57,7 +59,17 @@ export default async function BriefingPage({ searchParams }: PageProps<"/briefin
             {tab("/briefing?mode=coin", "A coin", mode === "coin")}
           </nav>
         </header>
-        {mode === "market" ? <MarketMode now={now} /> : coinId ? <CoinMode id={coinId} now={now} /> : <CoinStudioEmpty />}
+        {mode === "market" ? (
+          <Suspense fallback={<StudioSkeleton label="Loading today's market from CoinGecko" />}>
+            <MarketMode now={now} />
+          </Suspense>
+        ) : coinId ? (
+          <Suspense key={coinId} fallback={<StudioSkeleton label="Loading this coin from CoinGecko" />}>
+            <CoinMode id={coinId} now={now} />
+          </Suspense>
+        ) : (
+          <CoinStudioEmpty />
+        )}
       </div>
     </div>
   );

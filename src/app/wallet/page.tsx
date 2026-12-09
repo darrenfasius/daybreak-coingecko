@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { WalletLookup } from "@/components/wallet/WalletLookup";
+import { WalletSkeleton } from "@/components/wallet/WalletSkeleton";
 import { TokenAddressView, WalletView } from "@/components/wallet/WalletView";
 import { lookupAddress, walletKind, type AddressLookup } from "@/lib/market/data/wallet";
 
@@ -13,19 +15,7 @@ export const metadata: Metadata = {
 export default async function WalletPage({ searchParams }: PageProps<"/wallet">) {
   const { address: raw } = await searchParams;
   const address = typeof raw === "string" ? raw.trim() : "";
-  let data: AddressLookup | null = null;
-  let error: string | null = null;
-  if (address) {
-    if (!walletKind(address)) error = "That isn't a valid Solana or EVM wallet address.";
-    else {
-      try {
-        data = await lookupAddress(address);
-      } catch (e) {
-        console.error("[wallet] lookup failed:", e);
-        error = "CoinGecko couldn't load this wallet right now. Very large wallets sometimes time out; try again in a moment.";
-      }
-    }
-  }
+  const valid = address !== "" && walletKind(address) !== null;
 
   return (
     <div className="relative">
@@ -39,14 +29,32 @@ export default async function WalletPage({ searchParams }: PageProps<"/wallet">)
           </p>
         </header>
         <WalletLookup initial={address} />
-        {error && (
-          <div className="card p-5 text-sm text-text-2" role="alert">
-            {error}
-          </div>
+        {address !== "" && !valid && <LookupError message="That isn't a valid Solana or EVM wallet address." />}
+        {valid && (
+          <Suspense key={address} fallback={<WalletSkeleton />}>
+            <WalletResult address={address} />
+          </Suspense>
         )}
-        {data?.type === "wallet" && <WalletView data={data} />}
-        {data?.type === "token" && <TokenAddressView data={data} />}
       </div>
+    </div>
+  );
+}
+
+async function WalletResult({ address }: { address: string }) {
+  let data: AddressLookup;
+  try {
+    data = await lookupAddress(address);
+  } catch (e) {
+    console.error("[wallet] lookup failed:", e);
+    return <LookupError message="CoinGecko couldn't load this wallet right now. Very large wallets sometimes time out; try again in a moment." />;
+  }
+  return data.type === "wallet" ? <WalletView data={data} /> : <TokenAddressView data={data} />;
+}
+
+function LookupError({ message }: { message: string }) {
+  return (
+    <div className="card p-5 text-sm text-text-2" role="alert">
+      {message}
     </div>
   );
 }
